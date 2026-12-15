@@ -1,8 +1,8 @@
 // Bestenliste über Supabase (siehe supabase/schema.sql). Ohne Einträge in CONFIG bleibt alles ausgeblendet.
 // Der öffentliche Schlüssel (anon/publishable) darf hier stehen: Lesen ist erlaubt, Schreiben nur über submit_score().
 export const CONFIG = {
-  url: '',
-  key: '',
+  url: 'https://smkrjeclpgmbknithiqe.supabase.co',
+  key: 'sb_publishable_c3MfGT9aDZdh7pR1AGMDzA_UDhLXyqA',
 };
 
 export const enabled = () => !!(CONFIG.url && CONFIG.key);

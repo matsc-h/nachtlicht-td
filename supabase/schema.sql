@@ -15,6 +15,9 @@ create table if not exists public.scores (
 
 alter table public.scores enable row level security;
 
+-- Neuere Supabase-Projekte geben der Data API keine Rechte von selbst: Lesen ausdrücklich erlauben (Schreiben nicht).
+grant select on public.scores to anon, authenticated;
+
 drop policy if exists "alle lesen" on public.scores;
 create policy "alle lesen" on public.scores for select using (true);
 
