@@ -413,7 +413,7 @@ const POOL = [
 export const BALANCE = { hpNight: 1.12, hpWave: 0.2 };
 
 // Eine Welle als Liste [Zeitpunkt, Geisterart, hp-Faktor]
-// scale: dynamische Geisterzahl (siehe Game.adapt). Geister über der normalen Zahl geben halben Mut.
+// scale: dynamische Geisterzahl (siehe Game.adapt). Geister über der normalen Zahl geben keinen Mut.
 export function makeWave(night, wave, r, scale = 1) {
   const total = nightWaves(night);
   const hpMul = Math.pow(BALANCE.hpNight, night - 1) * (1 + BALANCE.hpWave * (wave - 1));
@@ -444,7 +444,7 @@ export function makeWave(night, wave, r, scale = 1) {
 export function addShadows(wave, n, scale = 1) {
   if (!wave || !wave.length) return;
   const k = Math.max(1, Math.round(n * scale)), end = wave[wave.length - 1][0], hp = wave[0][2];
-  for (let i = 0; i < k; i++) wave.push([end * (i + 1) / (k + 1) + 0.2, 'schatten', hp]);
+  for (let i = 0; i < k; i++) wave.push([end * (i + 1) / (k + 1) + 0.2, 'schatten', hp, 1]);
   wave.sort((a, b) => a[0] - b[0]);
 }
 
@@ -684,14 +684,14 @@ export class Game {
   kill(g) {
     g.alive = false;
     const def = GHOSTS[g.type];
-    const base = (def.gold ? 40 + 8 * this.night : def.reward) * (g.extra ? 0.5 : 1);
+    const base = (def.gold ? 40 + 8 * this.night : def.reward) * (g.extra ? 0 : 1);
     if (!def.gold) this.prog.push(g.d / (g.route.tiles.length - 1));
     this.mut += Math.round(base * (this.weather === 'nebel' ? 1.15 : 1) * Math.pow(1.15, this.cc.stein || 0));
     if (def.gold) this.stats.gold++;
     else this.stats.killed++;
     this.events.push({ t: 'die', g });
     const n = def.splits || def.burst || 0;
-    for (let i = 0; i < n; i++) this.spawnGhost('fluester', g.hpMul * (def.burst ? 0.5 : 0.8), { route: g.route, d: Math.max(0, g.d - 0.18 * i) });
+    for (let i = 0; i < n; i++) this.spawnGhost('fluester', g.hpMul * (def.burst ? 0.5 : 0.8), { route: g.route, d: Math.max(0, g.d - 0.18 * i) }, g.extra);
   }
 
   inRange(t, range, needVisible = true) {
@@ -817,7 +817,7 @@ export class Game {
           g.summoned++;
           const mul = g.hpMul / (0.7 + this.night * 0.08) * 1.1 * (def.summonAt ? 1 / 2.6 : 1);
           const n = def.summonAt ? 8 : 5;
-          for (let i = 0; i < n; i++) this.spawnGhost(i < 3 ? 'gruebel' : 'fluester', mul, { route: g.route, d: Math.max(0, g.d - 0.5 - i * 0.3) });
+          for (let i = 0; i < n; i++) this.spawnGhost(i < 3 ? 'gruebel' : 'fluester', mul, { route: g.route, d: Math.max(0, g.d - 0.5 - i * 0.3) }, g.extra);
           this.events.push({ t: 'summon', g });
         }
       }
