@@ -210,48 +210,48 @@ export const TOWERS = {
     name: 'Nachtlicht', cost: 50, dtype: 'licht', dmg: 10, rate: 1.3, range: 2.6, kind: 'bolt', color: 0xffd27a,
     desc: 'Kleines warmes Licht. Schießt schnell auf einen Geist.',
     paths: {
-      a: { name: 'Zwillingslicht', desc: 'Schießt auf 2 Geister gleichzeitig, auf Stufe IV auf 3.' },
-      b: { name: 'Glimmen', desc: 'Treffer brennen nach: 3 s lang zusätzlicher Licht-Schaden.' },
+      a: { name: 'Geschwisterlicht', desc: 'Schießt auf 2 Geister gleichzeitig, auf Stufe IV auf 3.' },
+      b: { name: 'Nachglühen', desc: 'Treffer brennen nach: 3 s lang zusätzlicher Licht-Schaden.' },
     },
   },
   lampe: {
     name: 'Taschenlampe', cost: 120, dtype: 'licht', dmg: 46, rate: 0.42, range: 4.6, kind: 'beam', color: 0xfff6d0,
     desc: 'Starker Strahl, große Reichweite, langsam. Zielt auf den stärksten Geist.',
     paths: {
-      a: { name: 'Fokus', desc: 'Doppelter Schaden, gegen Albträume dreifach.' },
-      b: { name: 'Durchleuchten', desc: 'Der Strahl geht durch und trifft alles auf seiner Linie.' },
+      a: { name: 'Unterm Bett nachsehen', desc: 'Doppelter Schaden, gegen Albträume dreifach.' },
+      b: { name: 'Röntgenblick', desc: 'Der Strahl geht durch und trifft alles auf seiner Linie.' },
     },
   },
   kette: {
     name: 'Lichterkette', cost: 90, dtype: 'funken', dmg: 9, rate: 0.9, range: 2.8, kind: 'chain', chain: 3, color: 0xff9ad5,
     desc: 'Funken springen von Geist zu Geist. Brechen Schilde doppelt so schnell.',
     paths: {
-      a: { name: 'Lange Kette', desc: 'Springt zu 2 Geistern mehr, auf Stufe IV zu 4 mehr.' },
-      b: { name: 'Kurzschluss', desc: 'Vierfacher Schaden an Schilden, betäubt kurz.' },
+      a: { name: 'Ganzer Weihnachtsbaum', desc: 'Springt zu 2 Geistern mehr, auf Stufe IV zu 4 mehr.' },
+      b: { name: 'Sicherung raus', desc: 'Vierfacher Schaden an Schilden, betäubt kurz.' },
     },
   },
   atem: {
     name: 'Ruhiger Atem', cost: 65, dtype: null, dmg: 0, rate: 0.25, range: 2.1, kind: 'aura', slow: 0.2, color: 0x7fd8c8,
     desc: 'Macht keinen Schaden, bremst aber Geister in der Nähe um 20 %.',
     paths: {
-      a: { name: 'Tiefer Atem', desc: 'Deutlich größere Reichweite.' },
-      b: { name: 'Innehalten', desc: 'Hält alle 4 s den stärksten Geist in Reichweite kurz ganz an.' },
+      a: { name: 'Bauchatmung', desc: 'Deutlich größere Reichweite.' },
+      b: { name: 'Luft anhalten', desc: 'Hält alle 4 s den stärksten Geist in Reichweite kurz ganz an.' },
     },
   },
   waerme: {
     name: 'Wärmflasche', cost: 85, dtype: 'waerme', dmg: 13, rate: 0.8, range: 1.6, kind: 'splash', color: 0xff8a4c,
     desc: 'Kurze Reichweite, wärmt alle Geister rundherum. Gut gegen Gruppen.',
     paths: {
-      a: { name: 'Heizdecke', desc: 'Größerer Bereich.' },
-      b: { name: 'Glühend heiß', desc: 'Halb so viel mehr Schaden.' },
+      a: { name: 'Kuschelhöhle', desc: 'Größerer Bereich.' },
+      b: { name: 'Frisch aufgebrüht', desc: 'Halb so viel mehr Schaden.' },
     },
   },
   tagebuch: {
     name: 'Tagebuch', cost: 75, dtype: null, dmg: 0, rate: 0, range: 2.4, kind: 'support', mark: 0.25, color: 0xc9a8ff,
     desc: 'Deckt unsichtbare Geister auf. Geister in Reichweite nehmen 25 % mehr Schaden.',
     paths: {
-      a: { name: 'Weitblick', desc: 'Größere Reichweite.' },
-      b: { name: 'Klarheit', desc: 'Geister nehmen noch mehr Schaden (+20 %).' },
+      a: { name: 'Gedankenkarte', desc: 'Größere Reichweite.' },
+      b: { name: 'Schwarz auf Weiß', desc: 'Geister nehmen noch mehr Schaden (+20 %).' },
     },
   },
 };

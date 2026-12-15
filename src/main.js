@@ -992,12 +992,12 @@ function renderPanel() {
   const pct = (x) => Math.round(x * 100) + ' %';
   const mode = t.type === 'lampe' && !t.userSet ? 'strong' : t.target;
   const aims = d.kind === 'bolt' || d.kind === 'beam' || d.kind === 'chain';
-  const pathInfo = t.path ? `<p class="pathnow"><b>${tr('path')} ${t.path.toUpperCase()}: ${d.paths[t.path].name}.</b> ${d.paths[t.path].desc}</p>` : '';
+  const pathInfo = t.path ? `<p class="pathnow"><b>${d.paths[t.path].name}:</b> ${d.paths[t.path].desc}</p>` : '';
   const pathBtns = choose ? `
     <p class="note">${tr('pathHint')}</p>
     <div class="paths">${['a', 'b'].map((k) => `
       <button class="pathbtn" data-p="${k}" ${game.mut < uc ? 'disabled' : ''}>
-        <b>${k.toUpperCase()}: ${d.paths[k].name}</b><small>${d.paths[k].desc}</small><em>${uc} ${tr('sMut')}</em>
+        <b>${d.paths[k].name}</b><small>${d.paths[k].desc}</small><em>${uc} ${tr('sMut')}</em>
       </button>`).join('')}</div>` : '';
   p.hidden = false;
   p.innerHTML = `
