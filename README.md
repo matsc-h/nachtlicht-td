@@ -6,7 +6,8 @@ Gleiche Welt wie *Drowning in Pills*: Angst, Ruhe, Gedanken, die einem nachts hi
 
 ## Spielen
 
-`index.html` im Browser öffnen. Kein Server, keine Installation: `game.js` ist schon gebaut.
+Online: https://matsc-h.github.io/nachtlicht-td/ (wird bei jedem Push auf `main` neu veröffentlicht, siehe `.github/workflows/pages.yml`).
+Lokal: `index.html` im Browser öffnen. Kein Server, keine Installation: `game.js` ist schon gebaut.
 Spielstand liegt im `localStorage`: erreichte Nacht, mitgenommener Mut, Ton und die laufende Nacht selbst.
 Das Zimmer (Seed, oben als „Zimmer“ angezeigt) bleibt gleich, bis die Nacht geschafft ist, auch nach Neuladen und
 beim Wiederholen nach einer Panikattacke. Türme, Mut, Ruhe und Welle werden in jeder Bauphase gemerkt; lädt man
