@@ -14,8 +14,10 @@ import { sfx, setMuted, isMuted } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'nachtlicht-v1';
-const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false }, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'));
-const store = () => localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) { /* ohne Speicher spielen */ }
+const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false }, saved);
+const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* egal */ } };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- three.js Grundgerüst

@@ -1,6 +1,7 @@
 // Kleine erzeugte Klänge über WebAudio, keine Dateien.
 let ctx = null, master = null;
-let muted = localStorage.getItem('nachtlicht-mute') === '1';
+let muted = false;
+try { muted = localStorage.getItem('nachtlicht-mute') === '1'; } catch (e) { /* kein Speicher */ }
 const lastAt = {};
 
 function ac() {
@@ -54,5 +55,8 @@ export function sfx(name) {
   lastAt[name] = now;
   try { SOUNDS[name]?.(); } catch (e) { /* kein Ton ist auch okay */ }
 }
-export function setMuted(m) { muted = m; localStorage.setItem('nachtlicht-mute', m ? '1' : '0'); }
+export function setMuted(m) {
+  muted = m;
+  try { localStorage.setItem('nachtlicht-mute', m ? '1' : '0'); } catch (e) { /* kein Speicher */ }
+}
 export const isMuted = () => muted;
