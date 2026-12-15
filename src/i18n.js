@@ -1,7 +1,7 @@
 // Nachtlicht – Sprachen. Deutsch ist die Grundlage: fehlt ein Text in einer Sprache, steht dort der deutsche.
 // Die Inhalte aus core.js (Türme, Geister, Flüstern) werden beim Umstellen direkt in den Objekten ersetzt,
 // damit der übrige Code einfach TOWERS[k].name usw. lesen kann.
-import { TOWERS, GHOSTS, DTYPES, WHISPERS } from './core.js';
+import { TOWERS, GHOSTS, DTYPES, WHISPERS, WEATHER, EVENTS, CHARMS } from './core.js';
 
 export const LANGS = { de: 'Deutsch', en: 'English', es: 'Español', fr: 'Français' };
 const LOCALES = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR' };
@@ -77,6 +77,23 @@ const S = {
     lText: 'Zu viele Gedanken auf einmal. Du hast Nacht {n} bis Welle {w} durchgehalten und {k} Geister aufgelöst.',
     lNote: 'Das ist okay. Atme. Versuch es nochmal im gleichen Zimmer, oder fang von vorn an.',
     retry: 'Nacht {n} nochmal',
+    sWeather: 'Wetter', sCharms: 'Talismane',
+    light: 'Licht', tLight: 'Lichtschalter: einmal pro Nacht ab Welle 3. 5 s lang sind alle Geister halb so schnell und sichtbar (L).',
+    lightOn: 'Licht an!', lightLater: 'Der Lichtschalter geht ab Welle 3, einmal pro Nacht.',
+    phoneMsg: 'Ein Handy leuchtet auf und macht Geister in der Nähe schneller. Antippen schaltet es stumm.',
+    k_socken: 'Dreckige Socken', k_waesche: 'Kleiderhaufen', k_decke: 'Bettwäsche', k_korb: 'Wäschekorb', k_buecher: 'Bücherstapel', k_schuhe: 'Schuhe',
+    clutterDesc: 'Hier kann man nicht bauen. Räum auf, dann ist das Feld frei.', clearBtn: 'Wegräumen',
+    offerTitle: 'Zwischendurch', take: 'Annehmen', skip: 'Lieber nicht',
+    weatherBanner: '{name}: {info}',
+    charmTitle: 'Such dir einen Talisman aus', charmNote: 'Talismane gelten bis zum Ende dieses Durchlaufs und lassen sich stapeln.',
+    charmNone: 'Noch keine Talismane.', charmPicked: 'Mitgenommen: {name}',
+    daily: 'Tägliches Zimmer', dailyNote: 'Ein Zimmer pro Tag, für alle gleich: Nacht {n} ohne Mitgebrachtes. Pro Name zählt dein bester Versuch.',
+    dailyBanner: 'Tägliches Zimmer {day} · {wege}',
+    dailyWon: 'Zimmer geschafft!', dailyLost: 'Vorbei.', dailyText: 'Welle {w} von {n}, {r} Ruhe übrig, {k} Geister aufgelöst.',
+    dailyAgain: 'Nochmal versuchen', dailyTomorrow: 'Morgen gibt es ein neues Zimmer.',
+    boardAll: 'Gesamt', boardToday: 'Heute', cRuhe: 'Ruhe',
+    achTitle: 'Errungenschaften', achUnlocked: 'Errungenschaft: {name}',
+    hNew: '<b>Nachts:</b> Lichtschalter (L) einmal pro Nacht, Kram anklicken zum Wegräumen, leuchtende Handys antippen. Zwischen den Wellen gibt es manchmal Angebote, nach jeder Nacht einen Talisman.',
   },
   en: {
     sNight: 'Night', sWave: 'Wave', sRuhe: 'Calm', sMut: 'Courage', sWege: 'Paths', sRoom: 'Room',
@@ -134,6 +151,23 @@ const S = {
     lText: 'Too many thoughts at once. You held out in night {n} until wave {w} and dissolved {k} ghosts.',
     lNote: 'That’s okay. Breathe. Try again in the same room, or start over.',
     retry: 'Night {n} again',
+    sWeather: 'Weather', sCharms: 'Charms',
+    light: 'Light', tLight: 'Light switch: once per night from wave 3. For 5 s all ghosts are half as fast and visible (L).',
+    lightOn: 'Lights on!', lightLater: 'The light switch works from wave 3, once per night.',
+    phoneMsg: 'A phone lights up and makes nearby ghosts faster. Tap it to silence it.',
+    k_socken: 'Dirty socks', k_waesche: 'Pile of clothes', k_decke: 'Bedding', k_korb: 'Laundry basket', k_buecher: 'Stack of books', k_schuhe: 'Shoes',
+    clutterDesc: 'You can’t build here. Tidy up and the tile is free.', clearBtn: 'Tidy up',
+    offerTitle: 'Meanwhile', take: 'Accept', skip: 'Rather not',
+    weatherBanner: '{name}: {info}',
+    charmTitle: 'Pick a charm', charmNote: 'Charms last until the end of this run and stack.',
+    charmNone: 'No charms yet.', charmPicked: 'Taken: {name}',
+    daily: 'Daily room', dailyNote: 'One room per day, the same for everyone: night {n} with nothing carried over. Your best attempt per name counts.',
+    dailyBanner: 'Daily room {day} · {wege}',
+    dailyWon: 'Room cleared!', dailyLost: 'It’s over.', dailyText: 'Wave {w} of {n}, {r} calm left, {k} ghosts dissolved.',
+    dailyAgain: 'Try again', dailyTomorrow: 'There’s a new room tomorrow.',
+    boardAll: 'All time', boardToday: 'Today', cRuhe: 'Calm',
+    achTitle: 'Achievements', achUnlocked: 'Achievement: {name}',
+    hNew: '<b>At night:</b> light switch (L) once per night, click clutter to tidy it up, tap glowing phones. Between waves there are sometimes offers, after each night a charm.',
   },
   es: {
     sNight: 'Noche', sWave: 'Oleada', sRuhe: 'Calma', sMut: 'Valor', sWege: 'Caminos', sRoom: 'Cuarto',
@@ -191,6 +225,23 @@ const S = {
     lText: 'Demasiados pensamientos a la vez. Aguantaste la noche {n} hasta la oleada {w} y disolviste {k} fantasmas.',
     lNote: 'No pasa nada. Respira. Inténtalo otra vez en el mismo cuarto o empieza de nuevo.',
     retry: 'Repetir noche {n}',
+    sWeather: 'Tiempo', sCharms: 'Amuletos',
+    light: 'Luz', tLight: 'Interruptor: una vez por noche desde la oleada 3. Durante 5 s todos los fantasmas van a mitad de velocidad y se ven (L).',
+    lightOn: '¡Luz!', lightLater: 'El interruptor funciona desde la oleada 3, una vez por noche.',
+    phoneMsg: 'Un móvil se ilumina y acelera a los fantasmas cercanos. Tócalo para silenciarlo.',
+    k_socken: 'Calcetines sucios', k_waesche: 'Montón de ropa', k_decke: 'Ropa de cama', k_korb: 'Cesto de ropa', k_buecher: 'Pila de libros', k_schuhe: 'Zapatos',
+    clutterDesc: 'Aquí no se puede construir. Ordena y la casilla queda libre.', clearBtn: 'Recoger',
+    offerTitle: 'Mientras tanto', take: 'Aceptar', skip: 'Mejor no',
+    weatherBanner: '{name}: {info}',
+    charmTitle: 'Elige un amuleto', charmNote: 'Los amuletos duran hasta el final de esta partida y se acumulan.',
+    charmNone: 'Aún no tienes amuletos.', charmPicked: 'Te llevas: {name}',
+    daily: 'Cuarto del día', dailyNote: 'Un cuarto al día, igual para todos: noche {n} sin nada acumulado. Cuenta tu mejor intento por nombre.',
+    dailyBanner: 'Cuarto del día {day} · {wege}',
+    dailyWon: '¡Cuarto superado!', dailyLost: 'Se acabó.', dailyText: 'Oleada {w} de {n}, {r} de calma restante, {k} fantasmas disueltos.',
+    dailyAgain: 'Intentar otra vez', dailyTomorrow: 'Mañana habrá un cuarto nuevo.',
+    boardAll: 'General', boardToday: 'Hoy', cRuhe: 'Calma',
+    achTitle: 'Logros', achUnlocked: 'Logro: {name}',
+    hNew: '<b>De noche:</b> interruptor de luz (L) una vez por noche, haz clic en los trastos para recogerlos, toca los móviles que brillan. Entre oleadas a veces hay ofertas, tras cada noche un amuleto.',
   },
   fr: {
     sNight: 'Nuit', sWave: 'Vague', sRuhe: 'Calme', sMut: 'Courage', sWege: 'Chemins', sRoom: 'Chambre',
@@ -248,6 +299,23 @@ const S = {
     lText: 'Trop de pensées à la fois. Tu as tenu la nuit {n} jusqu’à la vague {w} et dissipé {k} fantômes.',
     lNote: 'Ce n’est pas grave. Respire. Réessaie dans la même chambre, ou recommence.',
     retry: 'Rejouer la nuit {n}',
+    sWeather: 'Météo', sCharms: 'Porte-bonheur',
+    light: 'Lumière', tLight: 'Interrupteur : une fois par nuit dès la vague 3. Pendant 5 s, tous les fantômes vont deux fois moins vite et sont visibles (L).',
+    lightOn: 'Lumière !', lightLater: 'L’interrupteur marche dès la vague 3, une fois par nuit.',
+    phoneMsg: 'Un téléphone s’allume et accélère les fantômes proches. Touche-le pour le faire taire.',
+    k_socken: 'Chaussettes sales', k_waesche: 'Tas de vêtements', k_decke: 'Draps', k_korb: 'Panier à linge', k_buecher: 'Pile de livres', k_schuhe: 'Chaussures',
+    clutterDesc: 'Impossible de construire ici. Range, et la case est libre.', clearBtn: 'Ranger',
+    offerTitle: 'Entre-temps', take: 'Accepter', skip: 'Plutôt pas',
+    weatherBanner: '{name} : {info}',
+    charmTitle: 'Choisis un porte-bonheur', charmNote: 'Les porte-bonheur durent jusqu’à la fin de cette partie et se cumulent.',
+    charmNone: 'Pas encore de porte-bonheur.', charmPicked: 'Emporté : {name}',
+    daily: 'Chambre du jour', dailyNote: 'Une chambre par jour, la même pour tous : nuit {n} sans rien d’avant. Ton meilleur essai par nom compte.',
+    dailyBanner: 'Chambre du jour {day} · {wege}',
+    dailyWon: 'Chambre réussie !', dailyLost: 'C’est fini.', dailyText: 'Vague {w} sur {n}, {r} de calme restant, {k} fantômes dissipés.',
+    dailyAgain: 'Réessayer', dailyTomorrow: 'Demain, il y aura une nouvelle chambre.',
+    boardAll: 'Général', boardToday: 'Aujourd’hui', cRuhe: 'Calme',
+    achTitle: 'Succès', achUnlocked: 'Succès : {name}',
+    hNew: '<b>La nuit :</b> interrupteur (L) une fois par nuit, clique sur le bazar pour le ranger, touche les téléphones qui brillent. Entre les vagues il y a parfois des offres, après chaque nuit un porte-bonheur.',
   },
 };
 
@@ -288,6 +356,37 @@ const C = {
       'What was that noise?', '4 more hours of sleep. 3 more …', 'That email sounded kind of angry.',
       'What if it really is something bad?', 'Everyone else has it together.', 'Did you lock the door?',
     ],
+    weather: {
+      klar: ['Clear night', 'Nothing special.'], vollmond: ['Full moon', 'Light towers reach 15 % farther.'],
+      gewitter: ['Thunderstorm', 'Sparks jump one more time.'], regen: ['Rain', 'Everything is calmer: ghosts 8 % slower.'],
+      nebel: ['Fog', 'All towers reach 8 % less far, but each ghost gives 15 % more courage.'],
+    },
+    events: {
+      klopf: ['A thought knocks', 'Let it in: +{mut} courage, but 2 more shadows come next wave.'],
+      tee: ['Make tea', 'Get up briefly and make tea: +2 calm for {cost} courage.'],
+      fenster: ['Open the window', 'Fresh air: the next wave is 15 % slower. Costs {cost} courage.'],
+      fotos: ['Old photos', 'Good memories: all towers deal 20 % more damage next wave. Costs 1 calm.'],
+      gruebeln: ['Overthink instead', 'Think instead of sleeping: +{mut} courage, but the next wave has 20 % more health.'],
+    },
+    charms: {
+      kissen: ['Cuddly pillow', 'Night lights reach 12 % farther.'], sterne: ['Glow stars', 'Light deals 10 % more damage.'],
+      socken: ['Fluffy socks', 'Warmth deals 15 % more damage.'], spieluhr: ['Music box', 'Calm breath slows 5 percentage points more.'],
+      kerze: ['Tea light', 'Fairy lights jump one more time.'], lesezeichen: ['Bookmark', 'Diaries reach 15 % farther.'],
+      teddy: ['Teddy bear', 'The first wave of every night is 20 % slower.'], kakao: ['Hot cocoa', 'You start every night with 2 more calm.'],
+      stein: ['Lucky stone', 'Ghosts give 15 % more courage.'], werkzeug: ['Screwdriver', 'Upgrading costs 10 % less.'],
+      spardose: ['Piggy bank', 'You start every night with 30 more courage.'],
+    },
+    gold: ['Good Thought', 'Rare and fast. Catch it for lots of courage. Otherwise it’s simply gone.'],
+    ach: {
+      night1: ['First night', 'Survive night 1.'], night5: ['Halfway tired', 'Survive night 5.'], night10: ['Night owl', 'Survive night 10.'],
+      morning: ['Morning', 'Survive all 15 nights.'], night20: ['Sleepless', 'Survive night 20 in endless mode.'],
+      perfect: ['Calm night', 'Survive a night from night 3 on without losing calm.'], purist: ['Night lights only', 'Survive a night from night 3 on with only night lights.'],
+      closecall: ['Close call', 'Survive a night with exactly 1 calm left.'], gold: ['Good thought', 'Catch a good thought.'],
+      gold10: ['Optimist', 'Catch 10 good thoughts.'], light: ['Lights on', 'Use the light switch.'],
+      tidy: ['Tidy room', 'Tidy up 5 tiles in one night.'], phone10: ['Do not disturb', 'Silence 10 phones.'],
+      maxed: ['Fully charged', 'Bring a tower to level IV.'], charms5: ['Collector', 'Have 5 charms in one run.'],
+      daily: ['Daily guest', 'Clear a daily room.'], hunter: ['Ghost hunter', 'Dissolve 2,000 ghosts in total.'],
+    },
   },
   es: {
     dtypes: { licht: 'Luz', funken: 'Chispas', waerme: 'Calor' },
@@ -323,6 +422,37 @@ const C = {
       '¿Qué fue ese ruido?', 'Quedan 4 horas de sueño. Quedan 3 …', 'Ese correo sonaba algo enfadado.',
       '¿Y si de verdad es algo grave?', 'Todos los demás lo tienen controlado.', '¿Cerraste con llave?',
     ],
+    weather: {
+      klar: ['Noche despejada', 'Nada especial.'], vollmond: ['Luna llena', 'Las torres de luz llegan un 15 % más lejos.'],
+      gewitter: ['Tormenta', 'Las chispas saltan una vez más.'], regen: ['Lluvia', 'Todo está más tranquilo: fantasmas un 8 % más lentos.'],
+      nebel: ['Niebla', 'Todas las torres llegan un 8 % menos lejos, pero cada fantasma da un 15 % más de valor.'],
+    },
+    events: {
+      klopf: ['Un pensamiento llama', 'Déjalo entrar: +{mut} de valor, pero en la siguiente oleada vienen 2 sombras más.'],
+      tee: ['Preparar té', 'Levantarse un momento a hacer té: +2 de calma por {cost} de valor.'],
+      fenster: ['Abrir la ventana', 'Aire fresco: la siguiente oleada es un 15 % más lenta. Cuesta {cost} de valor.'],
+      fotos: ['Fotos antiguas', 'Buenos recuerdos: todas las torres hacen un 20 % más de daño en la siguiente oleada. Cuesta 1 de calma.'],
+      gruebeln: ['Mejor darle vueltas', 'Pensar en vez de dormir: +{mut} de valor, pero la siguiente oleada tiene un 20 % más de vida.'],
+    },
+    charms: {
+      kissen: ['Cojín de peluche', 'Las lamparitas llegan un 12 % más lejos.'], sterne: ['Estrellas fosforescentes', 'La luz hace un 10 % más de daño.'],
+      socken: ['Calcetines suaves', 'El calor hace un 15 % más de daño.'], spieluhr: ['Caja de música', 'La respiración tranquila frena 5 puntos más.'],
+      kerze: ['Vela', 'Las guirnaldas saltan una vez más.'], lesezeichen: ['Marcapáginas', 'Los diarios llegan un 15 % más lejos.'],
+      teddy: ['Osito', 'La primera oleada de cada noche es un 20 % más lenta.'], kakao: ['Cacao', 'Empiezas cada noche con 2 de calma más.'],
+      stein: ['Piedra de la suerte', 'Los fantasmas dan un 15 % más de valor.'], werkzeug: ['Destornillador', 'Mejorar cuesta un 10 % menos.'],
+      spardose: ['Hucha', 'Empiezas cada noche con 30 de valor más.'],
+    },
+    gold: ['Buen pensamiento', 'Raro y rápido. Si lo atrapas, da mucho valor. Si no, simplemente se va.'],
+    ach: {
+      night1: ['Primera noche', 'Supera la noche 1.'], night5: ['Ojos pesados', 'Supera la noche 5.'], night10: ['Ave nocturna', 'Supera la noche 10.'],
+      morning: ['Amanecer', 'Supera las 15 noches.'], night20: ['Insomnio', 'Supera la noche 20 en modo sin fin.'],
+      perfect: ['Noche tranquila', 'Supera una noche desde la 3 sin perder calma.'], purist: ['Solo lamparitas', 'Supera una noche desde la 3 solo con lamparitas.'],
+      closecall: ['Por los pelos', 'Supera una noche con exactamente 1 de calma.'], gold: ['Buen pensamiento', 'Atrapa un buen pensamiento.'],
+      gold10: ['Optimista', 'Atrapa 10 buenos pensamientos.'], light: ['Luz', 'Usa el interruptor.'],
+      tidy: ['Cuarto ordenado', 'Recoge 5 casillas en una noche.'], phone10: ['No molestar', 'Silencia 10 móviles.'],
+      maxed: ['A tope', 'Lleva una torre al nivel IV.'], charms5: ['Coleccionista', 'Ten 5 amuletos en una partida.'],
+      daily: ['Visita diaria', 'Supera un cuarto del día.'], hunter: ['Cazafantasmas', 'Disuelve 2000 fantasmas en total.'],
+    },
   },
   fr: {
     dtypes: { licht: 'Lumière', funken: 'Étincelles', waerme: 'Chaleur' },
@@ -358,10 +488,56 @@ const C = {
       'C’était quoi, ce bruit ?', 'Encore 4 heures de sommeil. Encore 3 …', 'Ce mail avait l’air un peu fâché.',
       'Et si c’était vraiment grave ?', 'Tous les autres s’en sortent.', 'Tu as fermé à clé ?',
     ],
+    weather: {
+      klar: ['Nuit claire', 'Rien de spécial.'], vollmond: ['Pleine lune', 'Les tours de lumière portent 15 % plus loin.'],
+      gewitter: ['Orage', 'Les étincelles rebondissent une fois de plus.'], regen: ['Pluie', 'Tout est plus calme : fantômes 8 % plus lents.'],
+      nebel: ['Brouillard', 'Toutes les tours portent 8 % moins loin, mais chaque fantôme rapporte 15 % de courage en plus.'],
+    },
+    events: {
+      klopf: ['Une pensée frappe', 'Laisse-la entrer : +{mut} courage, mais 2 ombres de plus à la vague suivante.'],
+      tee: ['Faire du thé', 'Se lever un instant pour faire du thé : +2 calme pour {cost} courage.'],
+      fenster: ['Ouvrir la fenêtre', 'De l’air frais : la vague suivante est 15 % plus lente. Coûte {cost} courage.'],
+      fotos: ['Vieilles photos', 'De beaux souvenirs : toutes les tours font 20 % de dégâts en plus à la vague suivante. Coûte 1 de calme.'],
+      gruebeln: ['Ruminer plutôt', 'Réfléchir au lieu de dormir : +{mut} courage, mais la vague suivante a 20 % de vie en plus.'],
+    },
+    charms: {
+      kissen: ['Coussin doudou', 'Les veilleuses portent 12 % plus loin.'], sterne: ['Étoiles phosphorescentes', 'La lumière fait 10 % de dégâts en plus.'],
+      socken: ['Chaussettes douillettes', 'La chaleur fait 15 % de dégâts en plus.'], spieluhr: ['Boîte à musique', 'Le souffle calme ralentit de 5 points de plus.'],
+      kerze: ['Bougie chauffe-plat', 'Les guirlandes rebondissent une fois de plus.'], lesezeichen: ['Marque-page', 'Les journaux intimes portent 15 % plus loin.'],
+      teddy: ['Nounours', 'La première vague de chaque nuit est 20 % plus lente.'], kakao: ['Chocolat chaud', 'Tu commences chaque nuit avec 2 de calme en plus.'],
+      stein: ['Pierre porte-bonheur', 'Les fantômes rapportent 15 % de courage en plus.'], werkzeug: ['Tournevis', 'Améliorer coûte 10 % de moins.'],
+      spardose: ['Tirelire', 'Tu commences chaque nuit avec 30 de courage en plus.'],
+    },
+    gold: ['Bonne pensée', 'Rare et rapide. Attrape-la pour beaucoup de courage. Sinon, elle repart.'],
+    ach: {
+      night1: ['Première nuit', 'Tenir la nuit 1.'], night5: ['Paupières lourdes', 'Tenir la nuit 5.'], night10: ['Oiseau de nuit', 'Tenir la nuit 10.'],
+      morning: ['Le matin', 'Tenir les 15 nuits.'], night20: ['Insomnie', 'Tenir la nuit 20 en mode sans fin.'],
+      perfect: ['Nuit calme', 'Tenir une nuit dès la 3 sans perdre de calme.'], purist: ['Que des veilleuses', 'Tenir une nuit dès la 3 avec seulement des veilleuses.'],
+      closecall: ['De justesse', 'Tenir une nuit avec exactement 1 de calme.'], gold: ['Bonne pensée', 'Attraper une bonne pensée.'],
+      gold10: ['Optimiste', 'Attraper 10 bonnes pensées.'], light: ['Lumière', 'Utiliser l’interrupteur.'],
+      tidy: ['Chambre rangée', 'Ranger 5 cases en une nuit.'], phone10: ['Ne pas déranger', 'Faire taire 10 téléphones.'],
+      maxed: ['À fond', 'Amener une tour au niveau IV.'], charms5: ['Collection', 'Avoir 5 porte-bonheur dans une partie.'],
+      daily: ['Visite du jour', 'Réussir une chambre du jour.'], hunter: ['Chasseur de fantômes', 'Dissiper 2 000 fantômes au total.'],
+    },
   },
 };
 // Deutsch steht schon in core.js: beim Laden einmal merken, damit man zurückschalten kann.
+const ACH_DE = {
+  night1: ['Erste Nacht', 'Überstehe Nacht 1.'], night5: ['Halb müde', 'Überstehe Nacht 5.'], night10: ['Nachteule', 'Überstehe Nacht 10.'],
+  morning: ['Morgen', 'Überstehe alle 15 Nächte.'], night20: ['Schlaflos', 'Überstehe Nacht 20 im Endlosmodus.'],
+  perfect: ['Ruhige Nacht', 'Überstehe ab Nacht 3 eine Nacht ohne Ruheverlust.'], purist: ['Nur Nachtlichter', 'Überstehe ab Nacht 3 eine Nacht nur mit Nachtlichtern.'],
+  closecall: ['Knapp', 'Überstehe eine Nacht mit genau 1 Ruhe.'], gold: ['Guter Gedanke', 'Erwische einen guten Gedanken.'],
+  gold10: ['Optimist', 'Erwische 10 gute Gedanken.'], light: ['Licht an', 'Benutze den Lichtschalter.'],
+  tidy: ['Aufgeräumt', 'Räum in einer Nacht 5 Felder auf.'], phone10: ['Nicht stören', 'Schalte 10 Handys stumm.'],
+  maxed: ['Voll aufgeladen', 'Bring einen Turm auf Stufe IV.'], charms5: ['Sammlerherz', 'Hab 5 Talismane in einem Durchlauf.'],
+  daily: ['Tagesgast', 'Schaffe ein tägliches Zimmer.'], hunter: ['Geisterjäger', 'Löse insgesamt 2.000 Geister auf.'],
+};
+export const ACH_ORDER = Object.keys(ACH_DE);
+export const ach = (id) => { const a = (C[cur].ach || {})[id] || ACH_DE[id]; return { name: a[0], desc: a[1] }; };
 C.de = {
+  weather: Object.fromEntries(Object.entries(WEATHER).map(([k, d]) => [k, [d.name, d.info]])),
+  events: Object.fromEntries(Object.entries(EVENTS).map(([k, d]) => [k, [d.name, d.info]])),
+  charms: Object.fromEntries(Object.entries(CHARMS).map(([k, d]) => [k, [d.name, d.info]])),
   dtypes: Object.fromEntries(Object.entries(DTYPES).map(([k, d]) => [k, d.name])),
   towers: Object.fromEntries(Object.entries(TOWERS).map(([k, d]) => [k, [d.name, d.desc, [d.paths.a.name, d.paths.a.desc], [d.paths.b.name, d.paths.b.desc]]])),
   ghosts: Object.fromEntries(Object.entries(GHOSTS).map(([k, d]) => [k, [d.name, d.info]])),
@@ -380,7 +556,10 @@ export function setLang(l) {
     d.name = name; d.desc = desc;
     d.paths.a.name = a[0]; d.paths.a.desc = a[1]; d.paths.b.name = b[0]; d.paths.b.desc = b[1];
   }
-  for (const k in GHOSTS) { const [name, info] = c.ghosts[k] || base.ghosts[k]; GHOSTS[k].name = name; GHOSTS[k].info = info; }
+  for (const k in GHOSTS) { const [name, info] = (k === 'gold' ? c.gold : c.ghosts[k]) || base.ghosts[k]; GHOSTS[k].name = name; GHOSTS[k].info = info; }
+  for (const [obj, key] of [[WEATHER, 'weather'], [EVENTS, 'events'], [CHARMS, 'charms']]) {
+    for (const k in obj) { const [name, info] = (c[key] || {})[k] || base[key][k]; obj[k].name = name; obj[k].info = info; }
+  }
   WHISPERS.splice(0, WHISPERS.length, ...c.whispers);
   if (typeof document !== 'undefined') document.documentElement.lang = cur;
 }
@@ -404,7 +583,9 @@ export const _check = () => {
   for (const l of Object.keys(LANGS)) {
     for (const k of Object.keys(S.de)) if (!(k in S[l])) miss.push(l + ':' + k);
     for (const k in TOWERS) if (!C[l].towers[k]) miss.push(l + ':tower:' + k);
-    for (const k in GHOSTS) if (!C[l].ghosts[k]) miss.push(l + ':ghost:' + k);
+    for (const k in GHOSTS) if (!(k === 'gold' ? C[l].gold || C[l].ghosts.gold : C[l].ghosts[k])) miss.push(l + ':ghost:' + k);
+    for (const key of ['weather', 'events', 'charms']) for (const k in { weather: WEATHER, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
+    if (l !== 'de') for (const k of ACH_ORDER) if (!C[l].ach[k]) miss.push(l + ':ach:' + k);
     if (C[l].whispers.length !== C.de.whispers.length) miss.push(l + ':whispers');
   }
   return miss;

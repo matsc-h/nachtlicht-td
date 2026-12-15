@@ -44,6 +44,15 @@ const SOUNDS = {
   wave: () => [523, 659, 784].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.07, delay: i * 0.09 })),
   boss: () => { tone(55, 1.4, { type: 'sawtooth', vol: 0.12, slide: 0.8 }); tone(58, 1.4, { type: 'sawtooth', vol: 0.1, slide: 0.8 }); },
   win: () => [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.5, { type: 'triangle', vol: 0.08, delay: i * 0.12 })),
+  phone: () => { tone(1320, 0.07, { type: 'square', vol: 0.04 }); tone(1320, 0.07, { type: 'square', vol: 0.04, delay: 0.12 }); },
+  phoneOff: () => tone(500, 0.08, { type: 'triangle', vol: 0.06, slide: 0.6 }),
+  light: () => { tone(1800, 0.03, { type: 'square', vol: 0.06 }); tone(260, 0.6, { vol: 0.08, slide: 1.4, delay: 0.03 }); },
+  gold: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.07, delay: i * 0.05 })),
+  heart: () => { tone(60, 0.12, { vol: 0.25, slide: 0.7 }); tone(55, 0.12, { vol: 0.18, slide: 0.7, delay: 0.18 }); },
+  thunder: () => { tone(45, 1.6, { type: 'sawtooth', vol: 0.06, slide: 0.6 }); tone(70, 0.9, { type: 'square', vol: 0.03, slide: 0.5, delay: 0.1 }); },
+  charm: () => [659, 784, 1046].forEach((f, i) => tone(f, 0.3, { type: 'sine', vol: 0.08, delay: i * 0.08 })),
+  ach: () => [523, 784, 1046, 1318].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.07, delay: i * 0.07 })),
+  clear: () => tone(300, 0.2, { type: 'triangle', vol: 0.08, slide: 1.8 }),
   lose: () => [300, 240, 190, 150].forEach((f, i) => tone(f, 0.45, { type: 'sawtooth', vol: 0.06, delay: i * 0.18 })),
 };
 
@@ -60,3 +69,12 @@ export function setMuted(m) {
   try { localStorage.setItem('nachtlicht-mute', m ? '1' : '0'); } catch (e) { /* kein Speicher */ }
 }
 export const isMuted = () => muted;
+
+// Bei wenig Ruhe klingt alles dumpfer (Tiefpass vor dem Ausgang)
+let muffle = null, muffled = false;
+export function setMuffle(on) {
+  if (on === muffled || !ctx) return;
+  muffled = on;
+  if (!muffle) { muffle = ctx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = 20000; master.disconnect(); master.connect(muffle); muffle.connect(ctx.destination); }
+  muffle.frequency.setTargetAtTime(on ? 900 : 20000, ctx.currentTime, 0.4);
+}

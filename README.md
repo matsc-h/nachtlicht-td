@@ -82,6 +82,19 @@ verbessert werden kann.
 
 Manche Geister flüstern beim Auftauchen einen Gedanken („Hab ich den Herd ausgemacht?“).
 
+## Nachts im Zimmer
+
+- **Lichtschalter** (L): einmal pro Nacht ab Welle 3. 5 s lang sind alle Geister halb so schnell und sichtbar.
+- **Kram wegräumen:** Kram anklicken, für 25 + 5 × Nacht Mut wird das Feld bebaubar.
+- **Handys:** Ab Nacht 2 leuchtet manchmal ein Handy neben dem Weg auf. Geister im Umkreis von 2,5 Feldern sind 40 % schneller, bis man es antippt.
+- **Wetter** je Nacht aus dem Seed: klar, Vollmond (Licht +15 % Reichweite), Gewitter (Funken +1 Sprung), Regen (Geister −8 % Tempo), Nebel (Reichweite −8 %, +15 % Mut).
+- **Angebote** zwischen den Wellen (ab Nacht 2, 40 %): Gedanke klopft an, Tee, Fenster auf, alte Fotos, lieber grübeln.
+- **Guter Gedanke:** seltener schneller goldener Geist (18 % pro Welle ab Nacht 2), gibt 40 + 8 × Nacht Mut, kostet nichts, wenn er durchkommt.
+- **Talismane:** nach jeder Nacht 1 von 3, stapelbar, gelten bis „Von vorn“.
+- **Wenig Ruhe** (≤ 6): Rand pocht rot, Ton wird dumpf, Herzschlag, mehr Flüstern.
+- **Tägliches Zimmer:** jeden Tag (UTC) ein Zimmer für alle, Nacht 6 ohne Mitgebrachtes, eigene Tagesbestenliste (`supabase/daily.sql`).
+- **Errungenschaften:** 17 Stück, auf dem Titelbildschirm.
+
 ## Balancing
 
 `node tools/sim.mjs [nächte] [seeds]` lässt einen Bot Nächte hintereinander spielen. Er baut dort, wo ein Turm am
@@ -111,7 +124,8 @@ in einer Sprache, erscheint der deutsche.
 
 - `src/core.js` – Regeln ohne DOM und three.js: Kartenerzeugung, Wellen, Türme, Geister (läuft auch in Node)
 - `src/main.js` – 3D-Darstellung, Eingabe, Oberfläche
-- `src/i18n.js` – Übersetzungen und Spracherkennung
+- `src/i18n.js` – Übersetzungen, Spracherkennung, Texte der Errungenschaften
+- `supabase/daily.sql` – Tabelle und Funktion für die Tagesbestenliste
 - `src/sound.js` – erzeugte Klänge über WebAudio, keine Dateien
 - `index.html` – Layout und Styles
 - `game.js` – gebautes Bundle (nach Änderungen in `src/` neu bauen)

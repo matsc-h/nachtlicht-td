@@ -37,11 +37,19 @@ header h1{font-size:22px;margin:0;letter-spacing:.02em;color:var(--warm)}
 #hRuheBox.hot .bar i{background:var(--bad)}
 #hRuheBox.hot b{color:var(--bad)}
 .spacer{flex:1}
-.ctl{position:absolute;top:12px;right:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.ctl{position:absolute;top:12px;right:16px;display:grid;gap:6px;justify-items:end}
+.ctl-main,.ctl-set{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.ctl-set{opacity:.85}
+header{padding-right:520px;column-gap:16px}
+@media(max-width:1360px){header .seedstat{display:none}}
+.ico{display:inline-block;box-sizing:border-box;vertical-align:-1px}
+.ico.pause{width:10px;height:12px;border-left:3px solid currentColor;border-right:3px solid currentColor}
+.ico.play{width:0;height:0;border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent}
 #ctl label{font-size:13px;color:var(--mute);display:flex;gap:5px;align-items:center;cursor:pointer}
 #waveBtn{font-weight:700;border-color:var(--warm);min-width:170px}
 #waveBtn:not(:disabled){box-shadow:0 0 0 3px rgba(255,210,122,.25)}
-#next{position:absolute;left:16px;top:74px;max-width:min(560px,70vw);font-size:13px;color:var(--mute);background:var(--card);border-radius:8px;padding:6px 10px}
+#topleft{position:absolute;left:16px;top:74px;display:grid;gap:8px;justify-items:start;pointer-events:none}#topleft>*{pointer-events:auto}
+#next{max-width:min(560px,70vw);font-size:13px;color:var(--mute);background:var(--card);border-radius:8px;padding:6px 10px}
 .gh{cursor:help}.gh i{color:var(--acc);font-style:normal}
 #next:empty{display:none}
 #next b{color:var(--ink)}
@@ -95,6 +103,36 @@ header h1{font-size:22px;margin:0;letter-spacing:.02em;color:var(--warm)}
 .help{padding-left:18px;font-size:14px;color:var(--mute)}
 .help b{color:var(--ink)}
 #hintMobile{display:none}
+/* Werte und Knöpfe mit festen Breiten, damit nichts springt, wenn sich Zahlen oder Texte ändern */
+.stat b{font-variant-numeric:tabular-nums}
+#hNight,#hWave{min-width:3.4ch}#hMut{min-width:4.6ch}#hRuhe,#hWege,#hCharms,#hWeather{min-width:2ch}
+#speedBtn{min-width:92px}
+#pauseBtn{min-width:118px;font-weight:700;border-color:#7fd8c8}
+#pauseBtn[aria-pressed=true]{background:#7fd8c8;color:#0e1419}
+#waveBtn{width:196px}
+#lightBtn.ready{border-color:var(--warm);box-shadow:0 0 0 3px rgba(255,210,122,.3);animation:ready 1.6s ease-in-out infinite}
+@keyframes ready{50%{box-shadow:0 0 0 6px rgba(255,210,122,.12)}}
+#offer{width:min(340px,80vw);background:var(--card);border:1.5px solid var(--warm);border-radius:12px;padding:10px 12px;font-size:13px;backdrop-filter:blur(4px)}
+#offer p{margin:4px 0 8px;color:var(--mute)}
+#offer .row{display:flex;gap:6px}
+#offer[hidden]{display:none}
+body:has(#panel:not([hidden])) #offer{display:none}
+#toast{position:absolute;left:50%;bottom:170px;transform:translate(-50%,10px);background:rgba(8,11,22,.92);border:1.5px solid var(--warm);color:var(--warm);border-radius:10px;padding:8px 14px;font-size:15px;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#vignette{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;box-shadow:inset 0 0 120px 30px rgba(200,20,50,.55)}
+.anxious #vignette{opacity:.5;animation:beat 1.05s ease-in-out infinite}
+.panic #vignette{animation-duration:.7s}
+@keyframes beat{0%,100%{opacity:.25}12%{opacity:.75}24%{opacity:.35}36%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){.anxious #vignette{animation:none;opacity:.4}#lightBtn.ready{animation:none}}
+.charmpick{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:4px}
+.charms{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px}
+.charm{text-align:left;display:grid;gap:3px;border-color:var(--acc)}
+.charm small{font-size:12px;opacity:.85}
+.charm:disabled:not([aria-pressed=true]){opacity:.35}
+.achs{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px;font-size:14px}
+.achs li{display:grid;color:var(--mute);opacity:.6}
+.achs li.got{opacity:1}.achs li.got b{color:var(--warm)}
+.achs span{font-size:13px}
 .short{display:none}
 #ver{position:fixed;right:8px;bottom:4px;z-index:6;font:11px/1.2 ui-monospace,monospace;color:var(--mute);opacity:.75;pointer-events:none}
 #build:empty{display:none}
@@ -114,9 +152,16 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
 /* Handy und kleine Fenster: Werte oben in einer Zeile, Bedienung unten, Türme als wischbare Leiste */
 @media(max-width:760px),(max-height:500px){
   header{padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));gap:4px 14px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  header h1,header .seedstat,header .spacer{display:none}
+  header h1,header .seedstat,header .cstat,header .spacer{display:none}
+  #pauseBtn,#speedBtn{min-width:44px}#waveBtn{width:auto}
+  #topleft{left:8px;right:8px;top:calc(54px + env(safe-area-inset-top));justify-items:stretch}
+  #offer{width:auto}
+  #toast{bottom:calc(180px + env(safe-area-inset-bottom));font-size:13px}
   .stat b{font-size:17px}.stat span{font-size:11px}
   #hRuheBox{min-width:64px}
+  header{padding-right:10px}
+  .ctl-main,.ctl-set{display:contents}
+  #ctl label{order:0}#pauseBtn{order:1}#speedBtn{order:2}#soundBtn{order:3}#lightBtn{order:4}#waveBtn{order:5}
   #ctl{position:fixed;top:auto;justify-content:stretch;left:8px;right:8px;bottom:calc(78px + env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
   #ctl label{font-size:12px;flex:none}
   #ctl button{flex:none;padding:4px 8px;font-size:13px;min-height:40px}
@@ -124,7 +169,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   #ctl .long{display:none}#ctl .short{display:inline}
   #langSel{display:none}
   #infoBtn{display:none}
-  #next{top:calc(54px + env(safe-area-inset-top));left:8px;right:8px;max-width:none;white-space:nowrap;overflow-x:auto;font-size:12px;padding:4px 8px;scrollbar-width:none}
+  #next{max-width:none;white-space:nowrap;overflow-x:auto;font-size:12px;padding:4px 8px;scrollbar-width:none}
   #towers{left:0;right:0;bottom:0;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(8,11,22,.92);border-top:1px solid var(--line);scroll-snap-type:x proximity;scrollbar-width:none}
   .tbtn{flex:0 0 auto;min-width:0;max-width:none;padding:6px 10px;scroll-snap-align:start;grid-template-rows:auto auto}
   .tbtn kbd,.tbtn .tdesc{display:none}
@@ -138,13 +183,14 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   #ovBox h2{font-size:24px}
   .whisper{max-width:160px;font-size:12px}
   #ver{bottom:auto;top:calc(64px + env(safe-area-inset-top));right:8px;font-size:10px}
-  #next{right:auto;max-width:calc(100vw - 150px)}
+  #topleft{right:auto;justify-items:start}#next{max-width:calc(100vw - 150px)}
 }
 @media(max-height:500px){
   header{padding-right:min(52vw,440px)}
   #ctl{top:max(6px,env(safe-area-inset-top));bottom:auto;left:auto;right:8px;width:min(52vw,440px)}
+  header{padding-right:calc(min(52vw,440px) + 16px)}
   #ctl button{min-height:36px}
-  #next{top:calc(50px + env(safe-area-inset-top));right:auto;max-width:60vw}
+  #topleft{top:calc(50px + env(safe-area-inset-top))}#next{max-width:60vw}#offer{width:min(340px,60vw)}
   #tip{bottom:calc(62px + env(safe-area-inset-bottom))}
   #banner{top:calc(76px + env(safe-area-inset-top))}
   #panel{top:calc(50px + env(safe-area-inset-top));bottom:calc(60px + env(safe-area-inset-bottom));max-height:none;left:auto;width:min(360px,55vw)}
@@ -161,25 +207,34 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
     <div class="stat" id="hRuheBox" data-i18n-title="tRuhe" title="Kommt ein Geist bis zum Bett, verlierst du Ruhe. Bei 0: Panikattacke."><b id="hRuhe">20</b><span data-i18n="sRuhe">Ruhe</span><div class="bar"><i id="ruheBar" style="width:100%"></i></div></div>
     <div class="stat" data-i18n-title="tMut" title="Mut bekommst du für jeden aufgelösten Geist und jede geschaffte Welle."><b id="hMut">0</b><span data-i18n="sMut">Mut</span></div>
     <div class="stat" data-i18n-title="tWege" title="Wie viele verschiedene Wege zum Bett führen"><b id="hWege">1</b><span data-i18n="sWege">Wege</span></div>
+    <div class="stat" id="hWeatherBox" title=""><b id="hWeather">✦</b><span data-i18n="sWeather">Wetter</span></div>
+    <div class="stat cstat" id="hCharmBox" title=""><b id="hCharms">0</b><span data-i18n="sCharms">Talismane</span></div>
     <div class="stat seedstat" data-i18n-title="tRoom" title="Kennung dieses Zimmers. Bleibt gleich, bis die Nacht geschafft ist, auch nach Neuladen."><b id="hSeed" class="seed">–</b><span data-i18n="sRoom">Zimmer</span></div>
   </header>
   <div class="ctl" id="ctl">
+    <div class="ctl-main">
+      <button id="lightBtn" class="small" data-i18n-title="tLight" title="" disabled>💡<span class="long"> <span data-i18n="light">Licht</span></span></button>
+      <button id="speedBtn" class="small">Tempo ×1</button>
+      <button id="pauseBtn">Pause</button>
+      <button id="waveBtn">Welle 1 starten</button>
+    </div>
+    <div class="ctl-set">
       <label data-i18n-title="tAuto" title="Nächste Welle startet nach 4 s von selbst"><input type="checkbox" id="autoChk"> <span class="long" data-i18n="autoLong">automatisch</span><span class="short" data-i18n="autoShort">auto</span></label>
       <select id="langSel" class="small" data-i18n-title="lang" title="Sprache" aria-label="Sprache"><option value="de">DE</option><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option></select>
       <button id="infoBtn" class="small" data-i18n-title="tInfo" data-i18n="info" title="Beschreibungen unter den Lichtern ein- und ausblenden (I)">Beschreibungen</button>
-      <button id="pauseBtn" class="small">Pause</button>
-      <button id="speedBtn" class="small">Tempo ×1</button>
       <button id="soundBtn" class="small">Ton an</button>
-      <button id="waveBtn">Welle 1 starten</button>
     </div>
-  <div id="next"></div>
+  </div>
+  <div id="topleft"><div id="next"></div><div id="offer" hidden></div></div>
+  <div id="toast" role="status"></div>
+  <div id="vignette"></div>
   <div id="panel" hidden></div>
   <div id="tip" hidden></div>
   <div id="towers"></div>
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-i18n-title="tVer" title="Live-Version">v0.10.0 <span id="build">__BUILD__</span></div>
+<div id="ver" data-i18n-title="tVer" title="Live-Version">v0.11.0 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>

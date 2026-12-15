@@ -308,6 +308,8 @@ export const GHOSTS = {
     info: 'Unsichtbar. Nur in Reichweite eines Tagebuchs angreifbar.' },
   grossalb: { name: 'Der große Albtraum', hp: 650, speed: 0.4, reward: 200, harm: 10, size: 1.3, color: 0x3a0816, res: { licht: 0.8 }, slowRes: 1, boss: true, summon: true, summonAt: [0.75, 0.5, 0.25],
     info: 'Endgegner der letzten Nacht. Ruft dreimal Verstärkung. Kostet 10 Ruhe.' },
+  gold: { name: 'Guter Gedanke', hp: 34, speed: 2.5, reward: 0, harm: 0, size: 0.36, color: 0xffd84a, res: {}, gold: true,
+    info: 'Selten und schnell. Erwischst du ihn, gibt es viel Mut. Sonst ist er einfach weg.' },
   albtraum: { name: 'Albtraum', hp: 650, speed: 0.48, reward: 40, harm: 5, size: 0.85, color: 0x5a1020, res: { licht: 0.8 }, slowRes: 1, boss: true, summon: true,
     info: 'Boss. Lässt sich nicht bremsen und ruft Geister herbei. Kostet 5 Ruhe.' },
 };
@@ -318,6 +320,56 @@ export const WHISPERS = [
   'Was war das für ein Geräusch?', 'Noch 4 Stunden Schlaf. Noch 3 …', 'Die Mail klang irgendwie sauer.',
   'Und wenn es doch was Schlimmes ist?', 'Alle anderen haben es im Griff.', 'Hast du abgeschlossen?',
 ];
+
+// ---------------------------------------------------------------- Wetter, Ereignisse, Talismane
+// Wetter je Nacht (aus dem Seed, also für alle im gleichen Zimmer gleich). Nacht 1 ist immer klar.
+export const WEATHER = {
+  klar: { name: 'Klare Nacht', info: 'Nichts Besonderes.' },
+  vollmond: { name: 'Vollmond', info: 'Licht-Türme reichen 15 % weiter.' },
+  gewitter: { name: 'Gewitter', info: 'Funken springen einmal mehr.' },
+  regen: { name: 'Regen', info: 'Alles ist ruhiger: Geister 8 % langsamer.' },
+  nebel: { name: 'Nebel', info: 'Alle Türme reichen 8 % weniger weit, dafür gibt es 15 % mehr Mut pro Geist.' },
+};
+export function pickWeather(night, seed) {
+  if (night <= 1) return 'klar';
+  const x = rng(seed ^ 0x51ed27)();
+  return x < 0.4 ? 'klar' : x < 0.55 ? 'vollmond' : x < 0.7 ? 'gewitter' : x < 0.85 ? 'regen' : 'nebel';
+}
+
+// Ereignisse zwischen zwei Wellen: annehmen oder ablehnen. n = Nacht
+export const EVENTS = {
+  klopf: { name: 'Ein Gedanke klopft an', info: 'Lass ihn rein: +{mut} Mut, aber in der nächsten Welle kommen 2 Schatten mehr.', mut: (n) => 30 + 6 * n },
+  tee: { name: 'Tee kochen', info: 'Kurz aufstehen und Tee machen: +2 Ruhe für {cost} Mut.', cost: (n) => 20 + 4 * n },
+  fenster: { name: 'Fenster auf', info: 'Frische Luft: Die nächste Welle ist 15 % langsamer. Kostet {cost} Mut.', cost: (n) => 15 + 3 * n },
+  fotos: { name: 'Alte Fotos', info: 'Schöne Erinnerungen: Alle Türme machen in der nächsten Welle 20 % mehr Schaden. Kostet 1 Ruhe.' },
+  gruebeln: { name: 'Lieber grübeln', info: 'Statt zu schlafen nachdenken: +{mut} Mut, aber die nächste Welle hat 20 % mehr Leben.', mut: (n) => 50 + 8 * n },
+};
+export const EVENT_ORDER = ['klopf', 'tee', 'fenster', 'fotos', 'gruebeln'];
+export const eventVars = (id, n) => ({ mut: EVENTS[id].mut ? EVENTS[id].mut(n) : 0, cost: EVENTS[id].cost ? EVENTS[id].cost(n) : 0 });
+
+// Talismane: nach jeder Nacht einen von drei aussuchen, gelten bis zum Ende des Durchlaufs (stapelbar)
+export const CHARMS = {
+  kissen: { name: 'Kuschelkissen', info: 'Nachtlichter reichen 12 % weiter.' },
+  sterne: { name: 'Leuchtsterne', info: 'Licht macht 10 % mehr Schaden.' },
+  socken: { name: 'Kuschelsocken', info: 'Wärme macht 15 % mehr Schaden.' },
+  spieluhr: { name: 'Spieluhr', info: 'Ruhiger Atem bremst 5 Prozentpunkte mehr.' },
+  kerze: { name: 'Teelicht', info: 'Lichterketten springen einmal mehr.' },
+  lesezeichen: { name: 'Lesezeichen', info: 'Tagebücher reichen 15 % weiter.' },
+  teddy: { name: 'Teddy', info: 'Die erste Welle jeder Nacht ist 20 % langsamer.' },
+  kakao: { name: 'Kakao', info: 'Jede Nacht startest du mit 2 Ruhe mehr.' },
+  stein: { name: 'Glücksstein', info: 'Geister geben 15 % mehr Mut.' },
+  werkzeug: { name: 'Schraubenzieher', info: 'Verbessern kostet 10 % weniger.' },
+  spardose: { name: 'Spardose', info: 'Jede Nacht startest du mit 30 Mut mehr.' },
+};
+export function charmChoices(night, seed) {
+  const r = rng(seed ^ 0x7a11 ^ night * 131), keys = Object.keys(CHARMS), out = [];
+  while (out.length < 3) { const k = keys[Math.floor(r() * keys.length)]; if (!out.includes(k)) out.push(k); }
+  return out;
+}
+
+// Tägliches Zimmer: eine Nacht auf Stufe 6, für alle am gleichen Tag gleich
+export const DAILY_NIGHT = 6;
+export function dailySeed(day) { let h = 2166136261; for (const c of 'nachtlicht-' + day) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 
 // Nacht 15 ist die letzte: großer Endgegner, danach Abspann. Wer will, spielt danach endlos weiter.
 export const FINAL_NIGHT = 15;
@@ -363,13 +415,24 @@ export function makeWave(night, wave, r) {
 
 // ---------------------------------------------------------------- Simulation
 export class Game {
-  constructor(night, seed, bonus = 0) {
+  constructor(night, seed, bonus = 0, opts = {}) {
     this.night = night;
     this.seed = seed;
+    this.daily = !!opts.daily;
+    this.charms = opts.charms || [];
+    this.cc = {}; for (const c of this.charms) this.cc[c] = (this.cc[c] || 0) + 1;
+    this.weather = pickWeather(night, seed);
     this.level = makeLevel(night, seed);
     this.r = rng(seed ^ 0x9e3779b9);
-    this.mut = startMut(night) + bonus;
-    this.ruhe = START_RUHE;
+    this.mut = startMut(night) + bonus + 30 * (this.cc.spardose || 0);
+    this.maxRuhe = START_RUHE + 2 * (this.cc.kakao || 0);
+    this.ruhe = this.maxRuhe;
+    this.light = { used: false, t: 0 }; // Lichtschalter: einmal pro Nacht, ab Welle 3
+    this.phones = [];
+    this.cleared = [];
+    this.offer = null; // Ereignis zwischen zwei Wellen
+    this.nextMods = { slow: 0, dmg: 0 };
+    this.waveMods = { slow: 0, dmg: 0 };
     this.wave = 0;
     this.waves = nightWaves(night);
     this.towers = [];
@@ -379,7 +442,7 @@ export class Game {
     this.state = 'build'; // build | wave | won | lost
     this.events = []; // für die Darstellung
     this.nextId = 1;
-    this.stats = { killed: 0, leaked: 0, built: 0 };
+    this.stats = { killed: 0, leaked: 0, built: 0, gold: 0, cleared: 0, light: 0, phones: 0 };
     this.routesBySpawn = this.level.spawns.map((_, s) => this.level.routes.filter((ro) => ro.spawn === s));
     this.occupied = new Set();
     this.seen = new Set();
@@ -393,7 +456,82 @@ export class Game {
   }
   canBuild(x, y) { return this.tileAt(x, y) === GROUND && !this.occupied.has(x + ',' + y); }
   towerAt(x, y) { return this.towers.find((t) => t.x === x && t.y === y); }
-  stats_(t) { return towerStats(t.type, t.level, t.path); }
+  stats_(t) { return this.statsFor(t.type, t.level, t.path); }
+  // Werte mit Wetter, Talismanen und Ereignis der laufenden Welle
+  statsFor(type, level, path) {
+    const s = towerStats(type, level, path), c = this.cc, w = this.weather;
+    if (w === 'vollmond' && s.dtype === 'licht') s.range *= 1.15;
+    if (w === 'nebel') s.range *= 0.92;
+    if (w === 'gewitter' && s.chain) s.chain += 1;
+    if (type === 'nachtlicht' && c.kissen) s.range *= Math.pow(1.12, c.kissen);
+    if (s.dtype === 'licht' && c.sterne) { s.dmg *= Math.pow(1.1, c.sterne); s.burn *= Math.pow(1.1, c.sterne); }
+    if (s.dtype === 'waerme' && c.socken) s.dmg *= Math.pow(1.15, c.socken);
+    if (s.slow && c.spieluhr) s.slow = Math.min(0.45, s.slow + 0.05 * c.spieluhr);
+    if (s.chain && c.kerze) s.chain += c.kerze;
+    if (type === 'tagebuch' && c.lesezeichen) s.range *= Math.pow(1.15, c.lesezeichen);
+    if (this.state === 'wave' && this.waveMods.dmg) { s.dmg *= 1 + this.waveMods.dmg; s.burn *= 1 + this.waveMods.dmg; }
+    return s;
+  }
+  upCost(t) { return Math.round(upgradeCost(t.type, t.level) * Math.pow(0.9, this.cc.werkzeug || 0)); }
+  clearCost() { return 25 + 5 * this.night; }
+  // Kram wegräumen: aus dem Feld wird bebaubarer Boden
+  clearClutter(x, y) {
+    const c = this.clearCost();
+    if (this.tileAt(x, y) !== CLUTTER || this.mut < c || this.state === 'won' || this.state === 'lost') return false;
+    this.mut -= c;
+    this.level.grid[y * this.level.W + x] = GROUND;
+    this.cleared.push([x, y]);
+    this.stats.cleared++;
+    return true;
+  }
+  canLight() { return this.state === 'wave' && this.wave >= 3 && !this.light.used; }
+  useLight() {
+    if (!this.canLight()) return false;
+    this.light.used = true; this.light.t = 5; this.stats.light++;
+    this.events.push({ t: 'light' });
+    return true;
+  }
+  phoneAt(x, y) { return this.phones.find((p) => p.x === x && p.y === y); }
+  dismissPhone(p) {
+    if (!this.phones.includes(p)) return false;
+    this.phones = this.phones.filter((o) => o !== p);
+    this.stats.phones++;
+    this.events.push({ t: 'phoneOff', p });
+    return true;
+  }
+  // Zufall pro Welle aus dem Seed: gleich nach Neuladen und für alle im täglichen Zimmer
+  waveRng(wave, salt) { return rng((this.seed ^ salt) + wave * 7919); }
+  rollOffer() {
+    this.offer = null;
+    if (this.night < 2 || this.wave >= this.waves) return;
+    const r = this.waveRng(this.wave, 0x0ffe5);
+    if (r() > 0.4) return;
+    const id = EVENT_ORDER[Math.floor(r() * EVENT_ORDER.length)];
+    this.offer = { id, ...eventVars(id, this.night) };
+  }
+  canTakeOffer() {
+    const o = this.offer;
+    if (!o || this.state !== 'build') return false;
+    if (o.cost && this.mut < o.cost) return false;
+    if (o.id === 'fotos' && this.ruhe <= 1) return false;
+    return true;
+  }
+  answerOffer(take) {
+    const o = this.offer;
+    if (!o) return false;
+    if (take && !this.canTakeOffer()) return false;
+    this.offer = null;
+    if (!take) return true;
+    if (o.id === 'klopf') {
+      this.mut += o.mut;
+      const last = this.preview.length ? this.preview[this.preview.length - 1][0] : 0, hp = this.preview[0] ? this.preview[0][2] : 1;
+      this.preview.push([last + 1.5, 'schatten', hp], [last + 3, 'schatten', hp]);
+    } else if (o.id === 'tee') { this.mut -= o.cost; this.ruhe = Math.min(this.maxRuhe, this.ruhe + 2); }
+    else if (o.id === 'fenster') { this.mut -= o.cost; this.nextMods.slow = 0.15; }
+    else if (o.id === 'fotos') { this.ruhe -= 1; this.nextMods.dmg = 0.2; }
+    else if (o.id === 'gruebeln') { this.mut += o.mut; for (const e of this.preview) e[2] *= 1.2; }
+    return true;
+  }
 
   build(type, x, y) {
     const c = TOWERS[type].cost;
@@ -410,7 +548,7 @@ export class Game {
   upgrade(t, path) {
     if (t.level >= MAX_LEVEL) return false;
     if (this.needsPath(t)) { if (path !== 'a' && path !== 'b') return false; }
-    const c = upgradeCost(t.type, t.level);
+    const c = this.upCost(t);
     if (this.mut < c) return false;
     if (this.needsPath(t)) t.path = path;
     this.mut -= c; t.spent += c; t.level++;
@@ -425,7 +563,21 @@ export class Game {
   startWave() {
     if (this.state !== 'build') return false;
     this.wave++;
-    this.queue = this.preview;
+    this.offer = null;
+    this.waveMods = this.nextMods; this.nextMods = { slow: 0, dmg: 0 };
+    if (this.wave === 1 && this.cc.teddy) this.waveMods.slow = Math.min(0.5, this.waveMods.slow + 0.2 * this.cc.teddy);
+    this.queue = this.preview || [];
+    // Seltener guter Gedanke und Handy-Benachrichtigung: Zufall pro Welle aus dem Seed
+    const wr = this.waveRng(this.wave, 0x601d);
+    const end = this.queue.length ? this.queue[this.queue.length - 1][0] : 10;
+    if (this.night >= 2 && wr() < 0.18) {
+      this.queue = this.queue.concat([[2 + wr() * Math.max(1, end - 2), 'gold', 1]]).sort((a, b) => a[0] - b[0]);
+    }
+    this.phonePlan = [];
+    if (this.night >= 2 && wr() < 0.5) this.phonePlan.push(3 + wr() * Math.max(2, end * 0.6));
+    if (this.night >= 8 && wr() < 0.35) this.phonePlan.push(6 + wr() * Math.max(2, end * 0.7));
+    this.phonePlan.sort((a, b) => a - b);
+    this.phoneR = this.waveRng(this.wave, 0xca11);
     this.preview = this.wave < this.waves ? makeWave(this.night, this.wave + 1, this.r) : null;
     this.waveTime = 0;
     this.state = 'wave';
@@ -484,8 +636,10 @@ export class Game {
   kill(g) {
     g.alive = false;
     const def = GHOSTS[g.type];
-    this.mut += def.reward;
-    this.stats.killed++;
+    const base = def.gold ? 40 + 8 * this.night : def.reward;
+    this.mut += Math.round(base * (this.weather === 'nebel' ? 1.15 : 1) * Math.pow(1.15, this.cc.stein || 0));
+    if (def.gold) this.stats.gold++;
+    else this.stats.killed++;
     this.events.push({ t: 'die', g });
     const n = def.splits || def.burst || 0;
     for (let i = 0; i < n; i++) this.spawnGhost('fluester', g.hpMul * (def.burst ? 0.5 : 0.8), { route: g.route, d: Math.max(0, g.d - 0.18 * i) });
@@ -510,9 +664,15 @@ export class Game {
       const [, type, hpMul] = this.queue.shift();
       this.spawnGhost(type, hpMul);
     }
+    while (this.phonePlan && this.phonePlan.length && this.phonePlan[0] <= this.waveTime) {
+      this.phonePlan.shift();
+      const p = this.placePhone();
+      if (p) { this.phones.push(p); this.events.push({ t: 'phone', p }); }
+    }
+    if (this.light.t > 0) this.light.t = Math.max(0, this.light.t - dt);
 
     // Zustände zurücksetzen, dann Hilfstürme (Bremsen, Aufdecken, Markieren) zuerst
-    for (const g of this.ghosts) { g.slow = 0; g.mark = 0; g.visible = !GHOSTS[g.type].invisible; }
+    for (const g of this.ghosts) { g.slow = 0; g.mark = 0; g.visible = !GHOSTS[g.type].invisible || this.light.t > 0; }
     for (const t of this.towers) {
       const s = this.stats_(t), kind = TOWERS[t.type].kind;
       if (kind === 'aura') {
@@ -612,10 +772,11 @@ export class Game {
         }
       }
       if (g.stun > 0) { g.stun -= dt; continue; }
-      g.d += g.speed * (1 - g.slow) * dt;
+      g.d += g.speed * this.speedMul(g) * dt;
       if (g.d >= g.route.tiles.length - 1) {
         g.alive = false;
         const harm = def.harm;
+        if (def.gold) { this.events.push({ t: 'goldGone', g }); continue; }
         this.ruhe = Math.max(0, this.ruhe - harm);
         this.stats.leaked++;
         (this.leakTypes ||= {})[g.type] = (this.leakTypes[g.type] || 0) + 1;
@@ -629,9 +790,32 @@ export class Game {
     if (this.ruhe <= 0) { this.state = 'lost'; return; }
     if (!this.queue.length && !this.ghosts.length) {
       this.mut += waveBonus(this.wave);
+      this.phones = []; this.phonePlan = []; this.light.t = 0;
+      this.waveMods = { slow: 0, dmg: 0 };
       if (this.wave >= this.waves) this.state = 'won';
-      else this.state = 'build';
+      else { this.state = 'build'; this.rollOffer(); }
       this.events.push({ t: 'waveEnd', wave: this.wave });
     }
+  }
+
+  // Tempo eines Geists: Bremsen, Lichtschalter, Wetter, Ereignis, Handy in der Nähe
+  speedMul(g) {
+    let m = 1 - g.slow;
+    if (this.light.t > 0) m *= 0.5;
+    if (this.weather === 'regen') m *= 0.92;
+    if (this.waveMods.slow) m *= 1 - this.waveMods.slow;
+    for (const p of this.phones) if ((p.x - g.x) ** 2 + (p.y - g.y) ** 2 < 6.25) { m *= 1.4; break; }
+    return m;
+  }
+  // Handy auf ein freies Feld neben einem Weg legen
+  placePhone() {
+    const L = this.level, r = this.phoneR || Math.random, cand = [];
+    for (const ro of L.routes) for (const [x, y] of ro.tiles.slice(2, -2)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (this.tileAt(nx, ny) === GROUND && !this.occupied.has(nx + ',' + ny) && !this.phoneAt(nx, ny)) cand.push([nx, ny]);
+    }
+    if (!cand.length) return null;
+    const [x, y] = cand[Math.floor(r() * cand.length)];
+    return { x, y, id: this.nextId++ };
   }
 }

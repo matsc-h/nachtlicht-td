@@ -31,3 +31,22 @@ export async function submitScore({ name, nights, wave, killed, leaked }) {
     throw new Error(/zu schnell/.test(t) ? tr('lbWait') : tr('lbFailed'));
   }
 }
+
+// Tägliches Zimmer (siehe supabase/daily.sql)
+export async function topDaily(day, limit = 20) {
+  const q = `select=name,won,wave,ruhe,killed&day=eq.${encodeURIComponent(day)}&order=won.desc,wave.desc,ruhe.desc,killed.desc,created_at.asc&limit=${limit}`;
+  const r = await fetch(`${CONFIG.url}/rest/v1/daily_scores?${q}`, { headers: headers() });
+  if (!r.ok) throw new Error(tr('lbUnreachable'));
+  return r.json();
+}
+
+export async function submitDaily({ day, name, won, wave, ruhe, killed }) {
+  const r = await fetch(`${CONFIG.url}/rest/v1/rpc/submit_daily`, {
+    method: 'POST', headers: headers(),
+    body: JSON.stringify({ p_day: day, p_name: name, p_won: won, p_wave: wave, p_ruhe: ruhe, p_killed: killed }),
+  });
+  if (!r.ok) {
+    const t = await r.text();
+    throw new Error(/zu schnell/.test(t) ? tr('lbWait') : tr('lbFailed'));
+  }
+}

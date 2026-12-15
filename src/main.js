@@ -4,21 +4,22 @@ import {
   BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, LatheGeometry, PlaneGeometry, RingGeometry, ConeGeometry,
   MeshStandardMaterial, MeshBasicMaterial, Mesh, Group, InstancedMesh, Object3D, Vector2, Vector3, Raycaster, Plane,
   CanvasTexture, AdditiveBlending, DoubleSide, SRGBColorSpace, PCFShadowMap, BufferGeometry, Float32BufferAttribute,
-  LineBasicMaterial, Line, MathUtils,
+  LineBasicMaterial, Line, MathUtils, Points, PointsMaterial,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   Game, FINAL_NIGHT, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
+  WEATHER, EVENTS, CHARMS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
-import { sfx, setMuted, isMuted } from './sound.js';
-import { enabled as lbEnabled, topScores, submitScore, CONFIG as LB } from './leaderboard.js';
-import { t as tr, setLang, lang, locale, detectLang, applyStatic, LANGS } from './i18n.js';
+import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
+import { enabled as lbEnabled, topScores, submitScore, topDaily, submitDaily, CONFIG as LB } from './leaderboard.js';
+import { t as tr, setLang, lang, locale, detectLang, applyStatic, LANGS, ach, ACH_ORDER } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'nachtlicht-v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) { /* ohne Speicher spielen */ }
-const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false, info: true, seenTypes: [], finished: false, total: { killed: 0, leaked: 0 } }, saved);
+const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false, info: true, seenTypes: [], finished: false, total: { killed: 0, leaked: 0 }, charms: [], ach: {}, life: { killed: 0, gold: 0, phones: 0 } }, saved);
 setLang(save.lang || detectLang());
 const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* egal */ } };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,8 +44,9 @@ controls.minDistance = 6;
 controls.maxDistance = 40;
 controls.mouseButtons = { LEFT: 0, MIDDLE: 1, RIGHT: 2 }; // drehen, zoomen, schieben
 
-scene.add(new HemisphereLight(0x6a7cc9, 0x120c1c, 0.9));
-scene.add(new AmbientLight(0x222244, 0.6));
+const hemi = new HemisphereLight(0x6a7cc9, 0x120c1c, 0.9);
+const amb = new AmbientLight(0x222244, 0.6);
+scene.add(hemi, amb);
 const moon = new DirectionalLight(0xaab8ff, 1.6);
 moon.castShadow = true;
 moon.shadow.mapSize.set(2048, 2048);
@@ -73,7 +75,8 @@ function fitCamera() {
   controls.target.set(portrait ? 0.4 : 0, 0, portrait ? 0 : 0.5);
   camera.position.copy(controls.target).addScaledVector(dir.normalize(), dist);
   controls.maxDistance = Math.max(40, dist * 1.6);
-  scene.fog.near = dist * 0.7; scene.fog.far = dist * 1.9;
+  const fogMul = game.weather === 'nebel' ? 0.62 : 1;
+  scene.fog.near = dist * 0.7 * fogMul; scene.fog.far = dist * 1.9 * fogMul;
   controls.update();
 }
 addEventListener('resize', resize);
@@ -94,14 +97,15 @@ const std = (color, extra = {}) => new MeshStandardMaterial({ color, roughness: 
 // ---------------------------------------------------------------- Zustand
 let game = null, world = null, W2 = 0, H2 = 0;
 let speed = 1, paused = false, buildType = null, selected = null;
-const ghostViews = new Map(), towerViews = new Map(), fx = [];
+const ghostViews = new Map(), towerViews = new Map(), fx = [], clutterViews = new Map(), phoneViews = new Map();
+let rain = null, thunderT = 6, flashT = 0;
 let wisps = null, hover = null, rangeRing = null, bedView = null, clock = 0;
 const toWorld = (x, y, h = 0) => new Vector3(x - W2, h, y - H2);
 
 // ---------------------------------------------------------------- Welt bauen
 function buildWorld() {
   if (world) { scene.remove(world); world.traverse((o) => { if (o.geometry && o.geometry !== planeGeo) o.geometry.dispose(); }); }
-  ghostViews.clear(); towerViews.clear(); fx.length = 0;
+  ghostViews.clear(); towerViews.clear(); clutterViews.clear(); phoneViews.clear(); fx.length = 0;
   world = new Group();
   scene.add(world);
   const L = game.level;
@@ -153,7 +157,18 @@ function buildWorld() {
     m.rotation.y = c.rot;
     m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     world.add(m);
+    clutterViews.set(c.x + ',' + c.y, m);
   }
+  // Regen (nur bei Regenwetter)
+  rain = null;
+  if (game.weather === 'regen' && !reduceMotion) {
+    const n = 700, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = (r() - 0.5) * (L.W + 4); pos[i * 3 + 1] = r() * 9; pos[i * 3 + 2] = (r() - 0.5) * (L.H + 4); }
+    const geo = new BufferGeometry(); geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+    rain = new Points(geo, new PointsMaterial({ color: 0x9fb8ff, size: 0.06, transparent: true, opacity: 0.55, depthWrite: false }));
+    world.add(rain);
+  }
+  moon.intensity = game.weather === 'vollmond' ? 2.6 : game.weather === 'nebel' ? 1.1 : 1.6;
 
   // Eingänge: Schränke mit Spalt, aus dem es violett leuchtet
   L.spawns.forEach(([x, y]) => {
@@ -283,7 +298,7 @@ const mouthGeo = new SphereGeometry(0.06, 10, 8);
 // Jede Geisterart hat ihre eigene Form und Bewegung. Alle Teile des Körpers teilen sich ein Material,
 // damit Färbungen (gebremst, brennend, betäubt) überall greifen. Blickrichtung ist +x.
 function buildGhostLook(type, def, g) {
-  const glow = type === 'schatten' || def.boss ? 0.15 : 0.35;
+  const glow = type === 'gold' ? 1 : type === 'schatten' || def.boss ? 0.15 : 0.35;
   const opacity = { schatten: 0.95, verdraengt: 0.55, wolke: 0.88, abwehr: 0.95, albtraum: 0.95 }[type] ?? 0.82;
   const mat = std(def.color, { emissive: def.color, emissiveIntensity: glow, transparent: true, opacity, roughness: 0.5 });
   const part = (geo, x = 0, y = 0, z = 0, parent = g) => { const m = new Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
@@ -390,6 +405,14 @@ function buildGhostLook(type, def, g) {
     g.add(shadowDisc(2.6, 0xff2040, 0.5));
     hover = 0.3;
     anim = (v) => { tents.forEach(([t, a], i) => { t.rotation.set(Math.sin(v.phase + i) * 0.4 * Math.cos(a), 0, Math.sin(v.phase + i) * 0.4 * Math.sin(a)); }); };
+  } else if (type === 'gold') {
+    // Guter Gedanke: kleines goldenes Leuchten mit kreisenden Funkeln
+    body = part(new SphereGeometry(0.42, 18, 14), 0, 0.5, 0);
+    eyes(0.36, 0.58, 0.12, 0.8);
+    extra = new Group(); extra.position.y = 0.5; g.add(extra);
+    for (let i = 0; i < 4; i++) { const sp = new Mesh(planeGeo, glowMat(0xfff2a0, 0.9)); const a = (i / 4) * Math.PI * 2; sp.position.set(Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0); sp.scale.setScalar(0.35); extra.add(sp); }
+    g.add(shadowDisc(2.2, 0xffd84a, 0.6));
+    anim = (v) => { v.g.rotation.y += 0.02; };
   } else {
     // Grübelgeist: das klassische Laken, legt grübelnd den Kopf schief
     body = part(ghostGeo);
@@ -543,12 +566,27 @@ function puff(pos, color, n = 8) {
 const towerTop = (t) => toWorld(t.x, t.y, t.type === 'lampe' ? 0.62 : t.type === 'nachtlicht' ? 0.8 : 0.65);
 const ghostPos = (p) => toWorld(p.x, p.y, 0.45);
 
+// Handy auf dem Boden: leuchtender Bildschirm und ein Kreis, in dem Geister schneller werden
+const phoneGeo = new BoxGeometry(0.24, 0.04, 0.42);
+function makePhone(p) {
+  const g = new Group();
+  const body = new Mesh(phoneGeo, std(0x15161c, { roughness: 0.3 })); body.position.y = 0.04; g.add(body);
+  const screen = new Mesh(planeGeo, new MeshBasicMaterial({ color: 0xbfe0ff })); screen.rotation.x = -Math.PI / 2; screen.scale.set(0.2, 0.36, 1); screen.position.y = 0.065; g.add(screen);
+  const glow = new Mesh(planeGeo, glowMat(0x8fc8ff, 0.7)); glow.rotation.x = -Math.PI / 2; glow.scale.setScalar(1.6); glow.position.y = 0.07; g.add(glow);
+  const ring = new Mesh(new RingGeometry(2.4, 2.5, 48), new MeshBasicMaterial({ color: 0x8fc8ff, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
+  g.position.copy(toWorld(p.x, p.y, 0)); g.rotation.y = (p.id % 7) * 0.6;
+  world.add(g);
+  phoneViews.set(p.id, { g, screen, glow, ring, p });
+}
+function removePhone(id) { const v = phoneViews.get(id); if (v) { world.remove(v.g); phoneViews.delete(id); } }
+
 function handleEvents() {
   for (const e of game.events) {
     if (e.t === 'spawn' || e.t === 'split') {
       const v = makeGhost(e.g);
       if (e.t === 'split') v.g.scale.multiplyScalar(0.3);
-      if (e.t === 'spawn' && (GHOSTS[e.g.type].boss || Math.random() < 0.12)) whisper(e.g);
+      if (e.t === 'spawn' && !GHOSTS[e.g.type].gold && (GHOSTS[e.g.type].boss || Math.random() < (game.ruhe <= 6 ? 0.35 : 0.12))) whisper(e.g);
       if (e.g.type === 'grossalb') { banner(tr('bossBig'), 4000); sfx('boss'); }
       else if (GHOSTS[e.g.type].boss) { banner(tr('boss'), 2600); sfx('boss'); }
       else if (e.isNew && !save.seenTypes.includes(e.g.type)) {
@@ -589,14 +627,27 @@ function handleEvents() {
       banner(tr('summon'), 2000); sfx('boss');
     } else if (e.t === 'die') {
       const v = ghostViews.get(e.g.id);
-      if (v) { v.dying = 0.5; puff(v.root.position.clone().setY(0.5), GHOSTS[e.g.type].color, GHOSTS[e.g.type].boss ? 24 : 8); }
-      sfx('pop');
+      if (v) { v.dying = 0.5; puff(v.root.position.clone().setY(0.5), GHOSTS[e.g.type].color, GHOSTS[e.g.type].boss || GHOSTS[e.g.type].gold ? 24 : 8); }
+      if (GHOSTS[e.g.type].gold) {
+        sfx('gold'); save.life.gold++; store(); unlock('gold'); if (save.life.gold >= 10) unlock('gold10');
+      } else sfx('pop');
     } else if (e.t === 'leak') {
       const v = ghostViews.get(e.g.id);
       if (v) { world.remove(v.root); ghostViews.delete(e.g.id); }
       bedView.shake = 0.5;
       flash();
       sfx('leak');
+    } else if (e.t === 'goldGone') {
+      const v = ghostViews.get(e.g.id);
+      if (v) { world.remove(v.root); ghostViews.delete(e.g.id); }
+    } else if (e.t === 'light') {
+      sfx('light'); banner(tr('lightOn'), 1200); unlock('light');
+    } else if (e.t === 'phone') {
+      makePhone(e.p); sfx('phone');
+      if (!save.phoneSeen) { save.phoneSeen = true; store(); banner(tr('phoneMsg'), 4200); }
+    } else if (e.t === 'phoneOff') {
+      removePhone(e.p.id); sfx('phoneOff');
+      save.life.phones++; store(); if (save.life.phones >= 10) unlock('phone10');
     } else if (e.t === 'waveEnd') {
       sfx('wave');
       if (game.state === 'build') banner(tr('waveDone', { w: e.wave, b: waveBonus(e.wave) }), 1800);
@@ -664,8 +715,11 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const t = tileFromEvent(e);
   hoverTile = t;
   if (!t) { select(null); return; }
+  const ph = game.phoneAt(t.x, t.y);
+  if (ph) { game.dismissPhone(ph); handleEvents(); return; }
   const tower = game.towerAt(t.x, t.y);
   if (tower) { setBuild(null); select(tower); return; }
+  if (!buildType && game.tileAt(t.x, t.y) === CLUTTER) { select({ clutter: true, x: t.x, y: t.y }); return; }
   if (buildType && e.pointerType === 'touch' && !(pending && pending.x === t.x && pending.y === t.y)) {
     // Auf dem Handy: erst antippen zeigt Platz und Reichweite, zweites Antippen baut
     pending = t; hoverTile = t; showTip(game.canBuild(t.x, t.y) ? tr('tapAgain') : tr('cantBuild'));
@@ -710,11 +764,12 @@ addEventListener('keydown', (e) => {
   if (e.key >= '1' && e.key <= String(keys.length)) setBuild(keys[+e.key - 1]);
   else if (e.key === ' ') { e.preventDefault(); startWave(); }
   else if (e.key === 'Escape') { setBuild(null); select(null); }
-  else if (e.key === 'u' && selected) doUpgrade();
+  else if (e.key === 'u' && selected && !selected.clutter) doUpgrade();
   else if (e.key === 'v' && selected) doSell();
   else if (e.key === 'p') togglePause();
   else if (e.key === 'f') cycleSpeed();
   else if (e.key === 'i') $('infoBtn').click();
+  else if (e.key === 'l') useLight();
 });
 
 // ---------------------------------------------------------------- Oberfläche
@@ -739,13 +794,33 @@ function resText(type) {
   const r = GHOSTS[type].res;
   return Object.entries(r).map(([k, v]) => `${DTYPES[k].name} ${v < 1 ? '−' : '+'}${Math.round(Math.abs(1 - v) * 100)} %`).join(', ');
 }
+function renderClutterPanel(c) {
+  const p = $('panel'), kind = (game.level.clutter.find((k) => k.x === c.x && k.y === c.y) || {}).kind || 'socken', cost = game.clearCost();
+  p.hidden = false;
+  p.innerHTML = `
+    <button class="small close" id="panelClose" aria-label="${tr('close')}">✕</button>
+    <h3>${tr('k_' + kind)}</h3>
+    <p class="desc">${tr('clutterDesc')}</p>
+    <div class="acts"><button id="clearBtn" ${game.mut < cost ? 'disabled' : ''}>${tr('clearBtn')} <b>${cost} ${tr('sMut')}</b></button></div>`;
+  $('clearBtn').onclick = () => {
+    if (!game.clearClutter(c.x, c.y)) { sfx('no'); return; }
+    const m = clutterViews.get(c.x + ',' + c.y);
+    if (m) { puff(m.position.clone().setY(0.3), 0xc9b8a0, 12); world.remove(m); clutterViews.delete(c.x + ',' + c.y); }
+    game.level.clutter = game.level.clutter.filter((k) => !(k.x === c.x && k.y === c.y));
+    sfx('clear'); select(null);
+    if (game.stats.cleared >= 5) unlock('tidy');
+  };
+  $('panelClose').onclick = () => select(null);
+  p.dataset.mut = game.mut;
+}
 function renderPanel() {
   const p = $('panel');
+  if (selected && selected.clutter) { if (game.tileAt(selected.x, selected.y) === CLUTTER) return renderClutterPanel(selected); selected = null; }
   if (!selected || !game.towers.includes(selected)) { p.hidden = true; selected = null; return; }
-  const t = selected, d = TOWERS[t.type], s = towerStats(t.type, t.level, t.path);
+  const t = selected, d = TOWERS[t.type], s = game.stats_(t);
   const choose = game.needsPath(t);
-  const uc = t.level < MAX_LEVEL ? upgradeCost(t.type, t.level) : 0;
-  const next = t.level < MAX_LEVEL && !choose ? towerStats(t.type, t.level + 1, t.path) : null;
+  const uc = t.level < MAX_LEVEL ? game.upCost(t) : 0;
+  const next = t.level < MAX_LEVEL && !choose ? game.statsFor(t.type, t.level + 1, t.path) : null;
   const line = (label, a, b, f = (x) => x.toFixed(1)) => `<div><span>${label}</span> ${f(a)}${b !== undefined && f(b) !== f(a) ? ` <i>→ ${f(b)}</i>` : ''}</div>`;
   const pct = (x) => Math.round(x * 100) + ' %';
   const mode = t.type === 'lampe' && !t.userSet ? 'strong' : t.target;
@@ -789,10 +864,10 @@ function renderPanel() {
   p.dataset.mut = game.mut;
 }
 function doUpgrade(path) {
-  if (selected && game.upgrade(selected, path)) { refreshTower(selected); sfx('build'); renderPanel(); }
+  if (selected && game.upgrade(selected, path)) { refreshTower(selected); sfx('build'); if (selected.level >= MAX_LEVEL) unlock('maxed'); renderPanel(); }
 }
 function doSell() {
-  if (!selected) return;
+  if (!selected || selected.clutter) return;
   const v = towerViews.get(selected.id);
   if (v) { puff(v.g.position.clone().setY(0.4), 0xffd27a, 10); world.remove(v.g); towerViews.delete(selected.id); }
   game.sell(selected); sfx('sell'); select(null);
@@ -810,21 +885,30 @@ function waveSummary(list) {
 let hudCache = '';
 function renderHud() {
   const g = game;
-  const key = [g.night, g.wave, g.ruhe, Math.floor(g.mut), g.state, speed, paused].join('|');
+  const key = [g.night, g.wave, g.ruhe, Math.floor(g.mut), g.state, speed, paused, g.offer && g.offer.id, g.light.used, g.charms.length].join('|');
   if (key === hudCache) return;
   hudCache = key;
   $('hNight').textContent = g.night > FINAL_NIGHT ? `${g.night} ∞` : `${g.night}/${FINAL_NIGHT}`;
   $('hWave').textContent = `${g.wave}/${g.waves}`;
   $('hRuhe').textContent = g.ruhe;
   $('hMut').textContent = fmt(g.mut);
-  $('ruheBar').style.width = (g.ruhe / 20) * 100 + '%';
+  $('ruheBar').style.width = Math.min(1, g.ruhe / g.maxRuhe) * 100 + '%';
+  $('hWeather').textContent = WEATHER_ICON[g.weather];
+  $('hWeatherBox').title = `${WEATHER[g.weather].name}: ${WEATHER[g.weather].info}`;
+  $('hCharms').textContent = g.charms.length;
+  $('hCharmBox').title = g.charms.length ? charmList(g.charms) : tr('charmNone');
+  $('hCharmBox').hidden = g.daily;
+  const lb = $('lightBtn');
+  lb.disabled = !g.canLight();
+  lb.classList.toggle('ready', g.canLight());
+  renderOffer();
   $('hRuheBox').classList.toggle('hot', g.ruhe <= 6);
   const wb = $('waveBtn');
   wb.disabled = g.state !== 'build';
   wb.textContent = g.state === 'wave' ? tr('waveRunning') : tr('startWave', { n: g.wave + 1 });
   $('next').innerHTML = g.state === 'build' ? `<b>${tr('nextWave')}</b> ${waveSummary(g.preview)}` : '';
   speedLabel();
-  $('pauseBtn').textContent = paused ? tr('resume') : tr('pause');
+  pauseLabel();
   document.querySelectorAll('.tbtn').forEach((b) => b.classList.toggle('poor', g.mut < TOWERS[b.dataset.type].cost));
   if (selected && $('panel').dataset.mut != g.mut) renderPanel();
 }
@@ -833,6 +917,24 @@ function startWave() {
   if (!game || !game.startWave()) return;
   sfx('start');
 }
+function useLight() {
+  if (!game) return;
+  if (!game.useLight()) { if (game.state === 'wave' && !game.light.used) showTip(tr('lightLater')); return; }
+  handleEvents();
+}
+const WEATHER_ICON = { klar: '✦', vollmond: '☾', gewitter: '⚡', regen: '☂', nebel: '≋' };
+const charmList = (list) => { const c = {}; for (const k of list) c[k] = (c[k] || 0) + 1; return Object.entries(c).map(([k, n]) => `${CHARMS[k].name}${n > 1 ? ' ×' + n : ''}: ${CHARMS[k].info}`).join('\n'); };
+// Angebot zwischen zwei Wellen
+function renderOffer() {
+  const el = $('offer'), o = game.offer;
+  if (!o || game.state !== 'build') { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  el.innerHTML = `<b>${tr('offerTitle')}: ${EVENTS[o.id].name}</b><p>${EVENTS[o.id].info.replace('{mut}', o.mut).replace('{cost}', o.cost)}</p>
+    <div class="row"><button class="small primary" id="offerYes" ${game.canTakeOffer() ? '' : 'disabled'}>${tr('take')}</button><button class="small" id="offerNo">${tr('skip')}</button></div>`;
+  $('offerYes').onclick = () => { if (game.answerOffer(true)) { sfx('charm'); hudCache = ''; } };
+  $('offerNo').onclick = () => { game.answerOffer(false); hudCache = ''; };
+}
+$('lightBtn').onclick = useLight;
 function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }
 function togglePause() { paused = !paused; }
 $('waveBtn').onclick = startWave;
@@ -847,6 +949,7 @@ $('autoChk').checked = save.auto;
 $('autoChk').onchange = (e) => { save.auto = e.target.checked; store(); };
 // Auf dem Handy nur Kurzform (×2, Lautsprecher), damit der Wellen-Knopf Platz hat
 const soundLabel = () => { const m = isMuted(), l = m ? tr('soundOff') : tr('soundOn'); $('soundBtn').innerHTML = `<span class="long">${l}</span><span class="short">${m ? '🔇' : '🔊'}</span>`; $('soundBtn').title = l; };
+function pauseLabel() { const l = paused ? tr('resume') : tr('pause'); $('pauseBtn').innerHTML = `<span class="ico ${paused ? 'play' : 'pause'}"></span><span class="long"> ${l}</span>`; $('pauseBtn').title = l + ' (P)'; $('pauseBtn').setAttribute('aria-pressed', String(paused)); }
 function speedLabel() { const l = tr('speed', { s: speed }); $('speedBtn').innerHTML = `<span class="long">${l.replace(/×\d+$/, '')}</span>×${speed}`; $('speedBtn').title = l; }
 $('soundBtn').onclick = () => { setMuted(!isMuted()); soundLabel(); };
 soundLabel();
@@ -863,22 +966,42 @@ function overlay(html) {
 function startNight(night, bonus, seed = null, run = null) {
   overlay(null);
   if (seed == null) seed = (Math.random() * 2 ** 31) | 0;
-  game = new Game(night, seed, bonus);
+  game = new Game(night, seed, bonus, { charms: save.charms || [] });
   if (run && run.night === night && run.seed === seed) restoreRun(run);
   save.night = night; save.bonus = bonus; save.seed = seed;
   if (!run) save.run = null;
   store();
+  setupNight();
+  const n = game.level.branches, sp = game.level.spawns.length;
+  const wegeText = tr('wege', { n, sp });
+  if (night === FINAL_NIGHT) banner(tr('lastNight', { wege: wegeText }), 5200);
+  else banner(tr('nightBanner', { n: night, endless: night > FINAL_NIGHT, wege: wegeText }), 4200);
+  weatherBanner(4400);
+}
+const today = () => new Date().toISOString().slice(0, 10);
+function startDaily() {
+  overlay(null);
+  const day = today();
+  game = new Game(DAILY_NIGHT, dailySeed(day), 0, { daily: true });
+  game.day = day;
+  setupNight();
+  banner(tr('dailyBanner', { day, wege: tr('wege', { n: game.level.branches, sp: game.level.spawns.length }) }), 4200);
+  weatherBanner(4400);
+}
+function weatherBanner(delay) {
+  if (game.weather === 'klar') return;
+  const g = game;
+  setTimeout(() => { if (game === g) banner(tr('weatherBanner', { name: WEATHER[g.weather].name, info: WEATHER[g.weather].info }), 3600); }, delay);
+}
+function setupNight() {
   snapKey = '';
   buildWorld();
   buildBar();
   select(null); setBuild(null);
   hudCache = '';
-  const n = game.level.branches, sp = game.level.spawns.length;
-  const wegeText = tr('wege', { n, sp });
-  $('hWege').textContent = n;
-  $('hSeed').textContent = seedName(seed);
-  if (night === FINAL_NIGHT) banner(tr('lastNight', { wege: wegeText }), 5200);
-  else banner(tr('nightBanner', { n: night, endless: night > FINAL_NIGHT, wege: wegeText }), 4200);
+  thunderT = 5; flashT = 0;
+  $('hWege').textContent = game.level.branches;
+  $('hSeed').textContent = game.daily ? game.day : seedName(game.seed);
 }
 // Sprachwahl: Knöpfe auf dem Titelbildschirm, kleine Auswahl oben in der Leiste
 const langPicker = () => `<div class="langs" role="group" aria-label="${tr('lang')}">${Object.entries(LANGS).map(([k, n]) => `<button class="small" data-lang="${k}" aria-pressed="${k === lang()}">${n}</button>`).join('')}</div>`;
@@ -898,7 +1021,7 @@ function changeLang(l) {
 // Vor der ersten Nacht zeichnet renderHud noch nichts: Knöpfe einmal selbst beschriften
 function ctlLabels() {
   speedLabel();
-  $('pauseBtn').textContent = tr('pause');
+  pauseLabel();
   $('waveBtn').textContent = tr('startWave', { n: 1 });
 }
 ctlLabels();
@@ -916,6 +1039,7 @@ function titleScreen() {
     <ul class="help">
       ${isTouch ? '' : `<li>${tr('hBuild')}</li>`}
       <li>${tr('hTower')}</li>
+      <li>${tr('hNew')}</li>
       <li>${tr('hDtypes')} ${isTouch ? tr('hDtypesTouch') : tr('hDtypesMouse')}</li>
       <li>${isTouch ? tr('hMobile') : tr('hCamera')}</li>
       ${isTouch ? '' : `<li>${tr('hKeys')}</li>`}
@@ -923,37 +1047,51 @@ function titleScreen() {
     <div class="acts">
       ${cont ? `<button class="primary" id="contBtn">${tr('cont', { n: save.night, w: save.run && save.run.wave ? save.run.wave + 1 : 0 })}</button>` : ''}
       <button class="${cont ? '' : 'primary'}" id="newBtn">${tr('newRun')}</button>
+      <button id="dailyBtn">${tr('daily')} · ${today()}</button>
       ${lbEnabled() ? `<button id="boardBtn">${tr('board')}</button>` : ''}
+      <button id="achBtn">${tr('achTitle')} ${ACH_ORDER.filter((k) => save.ach[k]).length}/${ACH_ORDER.length}</button>
     </div>
+    ${save.charms && save.charms.length && cont ? `<p class="note">${tr('sCharms')}: ${save.charms.map((k) => CHARMS[k].name).join(', ')}</p>` : ''}
     ${save.best ? `<p class="note">${tr('best', { n: save.best })}${save.finished ? tr('bestDone') : ''}</p>` : ''}`);
   onTitle = true;
   $('newBtn').onclick = () => { sfx('start'); newRun(); };
-  if ($('boardBtn')) $('boardBtn').onclick = () => { overlay(`<h2>${tr('board')}</h2><p class="note">${tr('boardNote')}</p>`); showBoard(true); };
+  if ($('boardBtn')) $('boardBtn').onclick = () => boardScreen('all');
+  $('dailyBtn').onclick = () => { sfx('start'); startDaily(); };
+  $('achBtn').onclick = achScreen;
   if (cont) $('contBtn').onclick = () => { sfx('start'); startNight(save.night, save.bonus, save.seed, save.run); };
 }
 // Spielstand der laufenden Nacht: wird in jeder Bauphase gemerkt. Lädt man mitten in einer Welle neu,
 // geht es am Anfang dieser Welle weiter.
 let snapKey = '';
 function snapshot() {
-  if (!game || game.state !== 'build') return;
-  const key = [game.wave, Math.floor(game.mut), game.ruhe, game.towers.map((t) => t.id + ':' + t.level + t.target).join(',')].join('|');
+  if (!game || game.state !== 'build' || game.daily) return;
+  const key = [game.wave, Math.floor(game.mut), game.ruhe, game.cleared.length, game.offer && game.offer.id, game.preview && game.preview.length, game.nextMods.slow, game.nextMods.dmg, game.towers.map((t) => t.id + ':' + t.level + t.target).join(',')].join('|');
   if (key === snapKey) return;
   snapKey = key;
   save.run = {
     night: game.night, seed: game.seed, wave: game.wave, mut: game.mut, ruhe: game.ruhe, stats: game.stats,
     towers: game.towers.map(({ type, x, y, level, path, spent, target, userSet }) => ({ type, x, y, level, path, spent, target, userSet })),
+    cleared: game.cleared, lightUsed: game.light.used, offer: game.offer, nextMods: game.nextMods, preview: game.preview,
   };
   store();
 }
 function restoreRun(run) {
   game.wave = run.wave; game.mut = run.mut; game.ruhe = run.ruhe;
   Object.assign(game.stats, run.stats);
+  for (const [x, y] of run.cleared || []) {
+    if (game.tileAt(x, y) !== CLUTTER) continue;
+    game.level.grid[y * game.level.W + x] = GROUND; game.cleared.push([x, y]);
+    game.level.clutter = game.level.clutter.filter((k) => !(k.x === x && k.y === y));
+  }
+  game.light.used = !!run.lightUsed;
+  game.offer = run.offer || null;
+  if (run.nextMods) game.nextMods = run.nextMods;
   for (const t of run.towers) {
     if (!game.canBuild(t.x, t.y) || !TOWERS[t.type]) continue;
     game.towers.push({ id: game.nextId++, cd: 0, aim: null, ...t });
     game.occupied.add(t.x + ',' + t.y);
   }
-  game.preview = game.wave < game.waves ? makeWave(game.night, game.wave + 1, game.r) : null;
+  game.preview = run.preview !== undefined ? run.preview : game.wave < game.waves ? makeWave(game.night, game.wave + 1, game.r) : null;
 }
 const seedName = (seed) => (seed >>> 0).toString(36).toUpperCase();
 
@@ -987,14 +1125,114 @@ async function showBoard(back) {
   } catch (e) { host.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
   if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = `<button id="lbBack">${tr('back')}</button>`; host.appendChild(b); $('lbBack').onclick = titleScreen; }
 }
+// ---------------------------------------------------------------- Talismane
+let charmOffer = null;
+function charmPickHtml() {
+  charmOffer = charmChoices(game.night, game.seed);
+  return `<div class="charmpick"><b>${tr('charmTitle')}</b><span class="note">${tr('charmNote')}</span>
+    <div class="charms">${charmOffer.map((k) => `<button class="charm" data-charm="${k}"><b>${CHARMS[k].name}</b><small>${CHARMS[k].info}</small></button>`).join('')}</div></div>`;
+}
+function wireCharmPick() {
+  document.querySelectorAll('[data-charm]').forEach((b) => (b.onclick = () => {
+    if (b.disabled) return;
+    save.charms = (save.charms || []).concat(b.dataset.charm); store();
+    sfx('charm');
+    document.querySelectorAll('[data-charm]').forEach((o) => { o.disabled = o !== b; o.setAttribute('aria-pressed', String(o === b)); });
+    $('nextBtn').disabled = false;
+    if (save.charms.length >= 5) unlock('charms5');
+  }));
+}
+// ---------------------------------------------------------------- Errungenschaften
+function unlock(id) {
+  if (!save.ach || save.ach[id] || !ACH_ORDER.includes(id)) return;
+  save.ach[id] = new Date().toISOString().slice(0, 10); store();
+  sfx('ach');
+  toast(`🏆 ${tr('achUnlocked', { name: ach(id).name })}`);
+}
+let toastTimer = 0;
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 3600);
+}
+function nightAch() {
+  const g = game, n = g.night;
+  unlock('night1');
+  if (n >= 5) unlock('night5');
+  if (n >= 10) unlock('night10');
+  if (n >= FINAL_NIGHT) unlock('morning');
+  if (n >= 20) unlock('night20');
+  if (n >= 3 && g.stats.leaked === 0) unlock('perfect');
+  if (n >= 3 && g.towers.length && g.towers.every((t) => t.type === 'nachtlicht')) unlock('purist');
+  if (g.ruhe === 1) unlock('closecall');
+  save.life.killed += g.stats.killed; store();
+  if (save.life.killed >= 2000) unlock('hunter');
+}
+function achScreen() {
+  const got = ACH_ORDER.filter((k) => save.ach[k]).length;
+  overlay(`<h2>${tr('achTitle')} <small class="note">${got}/${ACH_ORDER.length}</small></h2>
+    <ul class="achs">${ACH_ORDER.map((k) => `<li class="${save.ach[k] ? 'got' : ''}"><b>${save.ach[k] ? '🏆' : '○'} ${ach(k).name}</b><span>${ach(k).desc}</span></li>`).join('')}</ul>
+    <div class="acts"><button id="achBack">${tr('back')}</button></div>`);
+  $('achBack').onclick = titleScreen;
+}
+// ---------------------------------------------------------------- Tägliches Zimmer
+function checkDailyEnd() {
+  if ((game.state !== 'won' && game.state !== 'lost') || game.ended) return;
+  game.ended = true;
+  const won = game.state === 'won';
+  sfx(won ? 'win' : 'lose');
+  if (won) unlock('daily');
+  save.life.killed += game.stats.killed; store();
+  const entry = { day: game.day, won, wave: won ? game.waves : Math.max(0, game.wave - 1), ruhe: game.ruhe, killed: game.stats.killed };
+  overlay(`
+    <h2 class="${won ? '' : 'bad'}">${won ? tr('dailyWon') : tr('dailyLost')}</h2>
+    <p>${tr('dailyText', { w: game.wave, n: game.waves, r: game.ruhe, k: game.stats.killed })}</p>
+    <p class="note">${tr('dailyTomorrow')}</p>
+    ${lbFormHtml()}
+    <div class="acts"><button class="primary" id="againBtn">${tr('dailyAgain')}</button><button id="menuBtn">${tr('menu')}</button></div>`);
+  if (lbEnabled() && $('lbSend')) {
+    $('lbSend').onclick = async () => {
+      const name = $('lbName').value.trim();
+      if (!name) { $('lbStatus').textContent = tr('lbNeedName'); return; }
+      save.name = name; store();
+      $('lbSend').disabled = true; $('lbStatus').textContent = tr('lbSending');
+      try { await submitDaily({ name, ...entry }); $('lbStatus').textContent = tr('lbDone'); showDailyBoard(entry.day); }
+      catch (e) { $('lbStatus').textContent = e.message; $('lbSend').disabled = false; }
+    };
+    showDailyBoard(entry.day);
+  }
+  $('againBtn').onclick = startDaily;
+  $('menuBtn').onclick = titleScreen;
+}
+async function showDailyBoard(day, back) {
+  const host = $('lbBoard') || (() => { const d = document.createElement('div'); d.id = 'lbBoard'; $('ovBox').appendChild(d); return d; })();
+  host.innerHTML = `<p class="note">${tr('lbLoading')}</p>`;
+  try {
+    const rows = await topDaily(day, 20);
+    host.innerHTML = rows.length ? `<table class="lb"><thead><tr><th>#</th><th>${tr('cName')}</th><th>${tr('cWave')}</th><th>${tr('cRuhe')}</th></tr></thead><tbody>${
+      rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}${r.won ? ` <span title="${tr('dailyWon')}">☀</span>` : ''}</td><td>${r.wave | 0}</td><td>${r.ruhe | 0}</td></tr>`).join('')
+    }</tbody></table>` : `<p class="note">${tr('lbEmpty')}</p>`;
+  } catch (e) { host.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+  if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = `<button id="lbBack">${tr('back')}</button>`; host.appendChild(b); $('lbBack').onclick = titleScreen; }
+}
+function boardScreen(which) {
+  overlay(`<h2>${tr('board')}</h2>
+    <div class="langs"><button class="small" data-board="all" aria-pressed="${which === 'all'}">${tr('boardAll')}</button><button class="small" data-board="day" aria-pressed="${which === 'day'}">${tr('boardToday')} · ${today()}</button></div>
+    <p class="note">${which === 'all' ? tr('boardNote') : tr('dailyNote', { n: DAILY_NIGHT })}</p>`);
+  document.querySelectorAll('[data-board]').forEach((b) => (b.onclick = () => boardScreen(b.dataset.board)));
+  if (which === 'all') showBoard(true); else showDailyBoard(today(), true);
+}
+
 const runEntry = (nights, wave) => ({ nights, wave, killed: save.total.killed + (game?.stats.killed || 0), leaked: save.total.leaked + (game?.stats.leaked || 0) });
 
 function newRun() {
-  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; store();
+  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; store();
   startNight(1, 0);
 }
 function checkEnd() {
+  if (game.daily) return checkDailyEnd();
   if (game.state === 'won' && !game.ended) {
+    nightAch();
     game.ended = true;
     const bonus = carryOver(game);
     save.best = Math.max(save.best, game.night);
@@ -1009,9 +1247,11 @@ function checkEnd() {
       <p>${tr('mText1')}</p>
       <p>${tr('mText2', { k: save.total.killed, l: save.total.leaked })}</p>
       <p class="note">${tr('mNote')}</p>
+      ${charmPickHtml()}
       ${lbFormHtml()}
-      <div class="acts"><button class="primary" id="nextBtn">${tr('endless')}</button><button id="restartBtn">${tr('restart')}</button><button id="menuBtn">${tr('menu')}</button></div>`);
+      <div class="acts"><button class="primary" id="nextBtn" disabled>${tr('endless')}</button><button id="restartBtn">${tr('restart')}</button><button id="menuBtn">${tr('menu')}</button></div>`);
       wireLbForm({ nights: FINAL_NIGHT, wave: 0, killed: save.total.killed, leaked: save.total.leaked });
+      wireCharmPick();
       $('nextBtn').onclick = () => startNight(game.night + 1, bonus);
       $('restartBtn').onclick = newRun;
       $('menuBtn').onclick = titleScreen;
@@ -1022,13 +1262,16 @@ function checkEnd() {
       <p>${tr('wText', { k: game.stats.killed, l: game.stats.leaked })}</p>
       <p>${tr('wCarry', { b: bonus })}</p>
       ${game.night + 1 === FINAL_NIGHT ? `<p><b>${tr('wLast')}</b></p>` : ''}
-      <div class="acts"><button class="primary" id="nextBtn">${tr('nightBtn', { n: game.night + 1 })}</button><button id="menuBtn">${tr('menu')}</button></div>`);
+      ${charmPickHtml()}
+      <div class="acts"><button class="primary" id="nextBtn" disabled>${tr('nightBtn', { n: game.night + 1 })}</button><button id="menuBtn">${tr('menu')}</button></div>`);
     $('nextBtn').onclick = () => startNight(game.night + 1, bonus);
     $('menuBtn').onclick = titleScreen;
+    wireCharmPick();
   } else if (game.state === 'lost' && !game.ended) {
     game.ended = true;
     sfx('lose');
-    save.run = null; store();
+    save.run = null; save.life.killed += game.stats.killed; store();
+    if (save.life.killed >= 2000) unlock('hunter');
     overlay(`
       <h2 class="bad">${tr('lTitle')}</h2>
       <p>${tr('lText', { n: game.night, w: game.wave, k: game.stats.killed })}</p>
@@ -1055,6 +1298,7 @@ function frame(now) {
     } else handleEvents();
     if (game.state === 'build' && save.auto && !paused) { autoT += dt; if (autoT > 4) { autoT = 0; startWave(); } } else autoT = 0;
     animate(dt);
+    heartbeat(dt);
     renderHud();
     checkEnd();
     snapshot();
@@ -1065,6 +1309,17 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// Wenig Ruhe: Rand pocht, Ton wird dumpf, Herzschlag
+let beatT = 0;
+function heartbeat(dt) {
+  const on = game.state === 'wave' && game.ruhe <= 6, hard = on && game.ruhe <= 3;
+  document.body.classList.toggle('anxious', on);
+  document.body.classList.toggle('panic', hard);
+  setMuffle(on);
+  if (!on || paused) { beatT = 0; return; }
+  beatT -= dt;
+  if (beatT <= 0) { beatT = hard ? 0.7 : 1.05; sfx('heart'); }
+}
 function animate(dt) {
   const fdt = paused ? 0 : dt * (game.state === 'wave' ? speed : 1);
   // Geister
@@ -1124,7 +1379,7 @@ function animate(dt) {
   for (const t of game.towers) {
     const v = towerViews.get(t.id) || makeTower(t);
     if (v.pop > 1) { v.pop = Math.max(1, v.pop - dt * 2); v.g.scale.setScalar(v.pop); }
-    const canUp = t.level < MAX_LEVEL && game.mut >= upgradeCost(t.type, t.level);
+    const canUp = t.level < MAX_LEVEL && game.mut >= game.upCost(t);
     v.up.visible = canUp;
     if (canUp) {
       const k = 0.5 + 0.5 * Math.sin(clock * 3.2 + t.id);
@@ -1168,7 +1423,7 @@ function animate(dt) {
     bedView.g.rotation.z = Math.sin(clock * 60) * 0.04 * bedView.shake;
     bedView.glow.material.color.setHex(0xff5566);
   } else { bedView.g.rotation.z = 0; bedView.glow.material.color.setHex(0xffd28a); }
-  bedView.glow.material.opacity = 0.35 + (game.ruhe / 20) * 0.35;
+  bedView.glow.material.opacity = 0.35 + Math.min(1, game.ruhe / 20) * 0.35;
   // Bau-Vorschau
   let showRange = null;
   if (hoverTile && buildType) {
@@ -1176,16 +1431,41 @@ function animate(dt) {
     hover.visible = true;
     hover.position.copy(toWorld(hoverTile.x, hoverTile.y, 0.02));
     hover.material.color.setHex(ok ? 0x7cf0a0 : 0xff6677);
-    if (game.canBuild(hoverTile.x, hoverTile.y)) showRange = { x: hoverTile.x, y: hoverTile.y, r: towerStats(buildType, 1).range };
+    if (game.canBuild(hoverTile.x, hoverTile.y)) showRange = { x: hoverTile.x, y: hoverTile.y, r: game.statsFor(buildType, 1, null).range };
+  } else if (selected && selected.clutter) {
+    hover.visible = true; hover.position.copy(toWorld(selected.x, selected.y, 0.02)); hover.material.color.setHex(0xffd27a);
   } else hover.visible = false;
-  if (selected) showRange = { x: selected.x, y: selected.y, r: towerStats(selected.type, selected.level, selected.path).range };
+  if (selected && !selected.clutter) showRange = { x: selected.x, y: selected.y, r: game.stats_(selected).range };
   rangeRing.visible = !!showRange;
   if (showRange) { rangeRing.position.copy(toWorld(showRange.x, showRange.y, 0.03)); rangeRing.scale.setScalar(showRange.r); }
-  renderer.domElement.style.cursor = buildType ? 'crosshair' : hoverTile && game.towerAt(hoverTile.x, hoverTile.y) ? 'pointer' : 'grab';
+  renderer.domElement.style.cursor = buildType ? 'crosshair' : hoverTile && (game.towerAt(hoverTile.x, hoverTile.y) || game.phoneAt(hoverTile.x, hoverTile.y) || game.tileAt(hoverTile.x, hoverTile.y) === CLUTTER) ? 'pointer' : 'grab';
+  // Handys blinken
+  for (const [id, v] of phoneViews) {
+    if (!game.phones.includes(v.p)) { removePhone(id); continue; }
+    const k = 0.5 + 0.5 * Math.sin(clock * 9);
+    v.screen.material.color.setHSL(0.58, 0.8, 0.6 + 0.35 * k);
+    v.glow.material.opacity = 0.4 + 0.5 * k;
+    v.ring.material.opacity = 0.2 + 0.2 * k;
+    v.g.position.y = Math.abs(Math.sin(clock * 18)) * 0.03 * k;
+  }
+  // Licht: Lichtschalter hellt alles auf, Gewitter blitzt ab und zu
+  let boost = game.light.t > 0 ? Math.min(1, game.light.t * 2) : 0;
+  if (game.weather === 'gewitter' && game.state === 'wave' && !paused && !reduceMotion) {
+    thunderT -= dt;
+    if (thunderT <= 0) { thunderT = 7 + Math.random() * 9; flashT = 0.35; setTimeout(() => sfx('thunder'), 250); }
+  }
+  if (flashT > 0) { flashT -= dt; boost = Math.max(boost, flashT > 0.2 || (flashT > 0.05 && flashT < 0.12) ? 1.3 : 0); }
+  hemi.intensity = MathUtils.lerp(hemi.intensity, 0.9 + boost * 1.6, 0.25);
+  amb.intensity = MathUtils.lerp(amb.intensity, 0.6 + boost * 1.0, 0.25);
+  if (rain) {
+    const pa = rain.geometry.attributes.position;
+    for (let i = 0; i < pa.count; i++) { let y = pa.getY(i) - dt * 9; if (y < 0) y += 9; pa.setY(i, y); }
+    pa.needsUpdate = true;
+  }
 }
 
 // Für Tests: Zugriff von außen
-window.NL = { get game() { return game; }, lb: LB, titleScreen: () => titleScreen(), startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
+window.NL = { get game() { return game; }, startDaily, unlock, achScreen, boardScreen, get save() { return save; }, lb: LB, titleScreen: () => titleScreen(), startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
 
 // Beim Veröffentlichen ersetzt der Pages-Workflow __BUILD__ durch Commit und Zeit; lokal steht dort nichts.
 const isLocal = $('build').textContent.includes('__BUILD');
