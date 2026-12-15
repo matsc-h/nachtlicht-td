@@ -442,7 +442,7 @@ export function makeWave(night, wave, r, scale = 1) {
 
 // Dynamische Geisterzahl: Ziel ist, dass Geister im Schnitt die Hälfte des Wegs schaffen.
 // Kommen sie weniger weit, kommen in der nächsten Welle mehr, sonst weniger. Weich und begrenzt.
-export const ADAPT = { target: 0.5, gain: 0.4, step: 0.1, min: 0.7, max: 1.6 };
+export const ADAPT = { target: 0.5, gain: 2, step: 0.5, min: 0.7, max: 2.5 };
 
 // ---------------------------------------------------------------- Simulation
 export class Game {
