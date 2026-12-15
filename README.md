@@ -100,10 +100,18 @@ die Bestenliste ausgeblendet. Lesen darf jeder, Schreiben geht nur über die Fun
 Unsinnswerte und Spam (gleicher Name innerhalb von 20 s) abfängt. Da das Spiel im Browser rechnet, lässt sich
 Schummeln nicht ganz verhindern. Im Claude-Artefakt ist die Liste nicht erreichbar (fremde Server sind dort gesperrt).
 
+## Sprachen
+
+Deutsch, Englisch, Spanisch und Französisch. Beim ersten Start nimmt das Spiel die erste passende Browsersprache,
+sonst Deutsch. Umstellen geht auf dem Titelbildschirm und am Computer oben in der Leiste; die Wahl wird gespeichert.
+Alle Texte stehen in `src/i18n.js`. Deutsch ist die Grundlage (Türme und Geister in `src/core.js`): fehlt ein Text
+in einer Sprache, erscheint der deutsche.
+
 ## Dateien
 
 - `src/core.js` – Regeln ohne DOM und three.js: Kartenerzeugung, Wellen, Türme, Geister (läuft auch in Node)
 - `src/main.js` – 3D-Darstellung, Eingabe, Oberfläche
+- `src/i18n.js` – Übersetzungen und Spracherkennung
 - `src/sound.js` – erzeugte Klänge über WebAudio, keine Dateien
 - `index.html` – Layout und Styles
 - `game.js` – gebautes Bundle (nach Änderungen in `src/` neu bauen)

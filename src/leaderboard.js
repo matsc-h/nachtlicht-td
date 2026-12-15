@@ -1,3 +1,4 @@
+import { t as tr } from './i18n.js';
 // Bestenliste über Supabase (siehe supabase/schema.sql). Ohne Einträge in CONFIG bleibt alles ausgeblendet.
 // Der öffentliche Schlüssel (anon/publishable) darf hier stehen: Lesen ist erlaubt, Schreiben nur über submit_score().
 export const CONFIG = {
@@ -16,7 +17,7 @@ function headers() {
 export async function topScores(limit = 20) {
   const q = `select=name,nights,wave,leaked,finished,created_at&order=nights.desc,wave.desc,leaked.asc,created_at.asc&limit=${limit}`;
   const r = await fetch(`${CONFIG.url}/rest/v1/scores?${q}`, { headers: headers() });
-  if (!r.ok) throw new Error('Bestenliste nicht erreichbar');
+  if (!r.ok) throw new Error(tr('lbUnreachable'));
   return r.json();
 }
 
@@ -27,6 +28,6 @@ export async function submitScore({ name, nights, wave, killed, leaked }) {
   });
   if (!r.ok) {
     const t = await r.text();
-    throw new Error(/zu schnell/.test(t) ? 'Bitte kurz warten.' : 'Eintragen hat nicht geklappt.');
+    throw new Error(/zu schnell/.test(t) ? tr('lbWait') : tr('lbFailed'));
   }
 }

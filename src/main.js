@@ -12,12 +12,14 @@ import {
 } from './core.js';
 import { sfx, setMuted, isMuted } from './sound.js';
 import { enabled as lbEnabled, topScores, submitScore, CONFIG as LB } from './leaderboard.js';
+import { t as tr, setLang, lang, locale, detectLang, applyStatic, LANGS } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'nachtlicht-v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) { /* ohne Speicher spielen */ }
 const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false, info: true, seenTypes: [], finished: false, total: { killed: 0, leaked: 0 } }, saved);
+setLang(save.lang || detectLang());
 const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* egal */ } };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -547,11 +549,11 @@ function handleEvents() {
       const v = makeGhost(e.g);
       if (e.t === 'split') v.g.scale.multiplyScalar(0.3);
       if (e.t === 'spawn' && (GHOSTS[e.g.type].boss || Math.random() < 0.12)) whisper(e.g);
-      if (e.g.type === 'grossalb') { banner('Der große Albtraum ist da. Halt durch bis zum Morgen.', 4000); sfx('boss'); }
-      else if (GHOSTS[e.g.type].boss) { banner('Ein Albtraum kommt.', 2600); sfx('boss'); }
+      if (e.g.type === 'grossalb') { banner(tr('bossBig'), 4000); sfx('boss'); }
+      else if (GHOSTS[e.g.type].boss) { banner(tr('boss'), 2600); sfx('boss'); }
       else if (e.isNew && !save.seenTypes.includes(e.g.type)) {
         save.seenTypes.push(e.g.type); store();
-        banner(`Neu: ${GHOSTS[e.g.type].name}. ${GHOSTS[e.g.type].info}`, 4200);
+        banner(tr('newGhost', { name: GHOSTS[e.g.type].name, info: GHOSTS[e.g.type].info }), 4200);
       }
     } else if (e.t === 'shot') {
       const a = towerTop(e.tower), b = ghostPos(e.to);
@@ -584,7 +586,7 @@ function handleEvents() {
     } else if (e.t === 'pause') {
       puff(ghostPos(e.g), 0xffffff, 5);
     } else if (e.t === 'summon') {
-      banner('Der Albtraum ruft Verstärkung.', 2000); sfx('boss');
+      banner(tr('summon'), 2000); sfx('boss');
     } else if (e.t === 'die') {
       const v = ghostViews.get(e.g.id);
       if (v) { v.dying = 0.5; puff(v.root.position.clone().setY(0.5), GHOSTS[e.g.type].color, GHOSTS[e.g.type].boss ? 24 : 8); }
@@ -597,7 +599,7 @@ function handleEvents() {
       sfx('leak');
     } else if (e.t === 'waveEnd') {
       sfx('wave');
-      if (game.state === 'build') banner(`Welle ${e.wave} geschafft · +${waveBonus(e.wave)} Mut`, 1800);
+      if (game.state === 'build') banner(tr('waveDone', { w: e.wave, b: waveBonus(e.wave) }), 1800);
     }
   }
   game.events.length = 0;
@@ -608,7 +610,7 @@ const bubbles = [];
 function whisper(g) {
   const el = document.createElement('div');
   el.className = 'whisper';
-  el.textContent = g.type === 'grossalb' ? 'Du warst nie gut genug. Du wirst es nie sein.' : GHOSTS[g.type].boss ? 'Was, wenn es nie aufhört?' : WHISPERS[Math.floor(Math.random() * WHISPERS.length)];
+  el.textContent = g.type === 'grossalb' ? tr('whisperBig') : GHOSTS[g.type].boss ? tr('whisperBoss') : WHISPERS[Math.floor(Math.random() * WHISPERS.length)];
   $('ui').appendChild(el);
   bubbles.push({ el, g, life: 3.2 });
 }
@@ -666,15 +668,15 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (tower) { setBuild(null); select(tower); return; }
   if (buildType && e.pointerType === 'touch' && !(pending && pending.x === t.x && pending.y === t.y)) {
     // Auf dem Handy: erst antippen zeigt Platz und Reichweite, zweites Antippen baut
-    pending = t; hoverTile = t; showTip(game.canBuild(t.x, t.y) ? 'Nochmal tippen zum Bauen.' : 'Hier kann man nicht bauen.');
+    pending = t; hoverTile = t; showTip(game.canBuild(t.x, t.y) ? tr('tapAgain') : tr('cantBuild'));
     return;
   }
   if (buildType) {
     pending = null;
     if (game.canBuild(t.x, t.y)) {
       const nt = game.build(buildType, t.x, t.y);
-      if (nt) { makeTower(nt); sfx('build'); if (!e.shiftKey && game.mut < TOWERS[buildType].cost) setBuild(null); else if (isTouch) showTip(`${TOWERS[buildType].name}: Tippe auf das nächste Feld.`); }
-      else { sfx('no'); banner('Nicht genug Mut.', 1200); }
+      if (nt) { makeTower(nt); sfx('build'); if (!e.shiftKey && game.mut < TOWERS[buildType].cost) setBuild(null); else if (isTouch) showTip(tr('tapNext', { name: TOWERS[buildType].name })); }
+      else { sfx('no'); banner(tr('noMut'), 1200); }
     } else sfx('no');
     return;
   }
@@ -687,7 +689,7 @@ function setBuild(type) {
   pending = null;
   if (isTouch) hoverTile = null;
   if (type) select(null);
-  showTip(buildType ? `${TOWERS[buildType].name}: ${save.info ? TOWERS[buildType].desc + ' ' : ''}${isTouch ? 'Tippe auf ein freies Feld.' : ''}` : '');
+  showTip(buildType ? `${TOWERS[buildType].name}: ${save.info ? TOWERS[buildType].desc + ' ' : ''}${isTouch ? tr('tapFree') : ''}` : '');
   document.querySelectorAll('.tbtn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type === buildType)));
 }
 let tipTimer = 0;
@@ -716,7 +718,7 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------------------------------------------------------------- Oberfläche
-const fmt = (n) => Math.floor(n).toLocaleString('de-DE');
+const fmt = (n) => Math.floor(n).toLocaleString(locale());
 function buildBar() {
   const bar = $('towers');
   bar.innerHTML = '';
@@ -724,13 +726,13 @@ function buildBar() {
     const b = document.createElement('button');
     b.className = 'tbtn'; b.dataset.type = k; b.setAttribute('aria-pressed', 'false');
     b.style.setProperty('--c', '#' + d.color.toString(16).padStart(6, '0'));
-    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${d.cost} Mut${d.dtype ? ` · <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i>` : ''}</span><kbd>${i + 1}</kbd><small class="tdesc">${d.desc}</small>`;
+    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${d.cost} ${tr('sMut')}${d.dtype ? ` · <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i>` : ''}</span><kbd>${i + 1}</kbd><small class="tdesc">${d.desc}</small>`;
     b.title = d.desc;
     b.onclick = () => setBuild(k);
     bar.appendChild(b);
   });
 }
-const targetNames = { first: 'Vorderster', last: 'Hinterster', strong: 'Stärkster' };
+const targetNames = () => ({ first: tr('tFirst'), last: tr('tLast'), strong: tr('tStrong') });
 const ROMAN = ['I', 'II', 'III', 'IV'];
 // Text zu den Resistenzen eines Geists, z. B. "Licht ½, Wärme ×1,5"
 function resText(type) {
@@ -748,36 +750,36 @@ function renderPanel() {
   const pct = (x) => Math.round(x * 100) + ' %';
   const mode = t.type === 'lampe' && !t.userSet ? 'strong' : t.target;
   const aims = d.kind === 'bolt' || d.kind === 'beam' || d.kind === 'chain';
-  const pathInfo = t.path ? `<p class="pathnow"><b>Pfad ${t.path.toUpperCase()}: ${d.paths[t.path].name}.</b> ${d.paths[t.path].desc}</p>` : '';
+  const pathInfo = t.path ? `<p class="pathnow"><b>${tr('path')} ${t.path.toUpperCase()}: ${d.paths[t.path].name}.</b> ${d.paths[t.path].desc}</p>` : '';
   const pathBtns = choose ? `
-    <p class="note">Ab Stufe III wählst du einen Pfad. Das gilt bis zum Verkaufen.</p>
+    <p class="note">${tr('pathHint')}</p>
     <div class="paths">${['a', 'b'].map((k) => `
       <button class="pathbtn" data-p="${k}" ${game.mut < uc ? 'disabled' : ''}>
-        <b>${k.toUpperCase()}: ${d.paths[k].name}</b><small>${d.paths[k].desc}</small><em>${uc} Mut</em>
+        <b>${k.toUpperCase()}: ${d.paths[k].name}</b><small>${d.paths[k].desc}</small><em>${uc} ${tr('sMut')}</em>
       </button>`).join('')}</div>` : '';
   p.hidden = false;
   p.innerHTML = `
-    <button class="small close" id="panelClose" aria-label="Schließen">✕</button>
-    <h3>${d.name} <small>Stufe ${ROMAN[t.level - 1]}</small></h3>
+    <button class="small close" id="panelClose" aria-label="${tr('close')}">✕</button>
+    <h3>${d.name} <small>${tr('level')} ${ROMAN[t.level - 1]}</small></h3>
     <p class="desc">${d.desc}</p>
     ${pathInfo}
     <div class="facts">
-      ${d.dtype ? `<div><span>Schadensart</span> <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i></div>` : ''}
-      ${s.dmg ? line('Schaden', s.dmg, next?.dmg) : ''}
-      ${s.rate && s.dmg ? line('pro Sekunde', s.rate, next?.rate, (x) => x.toFixed(2)) : ''}
-      ${line('Reichweite', s.range, next?.range)}
-      ${s.slow ? line('Bremst', s.slow, next?.slow, pct) : ''}
-      ${s.chain ? line('Sprünge', s.chain, next?.chain, (x) => String(x)) : ''}
-      ${s.targets > 1 ? line('Ziele', s.targets, next?.targets, (x) => String(x)) : ''}
-      ${s.burn ? line('Brennen/s', s.burn, next?.burn) : ''}
-      ${s.mark ? line('Mehr Schaden', s.mark, next?.mark, pct) : ''}
-      ${s.pause ? line('Anhalten', s.pause, next?.pause, (x) => x.toFixed(1) + ' s') : ''}
+      ${d.dtype ? `<div><span>${tr('fDtype')}</span> <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i></div>` : ''}
+      ${s.dmg ? line(tr('fDmg'), s.dmg, next?.dmg) : ''}
+      ${s.rate && s.dmg ? line(tr('fRate'), s.rate, next?.rate, (x) => x.toFixed(2)) : ''}
+      ${line(tr('fRange'), s.range, next?.range)}
+      ${s.slow ? line(tr('fSlow'), s.slow, next?.slow, pct) : ''}
+      ${s.chain ? line(tr('fChain'), s.chain, next?.chain, (x) => String(x)) : ''}
+      ${s.targets > 1 ? line(tr('fTargets'), s.targets, next?.targets, (x) => String(x)) : ''}
+      ${s.burn ? line(tr('fBurn'), s.burn, next?.burn) : ''}
+      ${s.mark ? line(tr('fMark'), s.mark, next?.mark, pct) : ''}
+      ${s.pause ? line(tr('fPause'), s.pause, next?.pause, (x) => x.toFixed(1) + ' s') : ''}
     </div>
-    ${aims ? `<div class="target"><span>Ziel:</span>${Object.entries(targetNames).map(([k, n]) => `<button class="small" data-t="${k}" aria-pressed="${mode === k}">${n}</button>`).join('')}</div>` : ''}
+    ${aims ? `<div class="target"><span>${tr('aim')}</span>${Object.entries(targetNames()).map(([k, n]) => `<button class="small" data-t="${k}" aria-pressed="${mode === k}">${n}</button>`).join('')}</div>` : ''}
     ${pathBtns}
     <div class="acts">
-      ${choose ? '' : `<button id="upBtn" ${t.level >= MAX_LEVEL || game.mut < uc ? 'disabled' : ''}>${t.level < MAX_LEVEL ? `Verbessern <b>${uc} Mut</b>` : 'Höchste Stufe'}</button>`}
-      <button id="sellBtn">Verkaufen <b>+${sellValue(t.spent)}</b></button>
+      ${choose ? '' : `<button id="upBtn" ${t.level >= MAX_LEVEL || game.mut < uc ? 'disabled' : ''}>${t.level < MAX_LEVEL ? `${tr('upgrade')} <b>${uc} ${tr('sMut')}</b>` : tr('maxLevel')}</button>`}
+      <button id="sellBtn">${tr('sell')} <b>+${sellValue(t.spent)}</b></button>
     </div>`;
   p.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { t.target = b.dataset.t; t.userSet = true; renderPanel(); }));
   p.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => doUpgrade(b.dataset.p)));
@@ -797,12 +799,12 @@ function doSell() {
 }
 
 function waveSummary(list) {
-  if (!list) return 'Letzte Welle geschafft, gleich ist Morgen.';
+  if (!list) return tr('lastWaveDone');
   const c = {};
   for (const [, type] of list) c[type] = (c[type] || 0) + 1;
   return Object.entries(c).map(([k, n]) => {
-    const r = resText(k), tip = GHOSTS[k].info + (r ? ` Schaden: ${r}.` : '');
-    return `<span class="gh" style="--c:#${GHOSTS[k].color.toString(16).padStart(6, '0')}" title="${tip}">${n}× ${GHOSTS[k].name}${GHOSTS[k].invisible ? ' <i>(unsichtbar)</i>' : ''}</span>`;
+    const r = resText(k), tip = GHOSTS[k].info + (r ? ` ${tr('resLbl')}: ${r}.` : '');
+    return `<span class="gh" style="--c:#${GHOSTS[k].color.toString(16).padStart(6, '0')}" title="${tip}">${n}× ${GHOSTS[k].name}${GHOSTS[k].invisible ? ` <i>${tr('invisible')}</i>` : ''}</span>`;
   }).join(' ');
 }
 let hudCache = '';
@@ -819,10 +821,10 @@ function renderHud() {
   $('hRuheBox').classList.toggle('hot', g.ruhe <= 6);
   const wb = $('waveBtn');
   wb.disabled = g.state !== 'build';
-  wb.textContent = g.state === 'wave' ? 'Welle läuft …' : `Welle ${g.wave + 1} starten`;
-  $('next').innerHTML = g.state === 'build' ? `<b>Nächste Welle:</b> ${waveSummary(g.preview)}` : '';
-  $('speedBtn').textContent = `Tempo ×${speed}`;
-  $('pauseBtn').textContent = paused ? 'Weiter' : 'Pause';
+  wb.textContent = g.state === 'wave' ? tr('waveRunning') : tr('startWave', { n: g.wave + 1 });
+  $('next').innerHTML = g.state === 'build' ? `<b>${tr('nextWave')}</b> ${waveSummary(g.preview)}` : '';
+  speedLabel();
+  $('pauseBtn').textContent = paused ? tr('resume') : tr('pause');
   document.querySelectorAll('.tbtn').forEach((b) => b.classList.toggle('poor', g.mut < TOWERS[b.dataset.type].cost));
   if (selected && $('panel').dataset.mut != g.mut) renderPanel();
 }
@@ -843,12 +845,16 @@ $('infoBtn').onclick = () => { save.info = !save.info; store(); applyInfo(); };
 applyInfo();
 $('autoChk').checked = save.auto;
 $('autoChk').onchange = (e) => { save.auto = e.target.checked; store(); };
-$('soundBtn').onclick = () => { setMuted(!isMuted()); $('soundBtn').textContent = isMuted() ? 'Ton aus' : 'Ton an'; };
-$('soundBtn').textContent = isMuted() ? 'Ton aus' : 'Ton an';
+// Auf dem Handy nur Kurzform (×2, Lautsprecher), damit der Wellen-Knopf Platz hat
+const soundLabel = () => { const m = isMuted(), l = m ? tr('soundOff') : tr('soundOn'); $('soundBtn').innerHTML = `<span class="long">${l}</span><span class="short">${m ? '🔇' : '🔊'}</span>`; $('soundBtn').title = l; };
+function speedLabel() { const l = tr('speed', { s: speed }); $('speedBtn').innerHTML = `<span class="long">${l.replace(/×\d+$/, '')}</span>×${speed}`; $('speedBtn').title = l; }
+$('soundBtn').onclick = () => { setMuted(!isMuted()); soundLabel(); };
+soundLabel();
 
 // ---------------------------------------------------------------- Nächte
 function overlay(html) {
   const o = $('overlay');
+  onTitle = false;
   if (!html) { o.classList.remove('on'); return; }
   $('ovBox').innerHTML = html;
   o.classList.add('on');
@@ -868,34 +874,61 @@ function startNight(night, bonus, seed = null, run = null) {
   select(null); setBuild(null);
   hudCache = '';
   const n = game.level.branches, sp = game.level.spawns.length;
-  const wegeText = n === 1 ? 'Ein Weg führt zu deinem Bett.' : `${n} Wege führen zu deinem Bett${sp > 1 ? `, aus ${sp} Schränken` : ''}. Du musst entscheiden, was du schützt.`;
+  const wegeText = tr('wege', { n, sp });
   $('hWege').textContent = n;
   $('hSeed').textContent = seedName(seed);
-  if (night === FINAL_NIGHT) banner(`Die letzte Nacht. ${wegeText} Am Ende wartet der große Albtraum.`, 5200);
-  else banner(`Nacht ${night}${night > FINAL_NIGHT ? ' (endlos)' : ''} · ${wegeText}`, 4200);
+  if (night === FINAL_NIGHT) banner(tr('lastNight', { wege: wegeText }), 5200);
+  else banner(tr('nightBanner', { n: night, endless: night > FINAL_NIGHT, wege: wegeText }), 4200);
 }
+// Sprachwahl: Knöpfe auf dem Titelbildschirm, kleine Auswahl oben in der Leiste
+const langPicker = () => `<div class="langs" role="group" aria-label="${tr('lang')}">${Object.entries(LANGS).map(([k, n]) => `<button class="small" data-lang="${k}" aria-pressed="${k === lang()}">${n}</button>`).join('')}</div>`;
+let onTitle = false;
+function changeLang(l) {
+  if (!LANGS[l]) return;
+  save.lang = l; store(); setLang(l);
+  applyStatic(); soundLabel(); applyBuildLabel();
+  $('langSel').value = lang();
+  if (game) {
+    buildBar();
+    document.querySelectorAll('.tbtn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type === buildType)));
+    hudCache = ''; renderHud(); renderPanel();
+  } else ctlLabels();
+  if (onTitle) titleScreen();
+}
+// Vor der ersten Nacht zeichnet renderHud noch nichts: Knöpfe einmal selbst beschriften
+function ctlLabels() {
+  speedLabel();
+  $('pauseBtn').textContent = tr('pause');
+  $('waveBtn').textContent = tr('startWave', { n: 1 });
+}
+ctlLabels();
+$('langSel').value = lang();
+$('langSel').onchange = (e) => changeLang(e.target.value);
+$('ovBox').addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) changeLang(b.dataset.lang); });
+applyStatic();
 function titleScreen() {
   const cont = save.night > 1 || !!save.run;
   overlay(`
     <h1>Nachtlicht</h1>
-    <p>Es ist spät, und du kannst nicht schlafen. Aus dem Schrank kriechen Grübelgeister, Zweifel und Schatten und wollen zu deinem Bett.
-    Stell Lichter auf, atme ruhig und halt sie auf, bis es Morgen wird.</p>
-    <p class="note">Fünfzehn Nächte bis zum Morgen, danach geht es auf Wunsch endlos weiter. Jede Nacht ist ein neues, zufälliges Zimmer. Später gibt es öfter mehrere Wege zum Bett: Dann reicht dein Mut nicht für alles, und du musst wählen.</p>
+    ${langPicker()}
+    <p>${tr('intro')}</p>
+    <p class="note">${tr('introNote')}</p>
     <ul class="help">
-      ${isTouch ? '' : `<li><b>Bauen:</b> Turm unten wählen (oder 1–6), dann auf ein freies Feld klicken. Mit Umschalt mehrere bauen.</li>`}
-      <li><b>Turm anklicken:</b> verbessern (U), verkaufen (V), Ziel wählen. Ab Stufe III wählst du einen von zwei Pfaden.</li>
-      <li><b>Schadensarten:</b> Licht, Funken, Wärme. Manche Geister halten eine Art besser aus. ${isTouch ? 'Tippe auf die Geister in der Vorschau oben.' : 'Fahr über die Geister in der Vorschau oben links.'}</li>
-      ${isTouch ? '<li><b>Handy:</b> Turm unten wählen, Feld antippen (zeigt die Reichweite), nochmal tippen baut. Ein Finger dreht, zwei Finger zoomen und schieben.</li>' : '<li><b>Kamera:</b> ziehen dreht, Mausrad zoomt, rechte Taste schiebt.</li>'}
-      ${isTouch ? '' : '<li><b>Leertaste</b> startet die nächste Welle, <b>F</b> ändert das Tempo, <b>I</b> blendet die Beschreibungen ein und aus.</li>'}
+      ${isTouch ? '' : `<li>${tr('hBuild')}</li>`}
+      <li>${tr('hTower')}</li>
+      <li>${tr('hDtypes')} ${isTouch ? tr('hDtypesTouch') : tr('hDtypesMouse')}</li>
+      <li>${isTouch ? tr('hMobile') : tr('hCamera')}</li>
+      ${isTouch ? '' : `<li>${tr('hKeys')}</li>`}
     </ul>
     <div class="acts">
-      ${cont ? `<button class="primary" id="contBtn">Weiter bei Nacht ${save.night}${save.run && save.run.wave ? `, Welle ${save.run.wave + 1}` : ''}</button>` : ''}
-      <button class="${cont ? '' : 'primary'}" id="newBtn">Nacht 1 beginnen</button>
-      ${lbEnabled() ? '<button id="boardBtn">Bestenliste</button>' : ''}
+      ${cont ? `<button class="primary" id="contBtn">${tr('cont', { n: save.night, w: save.run && save.run.wave ? save.run.wave + 1 : 0 })}</button>` : ''}
+      <button class="${cont ? '' : 'primary'}" id="newBtn">${tr('newRun')}</button>
+      ${lbEnabled() ? `<button id="boardBtn">${tr('board')}</button>` : ''}
     </div>
-    ${save.best ? `<p class="note">Längste überstandene Nacht: ${save.best}${save.finished ? ' · Du hast den Morgen schon einmal erreicht.' : ''}</p>` : ''}`);
+    ${save.best ? `<p class="note">${tr('best', { n: save.best })}${save.finished ? tr('bestDone') : ''}</p>` : ''}`);
+  onTitle = true;
   $('newBtn').onclick = () => { sfx('start'); newRun(); };
-  if ($('boardBtn')) $('boardBtn').onclick = () => { overlay('<h2>Bestenliste</h2><p class="note">Sortiert nach überstandenen Nächten, dann Welle, dann wenig verlorener Ruhe. ☀ = den Morgen erreicht.</p>'); showBoard(true); };
+  if ($('boardBtn')) $('boardBtn').onclick = () => { overlay(`<h2>${tr('board')}</h2><p class="note">${tr('boardNote')}</p>`); showBoard(true); };
   if (cont) $('contBtn').onclick = () => { sfx('start'); startNight(save.night, save.bonus, save.seed, save.run); };
 }
 // Spielstand der laufenden Nacht: wird in jeder Bauphase gemerkt. Lädt man mitten in einer Welle neu,
@@ -928,31 +961,31 @@ const seedName = (seed) => (seed >>> 0).toString(36).toUpperCase();
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function lbFormHtml() {
   if (!lbEnabled()) return '';
-  return `<div class="lbform"><label for="lbName">In die Bestenliste eintragen:</label>
-    <div class="row"><input id="lbName" maxlength="20" autocomplete="nickname" placeholder="Dein Name" value="${esc(save.name || '')}">
-    <button id="lbSend">Eintragen</button></div><span id="lbStatus" class="note" role="status"></span></div>`;
+  return `<div class="lbform"><label for="lbName">${tr('lbLabel')}</label>
+    <div class="row"><input id="lbName" maxlength="20" autocomplete="nickname" placeholder="${tr('lbPh')}" value="${esc(save.name || '')}">
+    <button id="lbSend">${tr('lbSend')}</button></div><span id="lbStatus" class="note" role="status"></span></div>`;
 }
 function wireLbForm(entry) {
   if (!lbEnabled() || !$('lbSend')) return;
   $('lbSend').onclick = async () => {
     const name = $('lbName').value.trim();
-    if (!name) { $('lbStatus').textContent = 'Gib einen Namen ein.'; return; }
+    if (!name) { $('lbStatus').textContent = tr('lbNeedName'); return; }
     save.name = name; store();
-    $('lbSend').disabled = true; $('lbStatus').textContent = 'Wird eingetragen …';
-    try { await submitScore({ name, ...entry }); $('lbStatus').textContent = 'Eingetragen.'; showBoard(); }
+    $('lbSend').disabled = true; $('lbStatus').textContent = tr('lbSending');
+    try { await submitScore({ name, ...entry }); $('lbStatus').textContent = tr('lbDone'); showBoard(); }
     catch (e) { $('lbStatus').textContent = e.message; $('lbSend').disabled = false; }
   };
 }
 async function showBoard(back) {
   const host = $('lbBoard') || (() => { const d = document.createElement('div'); d.id = 'lbBoard'; $('ovBox').appendChild(d); return d; })();
-  host.innerHTML = '<p class="note">Bestenliste wird geladen …</p>';
+  host.innerHTML = `<p class="note">${tr('lbLoading')}</p>`;
   try {
     const rows = await topScores(20);
-    host.innerHTML = rows.length ? `<table class="lb"><thead><tr><th>#</th><th>Name</th><th>Nächte</th><th>Welle</th><th>Ruhe verloren</th></tr></thead><tbody>${
-      rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}${r.finished ? ' <span title="Den Morgen erreicht">☀</span>' : ''}</td><td>${r.nights | 0}</td><td>${r.wave | 0}</td><td>${r.leaked | 0}</td></tr>`).join('')
-    }</tbody></table>` : '<p class="note">Noch niemand eingetragen.</p>';
+    host.innerHTML = rows.length ? `<table class="lb"><thead><tr><th>#</th><th>${tr('cName')}</th><th>${tr('cNights')}</th><th>${tr('cWave')}</th><th>${tr('cLeaked')}</th></tr></thead><tbody>${
+      rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}${r.finished ? ` <span title="${tr('morning')}">☀</span>` : ''}</td><td>${r.nights | 0}</td><td>${r.wave | 0}</td><td>${r.leaked | 0}</td></tr>`).join('')
+    }</tbody></table>` : `<p class="note">${tr('lbEmpty')}</p>`;
   } catch (e) { host.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
-  if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = '<button id="lbBack">Zurück</button>'; host.appendChild(b); $('lbBack').onclick = titleScreen; }
+  if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = `<button id="lbBack">${tr('back')}</button>`; host.appendChild(b); $('lbBack').onclick = titleScreen; }
 }
 const runEntry = (nights, wave) => ({ nights, wave, killed: save.total.killed + (game?.stats.killed || 0), leaked: save.total.leaked + (game?.stats.leaked || 0) });
 
@@ -972,12 +1005,12 @@ function checkEnd() {
     if (game.night === FINAL_NIGHT) {
       save.finished = true; store();
       overlay(`
-      <h1>Morgen.</h1>
-      <p>Die Sonne kommt durchs Fenster. Die Geister sind nicht für immer weg, das sind sie nie. Aber du weißt jetzt, wie man das Licht anlässt.</p>
-      <p>Fünfzehn Nächte. ${save.total.killed} Geister aufgelöst, ${save.total.leaked} kamen bis zum Bett, und du bist trotzdem aufgestanden.</p>
-      <p class="note">Du kannst hier aufhören. Oder weiter wach bleiben: Ab jetzt wird jede Nacht ein bisschen dunkler, ohne Ende.</p>
+      <h1>${tr('mTitle')}</h1>
+      <p>${tr('mText1')}</p>
+      <p>${tr('mText2', { k: save.total.killed, l: save.total.leaked })}</p>
+      <p class="note">${tr('mNote')}</p>
       ${lbFormHtml()}
-      <div class="acts"><button class="primary" id="nextBtn">Endlos weiterspielen</button><button id="restartBtn">Von vorn</button><button id="menuBtn">Menü</button></div>`);
+      <div class="acts"><button class="primary" id="nextBtn">${tr('endless')}</button><button id="restartBtn">${tr('restart')}</button><button id="menuBtn">${tr('menu')}</button></div>`);
       wireLbForm({ nights: FINAL_NIGHT, wave: 0, killed: save.total.killed, leaked: save.total.leaked });
       $('nextBtn').onclick = () => startNight(game.night + 1, bonus);
       $('restartBtn').onclick = newRun;
@@ -985,11 +1018,11 @@ function checkEnd() {
       return;
     }
     overlay(`
-      <h2>Die Nacht ist vorbei.</h2>
-      <p>Draußen wird es hell. ${game.stats.killed} Geister hast du aufgelöst${game.stats.leaked ? `, ${game.stats.leaked} sind bis zum Bett gekommen` : ', keiner kam bis zum Bett'}.</p>
-      <p>Du nimmst <b>${bonus} Mut</b> in die nächste Nacht mit. Sie wird dunkler.</p>
-      ${game.night + 1 === FINAL_NIGHT ? '<p><b>Die nächste Nacht ist die letzte.</b></p>' : ''}
-      <div class="acts"><button class="primary" id="nextBtn">Nacht ${game.night + 1}</button><button id="menuBtn">Menü</button></div>`);
+      <h2>${tr('wTitle')}</h2>
+      <p>${tr('wText', { k: game.stats.killed, l: game.stats.leaked })}</p>
+      <p>${tr('wCarry', { b: bonus })}</p>
+      ${game.night + 1 === FINAL_NIGHT ? `<p><b>${tr('wLast')}</b></p>` : ''}
+      <div class="acts"><button class="primary" id="nextBtn">${tr('nightBtn', { n: game.night + 1 })}</button><button id="menuBtn">${tr('menu')}</button></div>`);
     $('nextBtn').onclick = () => startNight(game.night + 1, bonus);
     $('menuBtn').onclick = titleScreen;
   } else if (game.state === 'lost' && !game.ended) {
@@ -997,11 +1030,11 @@ function checkEnd() {
     sfx('lose');
     save.run = null; store();
     overlay(`
-      <h2 class="bad">Panikattacke.</h2>
-      <p>Zu viele Gedanken auf einmal. Du hast Nacht ${game.night} bis Welle ${game.wave} durchgehalten und ${game.stats.killed} Geister aufgelöst.</p>
-      <p class="note">Das ist okay. Atme. Versuch es nochmal im gleichen Zimmer, oder fang von vorn an.</p>
+      <h2 class="bad">${tr('lTitle')}</h2>
+      <p>${tr('lText', { n: game.night, w: game.wave, k: game.stats.killed })}</p>
+      <p class="note">${tr('lNote')}</p>
       ${lbFormHtml()}
-      <div class="acts"><button class="primary" id="retryBtn">Nacht ${game.night} nochmal</button><button id="restartBtn">Von vorn</button></div>`);
+      <div class="acts"><button class="primary" id="retryBtn">${tr('retry', { n: game.night })}</button><button id="restartBtn">${tr('restart')}</button></div>`);
     wireLbForm(runEntry(game.night - 1, game.wave));
     $('retryBtn').onclick = () => startNight(game.night, save.bonus, game.seed);
     $('restartBtn').onclick = newRun;
@@ -1155,7 +1188,9 @@ function animate(dt) {
 window.NL = { get game() { return game; }, lb: LB, titleScreen: () => titleScreen(), startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
 
 // Beim Veröffentlichen ersetzt der Pages-Workflow __BUILD__ durch Commit und Zeit; lokal steht dort nichts.
-if ($('build').textContent.includes('__BUILD')) $('build').textContent = '(lokal)';
+const isLocal = $('build').textContent.includes('__BUILD');
+function applyBuildLabel() { if (isLocal) $('build').textContent = tr('local'); }
+applyBuildLabel();
 
 titleScreen();
 requestAnimationFrame(frame);

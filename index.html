@@ -17,6 +17,9 @@ button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.small{min-height:32px;padding:3px 8px;font-size:13px}
+select.small{font:inherit;font-size:13px;color:inherit;background:var(--card);border:1.5px solid var(--ink);border-radius:8px;min-height:32px;padding:3px 4px;cursor:pointer}
+.langs{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px}
+select.small option{background:#0e1419;color:#e4eaee}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 button.primary{background:var(--warm);color:#1a1408;border-color:var(--warm);font-weight:700}
 button.primary:hover{background:#ffe3a8}
@@ -118,7 +121,8 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   #ctl label{font-size:12px;flex:none}
   #ctl button{flex:none;padding:4px 8px;font-size:13px;min-height:40px}
   #waveBtn{flex:1 1 auto!important;min-width:0;font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #ctl label .long{display:none}#ctl label .short{display:inline}
+  #ctl .long{display:none}#ctl .short{display:inline}
+  #langSel{display:none}
   #infoBtn{display:none}
   #next{top:calc(54px + env(safe-area-inset-top));left:8px;right:8px;max-width:none;white-space:nowrap;overflow-x:auto;font-size:12px;padding:4px 8px;scrollbar-width:none}
   #towers{left:0;right:0;bottom:0;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(8,11,22,.92);border-top:1px solid var(--line);scroll-snap-type:x proximity;scrollbar-width:none}
@@ -152,16 +156,17 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
 <div id="ui">
   <header>
     <h1>Nachtlicht</h1>
-    <div class="stat"><b id="hNight">1</b><span>Nacht</span></div>
-    <div class="stat"><b id="hWave">0/5</b><span>Welle</span></div>
-    <div class="stat" id="hRuheBox" title="Kommt ein Geist bis zum Bett, verlierst du Ruhe. Bei 0: Panikattacke."><b id="hRuhe">20</b><span>Ruhe</span><div class="bar"><i id="ruheBar" style="width:100%"></i></div></div>
-    <div class="stat" title="Mut bekommst du für jeden aufgelösten Geist und jede geschaffte Welle."><b id="hMut">0</b><span>Mut</span></div>
-    <div class="stat" title="Wie viele verschiedene Wege zum Bett führen"><b id="hWege">1</b><span>Wege</span></div>
-    <div class="stat seedstat" title="Kennung dieses Zimmers. Bleibt gleich, bis die Nacht geschafft ist, auch nach Neuladen."><b id="hSeed" class="seed">–</b><span>Zimmer</span></div>
+    <div class="stat"><b id="hNight">1</b><span data-i18n="sNight">Nacht</span></div>
+    <div class="stat"><b id="hWave">0/5</b><span data-i18n="sWave">Welle</span></div>
+    <div class="stat" id="hRuheBox" data-i18n-title="tRuhe" title="Kommt ein Geist bis zum Bett, verlierst du Ruhe. Bei 0: Panikattacke."><b id="hRuhe">20</b><span data-i18n="sRuhe">Ruhe</span><div class="bar"><i id="ruheBar" style="width:100%"></i></div></div>
+    <div class="stat" data-i18n-title="tMut" title="Mut bekommst du für jeden aufgelösten Geist und jede geschaffte Welle."><b id="hMut">0</b><span data-i18n="sMut">Mut</span></div>
+    <div class="stat" data-i18n-title="tWege" title="Wie viele verschiedene Wege zum Bett führen"><b id="hWege">1</b><span data-i18n="sWege">Wege</span></div>
+    <div class="stat seedstat" data-i18n-title="tRoom" title="Kennung dieses Zimmers. Bleibt gleich, bis die Nacht geschafft ist, auch nach Neuladen."><b id="hSeed" class="seed">–</b><span data-i18n="sRoom">Zimmer</span></div>
   </header>
   <div class="ctl" id="ctl">
-      <label title="Nächste Welle startet nach 4 s von selbst"><input type="checkbox" id="autoChk"> <span class="long">automatisch</span><span class="short">auto</span></label>
-      <button id="infoBtn" class="small" title="Beschreibungen unter den Lichtern ein- und ausblenden (I)">Beschreibungen</button>
+      <label data-i18n-title="tAuto" title="Nächste Welle startet nach 4 s von selbst"><input type="checkbox" id="autoChk"> <span class="long" data-i18n="autoLong">automatisch</span><span class="short" data-i18n="autoShort">auto</span></label>
+      <select id="langSel" class="small" data-i18n-title="lang" title="Sprache" aria-label="Sprache"><option value="de">DE</option><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option></select>
+      <button id="infoBtn" class="small" data-i18n-title="tInfo" data-i18n="info" title="Beschreibungen unter den Lichtern ein- und ausblenden (I)">Beschreibungen</button>
       <button id="pauseBtn" class="small">Pause</button>
       <button id="speedBtn" class="small">Tempo ×1</button>
       <button id="soundBtn" class="small">Ton an</button>
@@ -174,7 +179,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" title="Live-Version">v0.9.0 <span id="build">__BUILD__</span></div>
+<div id="ver" data-i18n-title="tVer" title="Live-Version">v0.10.0 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>
