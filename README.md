@@ -13,7 +13,11 @@ Das Zimmer (Seed, oben als „Zimmer“ angezeigt) bleibt gleich, bis die Nacht 
 beim Wiederholen nach einer Panikattacke. Türme, Mut, Ruhe und Welle werden in jeder Bauphase gemerkt; lädt man
 mitten in einer Welle neu, geht es am Anfang dieser Welle weiter.
 
-**Bedienung:** Turm unten wählen (oder Tasten 1–6), dann auf ein freies Feld klicken (mit Umschalt mehrere hintereinander).
+**Handy:** Turm in der Leiste unten wählen, Feld antippen (zeigt Platz und Reichweite), nochmal tippen baut.
+Ein Finger dreht die Kamera, zwei Finger zoomen und schieben. Im Hochformat schaut die Kamera von der Seite, damit
+die lange Seite des Zimmers das Handy ausfüllt. Geister in der Vorschau antippen zeigt ihre Resistenzen.
+
+**Bedienung (Computer):** Turm unten wählen (oder Tasten 1–6), dann auf ein freies Feld klicken (mit Umschalt mehrere hintereinander).
 Turm anklicken zum Verbessern (U), Verkaufen (V) und Ziel wählen. Leertaste startet die nächste Welle, F ändert das Tempo,
 P pausiert, I blendet die Beschreibungen unter den Lichtern ein und aus. Kamera: ziehen dreht, Mausrad zoomt, rechte Maustaste schiebt.
 

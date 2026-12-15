@@ -49,11 +49,30 @@ moon.shadow.mapSize.set(2048, 2048);
 moon.shadow.bias = -0.0008;
 scene.add(moon, moon.target);
 
+const isTouch = matchMedia('(pointer: coarse)').matches;
+const isSmall = () => innerWidth <= 760 || innerHeight <= 500;
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  if (typeof game !== 'undefined' && game) fitCamera();
+}
+// Kamera so stellen, dass das ganze Zimmer zu sehen ist. Im Hochformat von der Seite, damit die lange Seite
+// der Karte von oben nach unten läuft und das Handy ausgenutzt wird.
+function fitCamera() {
+  const L = game.level, aspect = camera.aspect;
+  const portrait = aspect < 0.85;
+  const across = (portrait ? L.H : L.W) + 2, deep = (portrait ? L.W : L.H) + 2;
+  const v = MathUtils.degToRad(camera.fov / 2), hz = Math.atan(Math.tan(v) * aspect);
+  let dist = Math.max((across / 2) / Math.tan(hz), (deep / 2) * 0.9 / Math.tan(v)) + deep * (portrait ? 0.1 : 0.25);
+  if (isSmall()) dist *= portrait ? 1.0 : innerHeight <= 500 ? 1.25 : 1.12; // Platz für die Leisten oben und unten
+  const dir = portrait ? new Vector3(0.62, 0.78, 0) : new Vector3(0, 0.8, 0.6);
+  controls.target.set(portrait ? 0.4 : 0, 0, portrait ? 0 : 0.5);
+  camera.position.copy(controls.target).addScaledVector(dir.normalize(), dist);
+  controls.maxDistance = Math.max(40, dist * 1.6);
+  scene.fog.near = dist * 0.7; scene.fog.far = dist * 1.9;
+  controls.update();
 }
 addEventListener('resize', resize);
 resize();
@@ -183,9 +202,7 @@ function buildWorld() {
 
   // Kamera und Mondlicht an die Kartengröße anpassen
   const span = Math.max(L.W, L.H * 1.4);
-  controls.target.set(0, 0, 0.5);
-  camera.position.set(0, span * 0.95, span * 0.72);
-  controls.update();
+  fitCamera();
   moon.position.set(-L.W * 0.4, 14, -L.H * 0.6);
   const sc = moon.shadow.camera; sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span; sc.near = 1; sc.far = 50;
   sc.updateProjectionMatrix();
@@ -632,8 +649,9 @@ function tileFromEvent(ev) {
   return { x, y };
 }
 renderer.domElement.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, b: e.button }; });
-renderer.domElement.addEventListener('pointermove', (e) => { if (game) hoverTile = tileFromEvent(e); });
-renderer.domElement.addEventListener('pointerleave', () => { hoverTile = null; });
+let pending = null;
+renderer.domElement.addEventListener('pointermove', (e) => { if (game && e.pointerType !== 'touch') hoverTile = tileFromEvent(e); });
+renderer.domElement.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hoverTile = null; });
 renderer.domElement.addEventListener('pointerup', (e) => {
   if (!downAt || !game) return;
   const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
@@ -646,10 +664,16 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (!t) { select(null); return; }
   const tower = game.towerAt(t.x, t.y);
   if (tower) { setBuild(null); select(tower); return; }
+  if (buildType && e.pointerType === 'touch' && !(pending && pending.x === t.x && pending.y === t.y)) {
+    // Auf dem Handy: erst antippen zeigt Platz und Reichweite, zweites Antippen baut
+    pending = t; hoverTile = t; showTip(game.canBuild(t.x, t.y) ? 'Nochmal tippen zum Bauen.' : 'Hier kann man nicht bauen.');
+    return;
+  }
   if (buildType) {
+    pending = null;
     if (game.canBuild(t.x, t.y)) {
       const nt = game.build(buildType, t.x, t.y);
-      if (nt) { makeTower(nt); sfx('build'); if (!e.shiftKey && game.mut < TOWERS[buildType].cost) setBuild(null); }
+      if (nt) { makeTower(nt); sfx('build'); if (!e.shiftKey && game.mut < TOWERS[buildType].cost) setBuild(null); else if (isTouch) showTip(`${TOWERS[buildType].name}: Tippe auf das nächste Feld.`); }
       else { sfx('no'); banner('Nicht genug Mut.', 1200); }
     } else sfx('no');
     return;
@@ -660,8 +684,18 @@ renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function setBuild(type) {
   buildType = type && buildType !== type ? type : type ? null : null;
+  pending = null;
+  if (isTouch) hoverTile = null;
   if (type) select(null);
+  showTip(buildType ? `${TOWERS[buildType].name}: ${save.info ? TOWERS[buildType].desc + ' ' : ''}${isTouch ? 'Tippe auf ein freies Feld.' : ''}` : '');
   document.querySelectorAll('.tbtn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type === buildType)));
+}
+let tipTimer = 0;
+function showTip(text) {
+  const el = $('tip'); if (!el) return;
+  el.textContent = text; el.hidden = !text;
+  clearTimeout(tipTimer);
+  if (text && !buildType) tipTimer = setTimeout(() => (el.hidden = true), 2500);
 }
 function select(t) {
   selected = t;
@@ -723,6 +757,7 @@ function renderPanel() {
       </button>`).join('')}</div>` : '';
   p.hidden = false;
   p.innerHTML = `
+    <button class="small close" id="panelClose" aria-label="Schließen">✕</button>
     <h3>${d.name} <small>Stufe ${ROMAN[t.level - 1]}</small></h3>
     <p class="desc">${d.desc}</p>
     ${pathInfo}
@@ -748,6 +783,7 @@ function renderPanel() {
   p.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => doUpgrade(b.dataset.p)));
   if ($('upBtn')) $('upBtn').onclick = () => doUpgrade();
   $('sellBtn').onclick = doSell;
+  $('panelClose').onclick = () => select(null);
   p.dataset.mut = game.mut;
 }
 function doUpgrade(path) {
@@ -798,6 +834,8 @@ function startWave() {
 function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }
 function togglePause() { paused = !paused; }
 $('waveBtn').onclick = startWave;
+// Antippen eines Geists in der Vorschau zeigt Effekt und Resistenzen (Handy hat kein Hover)
+$('next').addEventListener('click', (e) => { const g = e.target.closest('.gh'); if (g) showTip(g.title); });
 $('speedBtn').onclick = cycleSpeed;
 $('pauseBtn').onclick = togglePause;
 const applyInfo = () => { document.body.classList.toggle('noinfo', !save.info); $('infoBtn').setAttribute('aria-pressed', String(save.info)); };
@@ -844,11 +882,11 @@ function titleScreen() {
     Stell Lichter auf, atme ruhig und halt sie auf, bis es Morgen wird.</p>
     <p class="note">Fünfzehn Nächte bis zum Morgen, danach geht es auf Wunsch endlos weiter. Jede Nacht ist ein neues, zufälliges Zimmer. Später gibt es öfter mehrere Wege zum Bett: Dann reicht dein Mut nicht für alles, und du musst wählen.</p>
     <ul class="help">
-      <li><b>Bauen:</b> Turm unten wählen (oder 1–6), dann auf ein freies Feld klicken. Mit Umschalt mehrere bauen.</li>
+      ${isTouch ? '' : `<li><b>Bauen:</b> Turm unten wählen (oder 1–6), dann auf ein freies Feld klicken. Mit Umschalt mehrere bauen.</li>`}
       <li><b>Turm anklicken:</b> verbessern (U), verkaufen (V), Ziel wählen. Ab Stufe III wählst du einen von zwei Pfaden.</li>
-      <li><b>Schadensarten:</b> Licht, Funken, Wärme. Manche Geister halten eine Art besser aus. Fahr über die Geister in der Vorschau oben links.</li>
-      <li><b>Kamera:</b> ziehen dreht, Mausrad zoomt, rechte Taste schiebt.</li>
-      <li><b>Leertaste</b> startet die nächste Welle, <b>F</b> ändert das Tempo, <b>I</b> blendet die Beschreibungen ein und aus.</li>
+      <li><b>Schadensarten:</b> Licht, Funken, Wärme. Manche Geister halten eine Art besser aus. ${isTouch ? 'Tippe auf die Geister in der Vorschau oben.' : 'Fahr über die Geister in der Vorschau oben links.'}</li>
+      ${isTouch ? '<li><b>Handy:</b> Turm unten wählen, Feld antippen (zeigt die Reichweite), nochmal tippen baut. Ein Finger dreht, zwei Finger zoomen und schieben.</li>' : '<li><b>Kamera:</b> ziehen dreht, Mausrad zoomt, rechte Taste schiebt.</li>'}
+      ${isTouch ? '' : '<li><b>Leertaste</b> startet die nächste Welle, <b>F</b> ändert das Tempo, <b>I</b> blendet die Beschreibungen ein und aus.</li>'}
     </ul>
     <div class="acts">
       ${cont ? `<button class="primary" id="contBtn">Weiter bei Nacht ${save.night}${save.run && save.run.wave ? `, Welle ${save.run.wave + 1}` : ''}</button>` : ''}
