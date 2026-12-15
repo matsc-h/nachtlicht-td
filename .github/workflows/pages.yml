@@ -29,6 +29,8 @@ jobs:
           # Versionsanzeige unten rechts: Commit und Zeitpunkt (deutsche Zeit) eintragen
           BUILD="${GITHUB_SHA::7} · $(TZ=Europe/Berlin date '+%Y-%m-%d-%H-%M-%S')"
           sed -i "s|__BUILD__|${BUILD}|" _site/index.html
+          # neue Version von game.js erzwingen, sonst passt die gecachte alte nicht zur neuen Seite
+          sed -i "s|src=\"game.js\"|src=\"game.js?v=${GITHUB_SHA::7}\"|" _site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -37,18 +37,23 @@ header h1{font-size:22px;margin:0;letter-spacing:.02em;color:var(--warm)}
 #hRuheBox.hot .bar i{background:var(--bad)}
 #hRuheBox.hot b{color:var(--bad)}
 .spacer{flex:1}
-.ctl{position:absolute;top:12px;right:16px;display:grid;gap:6px;justify-items:end}
-.ctl-main,.ctl-set{display:flex;gap:8px;align-items:center;justify-content:flex-end}
-.ctl-set{opacity:.85}
-header{padding-right:520px;column-gap:16px}
+.ctl{position:absolute;top:12px;right:16px}
+.ctl-main{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.ctl-set{position:absolute;top:calc(100% + 10px);right:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.ctl:not(.open) .ctl-set{display:none}
+#setBtn{min-width:40px;font-size:17px}
+#setBtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+header{padding-right:590px;column-gap:14px}
+#hRuheBox{min-width:100px!important}
 @media(max-width:1360px){header .seedstat{display:none}}
+@media(max-width:1200px){header h1{display:none}header{padding-right:480px}#lightBtn .long,#speedBtn .long{display:none}#speedBtn{min-width:48px!important}#waveBtn{width:170px}#pauseBtn{min-width:104px}}
 .ico{display:inline-block;box-sizing:border-box;vertical-align:-1px}
 .ico.pause{width:10px;height:12px;border-left:3px solid currentColor;border-right:3px solid currentColor}
 .ico.play{width:0;height:0;border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent}
 #ctl label{font-size:13px;color:var(--mute);display:flex;gap:5px;align-items:center;cursor:pointer}
 #waveBtn{font-weight:700;border-color:var(--warm);min-width:170px}
 #waveBtn:not(:disabled){box-shadow:0 0 0 3px rgba(255,210,122,.25)}
-#topleft{position:absolute;left:16px;top:74px;display:grid;gap:8px;justify-items:start;pointer-events:none}#topleft>*{pointer-events:auto}
+#topleft{position:absolute;left:16px;top:calc(var(--hdr,64px) + 10px);display:grid;gap:8px;justify-items:start;pointer-events:none}#topleft>*{pointer-events:auto}
 #next{max-width:min(560px,70vw);font-size:13px;color:var(--mute);background:var(--card);border-radius:8px;padding:6px 10px}
 .gh{cursor:help}.gh i{color:var(--acc);font-style:normal}
 #next:empty{display:none}
@@ -160,7 +165,8 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   .stat b{font-size:17px}.stat span{font-size:11px}
   #hRuheBox{min-width:64px}
   header{padding-right:10px}
-  .ctl-main,.ctl-set{display:contents}
+  .ctl-main,#ctl .ctl-set{display:contents!important}
+  #setBtn{display:none}
   #ctl label{order:0}#pauseBtn{order:1}#speedBtn{order:2}#soundBtn{order:3}#lightBtn{order:4}#waveBtn{order:5}
   #ctl{position:fixed;top:auto;justify-content:stretch;left:8px;right:8px;bottom:calc(78px + env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
   #ctl label{font-size:12px;flex:none}
@@ -213,12 +219,13 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   </header>
   <div class="ctl" id="ctl">
     <div class="ctl-main">
+      <button id="setBtn" class="small" aria-expanded="false" aria-controls="ctlSet" data-i18n-title="settings" title="Einstellungen">⚙</button>
       <button id="lightBtn" class="small" data-i18n-title="tLight" title="" disabled>💡<span class="long"> <span data-i18n="light">Licht</span></span></button>
       <button id="speedBtn" class="small">Tempo ×1</button>
       <button id="pauseBtn">Pause</button>
       <button id="waveBtn">Welle 1 starten</button>
     </div>
-    <div class="ctl-set">
+    <div class="ctl-set" id="ctlSet">
       <label data-i18n-title="tAuto" title="Nächste Welle startet nach 4 s von selbst"><input type="checkbox" id="autoChk"> <span class="long" data-i18n="autoLong">automatisch</span><span class="short" data-i18n="autoShort">auto</span></label>
       <select id="langSel" class="small" data-i18n-title="lang" title="Sprache" aria-label="Sprache"><option value="de">DE</option><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option></select>
       <button id="infoBtn" class="small" data-i18n-title="tInfo" data-i18n="info" title="Beschreibungen unter den Lichtern ein- und ausblenden (I)">Beschreibungen</button>
@@ -234,7 +241,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-i18n-title="tVer" title="Live-Version">v0.11.0 <span id="build">__BUILD__</span></div>
+<div id="ver" data-i18n-title="tVer" title="Live-Version">v0.11.1 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>

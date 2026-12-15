@@ -56,6 +56,7 @@ scene.add(moon, moon.target);
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const isSmall = () => innerWidth <= 760 || innerHeight <= 500;
 function resize() {
+  document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px');
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h);
   camera.aspect = w / h;
@@ -888,6 +889,7 @@ function renderHud() {
   const key = [g.night, g.wave, g.ruhe, Math.floor(g.mut), g.state, speed, paused, g.offer && g.offer.id, g.light.used, g.charms.length].join('|');
   if (key === hudCache) return;
   hudCache = key;
+  requestAnimationFrame(() => document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px'));
   $('hNight').textContent = g.night > FINAL_NIGHT ? `${g.night} ∞` : `${g.night}/${FINAL_NIGHT}`;
   $('hWave').textContent = `${g.wave}/${g.waves}`;
   $('hRuhe').textContent = g.ruhe;
@@ -935,6 +937,10 @@ function renderOffer() {
   $('offerNo').onclick = () => { game.answerOffer(false); hudCache = ''; };
 }
 $('lightBtn').onclick = useLight;
+// Einstellungen hinter dem Zahnrad (am Rechner); Klick daneben schließt
+const setOpen = (on) => { $('ctl').classList.toggle('open', on); $('setBtn').setAttribute('aria-expanded', String(on)); };
+$('setBtn').onclick = (e) => { e.stopPropagation(); setOpen(!$('ctl').classList.contains('open')); };
+addEventListener('pointerdown', (e) => { if (!e.target.closest('#ctlSet,#setBtn')) setOpen(false); });
 function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }
 function togglePause() { paused = !paused; }
 $('waveBtn').onclick = startWave;
