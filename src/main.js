@@ -233,6 +233,7 @@ function makeGhost(gh) {
 }
 
 // ---------------------------------------------------------------- Türme
+const upGeo = new RingGeometry(0.4, 0.5, 40);
 function makeTower(t) {
   const def = TOWERS[t.type];
   const g = new Group();
@@ -268,9 +269,12 @@ function makeTower(t) {
   head.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   const pips = new Group(); g.add(pips);
   const glow = new Mesh(planeGeo, glowMat(def.color, 0.35)); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.01; g.add(glow);
+  // Grüner Puls am Boden: dieser Turm lässt sich gerade verbessern
+  const up = new Mesh(upGeo, new MeshBasicMaterial({ color: 0x7cf0a0, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
+  up.rotation.x = -Math.PI / 2; up.position.y = 0.015; up.visible = false; g.add(up);
   g.position.copy(toWorld(t.x, t.y));
   world.add(g);
-  const v = { g, head, pips, glow, pulse: 0, level: 0, pop: 1 };
+  const v = { g, head, pips, glow, up, pulse: 0, level: 0, pop: 1 };
   towerViews.set(t.id, v);
   refreshTower(t);
   return v;
@@ -687,6 +691,13 @@ function animate(dt) {
   for (const t of game.towers) {
     const v = towerViews.get(t.id) || makeTower(t);
     if (v.pop > 1) { v.pop = Math.max(1, v.pop - dt * 2); v.g.scale.setScalar(v.pop); }
+    const canUp = t.level < MAX_LEVEL && game.mut >= upgradeCost(t.type, t.level);
+    v.up.visible = canUp;
+    if (canUp) {
+      const k = 0.5 + 0.5 * Math.sin(clock * 3.2 + t.id);
+      v.up.material.opacity = 0.35 + 0.5 * k;
+      v.up.scale.setScalar(1 + 0.12 * k);
+    }
     if (t.type === 'lampe' && t.aim && t.aim.alive) {
       const a = Math.atan2(-(t.aim.y - t.y), t.aim.x - t.x);
       v.head.rotation.y = MathUtils.lerp(v.head.rotation.y, a, 0.25);

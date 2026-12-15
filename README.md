@@ -36,7 +36,7 @@ P pausiert, I blendet die Beschreibungen unter den Lichtern ein und aus. Kamera:
 | Taschenlampe | 125 | starker Strahl mit großer Reichweite, langsam, zielt auf den stärksten Geist |
 
 Jede Stufe: Schaden ×1,65, +12 % Schussrate, +12 % Reichweite. Verkaufen gibt 70 % zurück.
-Ziel wählbar: vorderster, hinterster oder stärkster Geist.
+Ziel wählbar: vorderster, hinterster oder stärkster Geist. Ein grün pulsierender Ring am Boden zeigt, dass ein Turm gerade verbessert werden kann.
 
 ### Geister
 
