@@ -774,7 +774,9 @@ addEventListener('keydown', (e) => {
   if (!game || e.target.closest('input,textarea')) return;
   const keys = TOWER_ORDER;
   if (e.key >= '1' && e.key <= String(keys.length)) setBuild(keys[+e.key - 1]);
-  else if (e.key === ' ') { e.preventDefault(); startWave(); }
+  // Leertaste pausiert (auch wenn gerade ein Knopf den Fokus hat, sonst würde der zusätzlich ausgelöst), Enter startet die Welle
+  else if (e.key === ' ') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); togglePause(); }
+  else if (e.key === 'Enter' || e.key === 'n') { if (e.target.closest('button,select')) return; e.preventDefault(); startWave(); }
   else if (e.key === 'Escape') { setBuild(null); select(null); }
   else if (e.key === 'u' && selected && !selected.clutter) doUpgrade();
   else if (e.key === 'v' && selected) doSell();
@@ -903,7 +905,7 @@ function waveSummary(list) {
 let hudCache = '';
 function renderHud() {
   const g = game;
-  const key = [g.night, g.wave, g.ruhe, Math.floor(g.mut), g.state, speed, paused, g.offer && g.offer.id, g.light.used, g.charms.length].join('|');
+  const key = [g.night, g.wave, g.ruhe, Math.floor(g.mut), g.state, speed, paused, g.offer && g.offer.id, g.light.used, g.charms.length, g.state === 'wave' ? g.queue.length + ':' + g.ghosts.length : ''].join('|');
   if (key === hudCache) return;
   hudCache = key;
   requestAnimationFrame(() => document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px'));
@@ -925,7 +927,11 @@ function renderHud() {
   const wb = $('waveBtn');
   wb.disabled = g.state !== 'build';
   wb.textContent = g.state === 'wave' ? tr('waveRunning') : tr('startWave', { n: g.wave + 1 });
-  $('next').innerHTML = g.state === 'build' ? `<b>${tr('nextWave')}</b> ${waveSummary(g.preview)}` : '';
+  // In der Bauphase die nächste Welle, während der Welle was noch kommt und was noch unterwegs ist
+  // (der gute Gedanke bleibt eine Überraschung, bis er da ist)
+  const left = g.state === 'wave' ? g.queue.filter(([, k]) => k !== 'gold').concat(g.ghosts.map((h) => [0, h.type])) : null;
+  $('next').innerHTML = g.state === 'build' ? `<b>${tr('nextWave')}</b> ${waveSummary(g.preview)}`
+    : left && left.length ? `<b>${tr('waveLeft')}</b> ${waveSummary(left)}` : '';
   speedLabel();
   pauseLabel();
   document.querySelectorAll('.tbtn').forEach((b) => b.classList.toggle('poor', g.mut < TOWERS[b.dataset.type].cost));
@@ -969,8 +975,22 @@ function menuLabels() {
   $('menuRestart').classList.toggle('sure', menuSure === 'restart');
   $('menuBoard').hidden = !lbEnabled();
   $('menuCode').hidden = !lbEnabled();
+  $('menuCharms').hidden = !game || game.daily;
 }
 // Bestenliste mitten im Spiel: Spiel pausiert, Zurück schließt und spielt weiter
+// Talismane: Zahl oben (oder Menüpunkt) öffnet die Liste, das Spiel pausiert solange
+function charmScreen() {
+  if (!game) return;
+  const was = paused; paused = true;
+  const c = {}; for (const k of game.charms) c[k] = (c[k] || 0) + 1;
+  overlay(`<h2>${tr('sCharms')}</h2>
+    ${game.charms.length ? `<ul class="achs">${Object.entries(c).map(([k, n]) => `<li class="got"><b>${CHARMS[k].name}${n > 1 ? ` ×${n}` : ''}</b><span>${CHARMS[k].info}</span></li>`).join('')}</ul>` : `<p class="note">${tr('charmNone')}</p>`}
+    <p class="note">${tr('charmNote')}</p>
+    <div class="acts"><button class="primary" id="charmBack">${tr('back')}</button></div>`);
+  $('charmBack').onclick = () => { overlay(null); paused = was; };
+}
+$('hCharmBox').onclick = charmScreen;
+$('menuCharms').onclick = () => { setOpen(false); charmScreen(); };
 $('menuCode').onclick = () => {
   setOpen(false);
   const was = paused; paused = true;
