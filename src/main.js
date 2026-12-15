@@ -8,7 +8,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
-  Game, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
+  Game, FINAL_NIGHT, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
 } from './core.js';
 import { sfx, setMuted, isMuted } from './sound.js';
 
@@ -16,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'nachtlicht-v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) { /* ohne Speicher spielen */ }
-const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false, info: true, seenTypes: [] }, saved);
+const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false, info: true, seenTypes: [], finished: false, total: { killed: 0, leaked: 0 } }, saved);
 const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* egal */ } };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -529,7 +529,8 @@ function handleEvents() {
       const v = makeGhost(e.g);
       if (e.t === 'split') v.g.scale.multiplyScalar(0.3);
       if (e.t === 'spawn' && (GHOSTS[e.g.type].boss || Math.random() < 0.12)) whisper(e.g);
-      if (GHOSTS[e.g.type].boss) { banner('Ein Albtraum kommt.', 2600); sfx('boss'); }
+      if (e.g.type === 'grossalb') { banner('Der große Albtraum ist da. Halt durch bis zum Morgen.', 4000); sfx('boss'); }
+      else if (GHOSTS[e.g.type].boss) { banner('Ein Albtraum kommt.', 2600); sfx('boss'); }
       else if (e.isNew && !save.seenTypes.includes(e.g.type)) {
         save.seenTypes.push(e.g.type); store();
         banner(`Neu: ${GHOSTS[e.g.type].name}. ${GHOSTS[e.g.type].info}`, 4200);
@@ -589,7 +590,7 @@ const bubbles = [];
 function whisper(g) {
   const el = document.createElement('div');
   el.className = 'whisper';
-  el.textContent = GHOSTS[g.type].boss ? 'Was, wenn es nie aufhört?' : WHISPERS[Math.floor(Math.random() * WHISPERS.length)];
+  el.textContent = g.type === 'grossalb' ? 'Du warst nie gut genug. Du wirst es nie sein.' : GHOSTS[g.type].boss ? 'Was, wenn es nie aufhört?' : WHISPERS[Math.floor(Math.random() * WHISPERS.length)];
   $('ui').appendChild(el);
   bubbles.push({ el, g, life: 3.2 });
 }
@@ -773,7 +774,7 @@ function renderHud() {
   const key = [g.night, g.wave, g.ruhe, Math.floor(g.mut), g.state, speed, paused].join('|');
   if (key === hudCache) return;
   hudCache = key;
-  $('hNight').textContent = g.night;
+  $('hNight').textContent = g.night > FINAL_NIGHT ? `${g.night} ∞` : `${g.night}/${FINAL_NIGHT}`;
   $('hWave').textContent = `${g.wave}/${g.waves}`;
   $('hRuhe').textContent = g.ruhe;
   $('hMut').textContent = fmt(g.mut);
@@ -831,7 +832,8 @@ function startNight(night, bonus, seed = null, run = null) {
   const wegeText = n === 1 ? 'Ein Weg führt zu deinem Bett.' : `${n} Wege führen zu deinem Bett${sp > 1 ? `, aus ${sp} Schränken` : ''}. Du musst entscheiden, was du schützt.`;
   $('hWege').textContent = n;
   $('hSeed').textContent = seedName(seed);
-  banner(`Nacht ${night} · ${wegeText}`, 4200);
+  if (night === FINAL_NIGHT) banner(`Die letzte Nacht. ${wegeText} Am Ende wartet der große Albtraum.`, 5200);
+  else banner(`Nacht ${night}${night > FINAL_NIGHT ? ' (endlos)' : ''} · ${wegeText}`, 4200);
 }
 function titleScreen() {
   const cont = save.night > 1 || !!save.run;
@@ -839,7 +841,7 @@ function titleScreen() {
     <h1>Nachtlicht</h1>
     <p>Es ist spät, und du kannst nicht schlafen. Aus dem Schrank kriechen Grübelgeister, Zweifel und Schatten und wollen zu deinem Bett.
     Stell Lichter auf, atme ruhig und halt sie auf, bis es Morgen wird.</p>
-    <p class="note">Jede Nacht ist ein neues, zufälliges Zimmer. Später gibt es öfter mehrere Wege zum Bett: Dann reicht dein Mut nicht für alles, und du musst wählen.</p>
+    <p class="note">Fünfzehn Nächte bis zum Morgen, danach geht es auf Wunsch endlos weiter. Jede Nacht ist ein neues, zufälliges Zimmer. Später gibt es öfter mehrere Wege zum Bett: Dann reicht dein Mut nicht für alles, und du musst wählen.</p>
     <ul class="help">
       <li><b>Bauen:</b> Turm unten wählen (oder 1–6), dann auf ein freies Feld klicken. Mit Umschalt mehrere bauen.</li>
       <li><b>Turm anklicken:</b> verbessern (U), verkaufen (V), Ziel wählen. Ab Stufe III wählst du einen von zwei Pfaden.</li>
@@ -851,8 +853,8 @@ function titleScreen() {
       ${cont ? `<button class="primary" id="contBtn">Weiter bei Nacht ${save.night}${save.run && save.run.wave ? `, Welle ${save.run.wave + 1}` : ''}</button>` : ''}
       <button class="${cont ? '' : 'primary'}" id="newBtn">Nacht 1 beginnen</button>
     </div>
-    ${save.best ? `<p class="note">Längste überstandene Nacht: ${save.best}</p>` : ''}`);
-  $('newBtn').onclick = () => { sfx('start'); startNight(1, 0); };
+    ${save.best ? `<p class="note">Längste überstandene Nacht: ${save.best}${save.finished ? ' · Du hast den Morgen schon einmal erreicht.' : ''}</p>` : ''}`);
+  $('newBtn').onclick = () => { sfx('start'); newRun(); };
   if (cont) $('contBtn').onclick = () => { sfx('start'); startNight(save.night, save.bonus, save.seed, save.run); };
 }
 // Spielstand der laufenden Nacht: wird in jeder Bauphase gemerkt. Lädt man mitten in einer Welle neu,
@@ -881,17 +883,37 @@ function restoreRun(run) {
 }
 const seedName = (seed) => (seed >>> 0).toString(36).toUpperCase();
 
+function newRun() {
+  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; store();
+  startNight(1, 0);
+}
 function checkEnd() {
   if (game.state === 'won' && !game.ended) {
     game.ended = true;
     const bonus = carryOver(game);
     save.best = Math.max(save.best, game.night);
-    save.night = game.night + 1; save.bonus = bonus; save.seed = null; save.run = null; store();
+    save.night = game.night + 1; save.bonus = bonus; save.seed = null; save.run = null;
+    save.total.killed += game.stats.killed; save.total.leaked += game.stats.leaked;
+    store();
     sfx('win');
+    if (game.night === FINAL_NIGHT) {
+      save.finished = true; store();
+      overlay(`
+      <h1>Morgen.</h1>
+      <p>Die Sonne kommt durchs Fenster. Die Geister sind nicht für immer weg, das sind sie nie. Aber du weißt jetzt, wie man das Licht anlässt.</p>
+      <p>Fünfzehn Nächte. ${save.total.killed} Geister aufgelöst, ${save.total.leaked} kamen bis zum Bett, und du bist trotzdem aufgestanden.</p>
+      <p class="note">Du kannst hier aufhören. Oder weiter wach bleiben: Ab jetzt wird jede Nacht ein bisschen dunkler, ohne Ende.</p>
+      <div class="acts"><button class="primary" id="nextBtn">Endlos weiterspielen</button><button id="restartBtn">Von vorn</button><button id="menuBtn">Menü</button></div>`);
+      $('nextBtn').onclick = () => startNight(game.night + 1, bonus);
+      $('restartBtn').onclick = newRun;
+      $('menuBtn').onclick = titleScreen;
+      return;
+    }
     overlay(`
       <h2>Die Nacht ist vorbei.</h2>
       <p>Draußen wird es hell. ${game.stats.killed} Geister hast du aufgelöst${game.stats.leaked ? `, ${game.stats.leaked} sind bis zum Bett gekommen` : ', keiner kam bis zum Bett'}.</p>
       <p>Du nimmst <b>${bonus} Mut</b> in die nächste Nacht mit. Sie wird dunkler.</p>
+      ${game.night + 1 === FINAL_NIGHT ? '<p><b>Die nächste Nacht ist die letzte.</b></p>' : ''}
       <div class="acts"><button class="primary" id="nextBtn">Nacht ${game.night + 1}</button><button id="menuBtn">Menü</button></div>`);
     $('nextBtn').onclick = () => startNight(game.night + 1, bonus);
     $('menuBtn').onclick = titleScreen;
@@ -905,7 +927,7 @@ function checkEnd() {
       <p class="note">Das ist okay. Atme. Versuch es nochmal im gleichen Zimmer, oder fang von vorn an.</p>
       <div class="acts"><button class="primary" id="retryBtn">Nacht ${game.night} nochmal</button><button id="restartBtn">Von vorn</button></div>`);
     $('retryBtn').onclick = () => startNight(game.night, save.bonus, game.seed);
-    $('restartBtn').onclick = () => startNight(1, 0);
+    $('restartBtn').onclick = newRun;
   }
 }
 

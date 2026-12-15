@@ -306,6 +306,8 @@ export const GHOSTS = {
     info: 'Heilt Geister in ihrer Nähe. Anfällig für Funken.' },
   verdraengt: { name: 'Verdrängung', hp: 55, speed: 1.1, reward: 7, harm: 1, size: 0.44, color: 0xdad6ff, res: {}, invisible: true,
     info: 'Unsichtbar. Nur in Reichweite eines Tagebuchs angreifbar.' },
+  grossalb: { name: 'Der große Albtraum', hp: 650, speed: 0.4, reward: 200, harm: 10, size: 1.3, color: 0x3a0816, res: { licht: 0.8 }, slowRes: 1, boss: true, summon: true, summonAt: [0.75, 0.5, 0.25],
+    info: 'Endgegner der letzten Nacht. Ruft dreimal Verstärkung. Kostet 10 Ruhe.' },
   albtraum: { name: 'Albtraum', hp: 650, speed: 0.48, reward: 40, harm: 5, size: 0.85, color: 0x5a1020, res: { licht: 0.8 }, slowRes: 1, boss: true, summon: true,
     info: 'Boss. Lässt sich nicht bremsen und ruft Geister herbei. Kostet 5 Ruhe.' },
 };
@@ -317,6 +319,8 @@ export const WHISPERS = [
   'Und wenn es doch was Schlimmes ist?', 'Alle anderen haben es im Griff.', 'Hast du abgeschlossen?',
 ];
 
+// Nacht 15 ist die letzte: großer Endgegner, danach Abspann. Wer will, spielt danach endlos weiter.
+export const FINAL_NIGHT = 15;
 export function nightWaves(night) { return 5 + Math.min(5, Math.floor(night / 2)); }
 export const startMut = (night) => 110 + 20 * Math.min(night - 1, 12);
 // Was man aus der letzten Nacht mitnimmt: 20 % von übrigem Mut und Turmwert
@@ -350,7 +354,10 @@ export function makeWave(night, wave, r) {
     t += big + (bursty ? (i % 5 === 4 ? 3.2 : 0.35) : Math.max(0.45, 1.1 - night * 0.03 - wave * 0.02));
   }
   // Jede Nacht endet mit einem Albtraum, in Nacht 1 ein kleiner
-  if (wave === total) out.push([t + 2, 'albtraum', hpMul * (night === 1 ? 0.45 : 0.7 + night * 0.08)]);
+  if (wave === total && night === FINAL_NIGHT) {
+    out.push([t + 2, 'albtraum', hpMul * (0.7 + night * 0.08)]);
+    out.push([t + 14, 'grossalb', hpMul * (0.7 + night * 0.08) * 2.6]);
+  } else if (wave === total) out.push([t + 2, 'albtraum', hpMul * (night === 1 ? 0.45 : 0.7 + night * 0.08)]);
   return out;
 }
 
@@ -595,10 +602,12 @@ export class Game {
       }
       if (def.summon) {
         const frac = g.hp / g.max;
-        if ((g.summoned === 0 && frac < 0.5) || (g.summoned === 1 && frac < 0.25)) {
+        const at = def.summonAt || [0.5, 0.25];
+        if (g.summoned < at.length && frac < at[g.summoned]) {
           g.summoned++;
-          const mul = g.hpMul / (0.7 + this.night * 0.08) * 1.1;
-          for (let i = 0; i < 5; i++) this.spawnGhost(i < 3 ? 'gruebel' : 'fluester', mul, { route: g.route, d: Math.max(0, g.d - 0.5 - i * 0.3) });
+          const mul = g.hpMul / (0.7 + this.night * 0.08) * 1.1 * (def.summonAt ? 1 / 2.6 : 1);
+          const n = def.summonAt ? 8 : 5;
+          for (let i = 0; i < n; i++) this.spawnGhost(i < 3 ? 'gruebel' : 'fluester', mul, { route: g.route, d: Math.max(0, g.d - 0.5 - i * 0.3) });
           this.events.push({ t: 'summon', g });
         }
       }

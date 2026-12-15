@@ -18,6 +18,9 @@ P pausiert, I blendet die Beschreibungen unter den Lichtern ein und aus. Kamera:
 
 ## Mechaniken
 
+- **15 Nächte bis zum Morgen.** Nacht 15 ist die letzte: Nach dem normalen Albtraum kommt *der große Albtraum*
+  (2,6-fache Leben, ruft dreimal Verstärkung, kostet 10 Ruhe). Danach gibt es einen Abspann mit Gesamtstatistik, und
+  man kann wählen, ob man endlos weiterspielt (Nacht 16, 17 … wie bisher immer schwerer) oder von vorn anfängt.
 - **Nächte** sind die Level. Jede Nacht ist ein neues, zufällig erzeugtes Zimmer mit 5 bis 10 Wellen. Danach nimmt man
   20 % von übrigem Mut und Turmwert in die nächste Nacht mit.
 - **Mehrere Wege:** Am Anfang führt ein Weg zum Bett. Ab Nacht 3 gibt es immer öfter Abzweigungen, ab Nacht 5 auch
