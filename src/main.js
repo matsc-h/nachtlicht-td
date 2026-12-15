@@ -898,7 +898,9 @@ function waveSummary(list) {
   if (!list) return tr('lastWaveDone');
   const c = {};
   for (const [, type] of list) c[type] = (c[type] || 0) + 1;
-  return Object.entries(c).map(([k, n]) => {
+  // feste Reihenfolge (wie in GHOSTS), damit die Liste beim Runterzählen nicht springt
+  const order = Object.keys(GHOSTS);
+  return Object.entries(c).sort((x, y) => order.indexOf(x[0]) - order.indexOf(y[0])).map(([k, n]) => {
     const r = resText(k), tip = GHOSTS[k].info + (r ? ` ${tr('resLbl')}: ${r}.` : '');
     return `<span class="gh" style="--c:#${GHOSTS[k].color.toString(16).padStart(6, '0')}" title="${tip}">${n}× ${GHOSTS[k].name}${GHOSTS[k].invisible ? ` <i>${tr('invisible')}</i>` : ''}</span>`;
   }).join(' ');
@@ -991,6 +993,17 @@ function charmScreen() {
   $('charmBack').onclick = () => { overlay(null); paused = was; };
 }
 $('hCharmBox').onclick = charmScreen;
+// Wetter: Klick zeigt alle Wetterarten mit ihren Effekten, die heutige hervorgehoben
+function weatherScreen() {
+  if (!game) return;
+  const was = paused; paused = true;
+  overlay(`<h2>${tr('sWeather')}</h2>
+    <ul class="achs">${Object.keys(WEATHER).map((k) => `<li class="${k === game.weather ? 'got' : ''}"><b>${WEATHER_ICON[k]} ${WEATHER[k].name}${k === game.weather ? ` · ${tr('tonight')}` : ''}</b><span>${WEATHER[k].info}</span></li>`).join('')}</ul>
+    <p class="note">${tr('weatherNote')}</p>
+    <div class="acts"><button class="primary" id="weatherBack">${tr('back')}</button></div>`);
+  $('weatherBack').onclick = () => { overlay(null); paused = was; };
+}
+$('hWeatherBox').onclick = weatherScreen;
 $('menuCharms').onclick = () => { setOpen(false); charmScreen(); };
 $('menuCode').onclick = () => {
   setOpen(false);
