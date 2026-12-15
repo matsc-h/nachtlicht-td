@@ -948,13 +948,14 @@ function renderOffer() {
 }
 $('lightBtn').onclick = useLight;
 // Einstellungen hinter dem Zahnrad (am Rechner); Klick daneben schließt
-let menuSure = false;
-const setOpen = (on) => { $('ctl').classList.toggle('open', on); $('setBtn').setAttribute('aria-expanded', String(on)); menuSure = false; menuLabels(); };
+let menuSure = ''; // welcher Menüpunkt gerade auf Bestätigung wartet
+const setOpen = (on) => { $('ctl').classList.toggle('open', on); $('setBtn').setAttribute('aria-expanded', String(on)); menuSure = ''; menuLabels(); };
 function menuLabels() {
   const d = game && game.daily;
-  $('menuMode').textContent = d ? tr('toRun') : tr('daily');
-  $('menuRestart').textContent = menuSure ? tr('sure') : d ? tr('restartDaily') : tr('restartNight');
-  $('menuRestart').classList.toggle('sure', menuSure);
+  $('menuMode').textContent = menuSure === 'mode' ? tr('sure') : d ? tr('toRun') : tr('daily');
+  $('menuRestart').textContent = menuSure === 'restart' ? tr('sure') : d ? tr('restartDaily') : tr('restartNight');
+  $('menuMode').classList.toggle('sure', menuSure === 'mode');
+  $('menuRestart').classList.toggle('sure', menuSure === 'restart');
   $('menuBoard').hidden = !lbEnabled();
 }
 // Bestenliste mitten im Spiel: Spiel pausiert, Zurück schließt und spielt weiter
@@ -965,13 +966,14 @@ $('menuBoard').onclick = () => {
   boardScreen('all');
 };
 $('menuMode').onclick = () => {
+  if (game && menuSure !== 'mode') { menuSure = 'mode'; menuLabels(); return; }
   setOpen(false);
   if (game && game.daily) continueRun();
   else { snapshot(); sfx('start'); startDaily(); }
 };
 $('menuRestart').onclick = () => {
   if (!game) return;
-  if (!menuSure) { menuSure = true; menuLabels(); return; }
+  if (menuSure !== 'restart') { menuSure = 'restart'; menuLabels(); return; }
   setOpen(false); sfx('start');
   if (game.daily) startDaily();
   else { save.run = null; startNight(game.night, save.bonus, game.seed); }
