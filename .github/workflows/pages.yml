@@ -27,7 +27,7 @@ jobs:
         run: |
           mkdir -p _site && cp index.html game.js _site/
           # Versionsanzeige unten rechts: Commit und Zeitpunkt (deutsche Zeit) eintragen
-          BUILD="${GITHUB_SHA::7} · $(TZ=Europe/Berlin date '+%d.%m. %H:%M')"
+          BUILD="${GITHUB_SHA::7} · $(TZ=Europe/Berlin date '+%Y-%m-%d-%H-%M-%S')"
           sed -i "s|__BUILD__|${BUILD}|" _site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
