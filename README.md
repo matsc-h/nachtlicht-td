@@ -84,6 +84,7 @@ Manche Geister flüstern beim Auftauchen einen Gedanken („Hab ich den Herd aus
 
 ## Nachts im Zimmer
 
+- **Zimmer:** Holzdielen mit zufälligen Teppichen, Tapetenwände rundherum. Die Wand zur Kamera hin klappt automatisch auf Sockelhöhe weg.
 - **Lichtschalter** (L): einmal pro Nacht ab Welle 3. 5 s lang sind alle Geister halb so schnell und sichtbar.
 - **Kram wegräumen:** Kram anklicken, für 25 + 5 × Nacht Mut wird das Feld bebaubar.
 - **Handys:** Ab Nacht 2 leuchtet manchmal ein Handy neben dem Weg auf. Geister im Umkreis von 2,5 Feldern sind 40 % schneller, bis man es antippt.

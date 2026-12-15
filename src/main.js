@@ -134,14 +134,16 @@ function buildWorld() {
     (v === GROUND || v === CLUTTER ? ground : path).push([x, y, v]);
   }
   const dummy = new Object3D();
-  const gMesh = new InstancedMesh(new BoxGeometry(0.96, 0.32, 0.96), std(0xffffff), ground.length);
+  // Sockel der bebaubaren Felder (bilden die Kanten zum tieferliegenden Weg), oben drauf liegt der Fußboden
+  const gMesh = new InstancedMesh(new BoxGeometry(1, 0.32, 1), std(0x3a2a22), ground.length);
   ground.forEach(([x, y], i) => {
-    dummy.position.copy(toWorld(x, y, -0.16)); dummy.updateMatrix();
+    dummy.position.copy(toWorld(x, y, -0.165)); dummy.updateMatrix();
     gMesh.setMatrixAt(i, dummy.matrix);
-    const k = 0.85 + r() * 0.2;
-    gMesh.setColorAt(i, new Color(0x2b3352).multiplyScalar(k));
   });
   gMesh.receiveShadow = true; world.add(gMesh);
+  const floor = new Mesh(new PlaneGeometry(L.W, L.H), new MeshStandardMaterial({ map: floorTexture(L, r), roughness: 0.8, metalness: 0, alphaTest: 0.5 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0.001, 0); floor.receiveShadow = true; world.add(floor);
+  buildWalls(L, r);
   const pMesh = new InstancedMesh(new BoxGeometry(1, 0.12, 1), std(0x7a6f9e, { emissive: 0x2a1f45 }), path.length);
   path.forEach(([x, y], i) => {
     dummy.position.copy(toWorld(x, y, -0.3)); dummy.updateMatrix();
@@ -235,6 +237,138 @@ function buildWorld() {
   moon.position.set(-L.W * 0.4, 14, -L.H * 0.6);
   const sc = moon.shadow.camera; sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span; sc.near = 1; sc.far = 50;
   sc.updateProjectionMatrix();
+}
+
+// ---------------------------------------------------------------- Fußboden und Wände
+// Ein Bild für den ganzen Boden: Holzdielen, ein paar zufällige Teppiche und ein feines Raster, damit man
+// die Felder zum Bauen noch erkennt. Wegfelder bleiben durchsichtig (dort sieht man den tieferen Weg).
+const RUG_COLS = [['#7a3b4c', '#c98a6a'], ['#2f5170', '#9fc0d8'], ['#4f6b45', '#d8c98a'], ['#6e5a2f', '#e0c890'], ['#54407a', '#c9a8ff'], ['#7a4a2a', '#e8b07a']];
+function floorTexture(L, r) {
+  const T = 64, cv = document.createElement('canvas');
+  cv.width = L.W * T; cv.height = L.H * T;
+  const c = cv.getContext('2d');
+  // Dielen: lange Bretter quer, versetzte Stöße, leicht unterschiedliche Töne
+  const boardH = T / 3;
+  for (let y = 0; y < cv.height; y += boardH) {
+    let x = -r() * T * 3;
+    while (x < cv.width) {
+      const len = T * (2 + r() * 3), l = 30 + r() * 10, h = 22 + r() * 8;
+      c.fillStyle = `hsl(${h},${32 + r() * 10}%,${l}%)`;
+      c.fillRect(x, y, len, boardH);
+      c.strokeStyle = 'rgba(30,18,10,.18)'; c.lineWidth = 1;
+      for (let k = 0; k < 3; k++) { const yy = y + 3 + r() * (boardH - 6); c.beginPath(); c.moveTo(x, yy); c.bezierCurveTo(x + len * 0.3, yy + 2, x + len * 0.6, yy - 2, x + len, yy + r() * 2); c.stroke(); }
+      c.fillStyle = 'rgba(20,12,6,.55)'; c.fillRect(x, y, 2, boardH);
+      x += len;
+    }
+    c.fillStyle = 'rgba(20,12,6,.5)'; c.fillRect(0, y, cv.width, 1.5);
+  }
+  // Teppiche
+  const n = 2 + Math.floor(r() * 3);
+  for (let i = 0; i < n; i++) {
+    const w = (3 + Math.floor(r() * 4)) * T, h = (2 + Math.floor(r() * 3)) * T;
+    const x = Math.floor(r() * (L.W * T - w)), y = Math.floor(r() * (L.H * T - h));
+    const [a, b] = RUG_COLS[Math.floor(r() * RUG_COLS.length)], kind = Math.floor(r() * 3), round = r() < 0.35;
+    c.save();
+    c.beginPath();
+    if (round) c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); else c.rect(x, y, w, h);
+    c.clip();
+    c.fillStyle = a; c.fillRect(x, y, w, h);
+    c.fillStyle = b;
+    if (kind === 0) { for (let k = 0; k < w; k += 18) c.fillRect(x + k, y, 6, h); } // Streifen
+    else if (kind === 1) { for (let yy = y + 14; yy < y + h; yy += 28) for (let xx = x + 14 + ((yy / 28) % 2) * 14; xx < x + w; xx += 28) { c.beginPath(); c.moveTo(xx, yy - 8); c.lineTo(xx + 8, yy); c.lineTo(xx, yy + 8); c.lineTo(xx - 8, yy); c.fill(); } } // Rauten
+    else { c.globalAlpha = 0.5; for (let k = 0; k < 40; k++) { c.beginPath(); c.arc(x + r() * w, y + r() * h, 3 + r() * 6, 0, Math.PI * 2); c.fill(); } c.globalAlpha = 1; } // Tupfen
+    // Rand
+    c.strokeStyle = b; c.lineWidth = 7; c.globalAlpha = 0.9;
+    c.beginPath(); if (round) c.ellipse(x + w / 2, y + h / 2, w / 2 - 10, h / 2 - 10, 0, 0, Math.PI * 2); else c.rect(x + 10, y + 10, w - 20, h - 20); c.stroke();
+    c.globalAlpha = 1;
+    // etwas Flor
+    for (let k = 0; k < w * h / 60; k++) { c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)'; c.fillRect(x + r() * w, y + r() * h, 2, 2); }
+    c.restore();
+  }
+  // feines Raster für die Felder
+  c.strokeStyle = 'rgba(10,8,20,.32)'; c.lineWidth = 1.5;
+  for (let x = 0; x <= L.W; x++) { c.beginPath(); c.moveTo(x * T, 0); c.lineTo(x * T, cv.height); c.stroke(); }
+  for (let y = 0; y <= L.H; y++) { c.beginPath(); c.moveTo(0, y * T); c.lineTo(cv.width, y * T); c.stroke(); }
+  // Weg ausschneiden
+  for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) {
+    const v = L.grid[y * L.W + x];
+    if (v !== GROUND && v !== CLUTTER) c.clearRect(x * T, y * T, T, T);
+  }
+  const tex = new CanvasTexture(cv);
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+// Wände rundum. Die Wände zwischen Kamera und Zimmer werden flach (nur Sockel), die anderen stehen ganz,
+// so sieht man ins Zimmer wie in ein Puppenhaus.
+let walls = [];
+const WALL_H = 2.8;
+function wallpaper(r) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+  const c = cv.getContext('2d');
+  const hue = [220, 260, 160, 20][Math.floor(r() * 4)];
+  c.fillStyle = `hsl(${hue},22%,26%)`; c.fillRect(0, 0, 256, 256);
+  c.fillStyle = `hsla(${hue},25%,36%,.6)`;
+  for (let x = 0; x < 256; x += 32) c.fillRect(x, 0, 10, 256);
+  c.fillStyle = `hsla(${hue},30%,50%,.25)`;
+  for (let y = 16; y < 256; y += 48) for (let x = 21; x < 256; x += 32) { c.beginPath(); c.arc(x, y + ((x / 32) % 2) * 24, 4, 0, Math.PI * 2); c.fill(); }
+  const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = 1000; // RepeatWrapping
+  return t;
+}
+function buildWalls(L, r) {
+  walls = [];
+  const tex = wallpaper(r);
+  const W = L.W + 3, H = L.H + 3, th = 0.18;
+  const sides = [
+    { n: new Vector3(0, 0, -1), len: W, pos: new Vector3(0, 0, -H / 2), rot: 0 },
+    { n: new Vector3(0, 0, 1), len: W, pos: new Vector3(0, 0, H / 2), rot: Math.PI },
+    { n: new Vector3(-1, 0, 0), len: H, pos: new Vector3(-W / 2, 0, 0), rot: Math.PI / 2 },
+    { n: new Vector3(1, 0, 0), len: H, pos: new Vector3(W / 2, 0, 0), rot: -Math.PI / 2 },
+  ];
+  const winSide = Math.floor(r() * 4);
+  sides.forEach((sd, i) => {
+    const g = new Group(); g.position.copy(sd.pos); g.position.y = -0.32; g.rotation.y = sd.rot;
+    const t = tex.clone(); t.needsUpdate = true; t.repeat.set(sd.len / 1.6, WALL_H / 1.6);
+    const wallMat = new MeshStandardMaterial({ map: t, roughness: 0.95 });
+    const body = new Mesh(new BoxGeometry(sd.len + th, WALL_H, th), wallMat);
+    body.position.y = WALL_H / 2; body.receiveShadow = true; g.add(body);
+    const base = new Mesh(new BoxGeometry(sd.len + th + 0.02, 0.22, th + 0.06), std(0xd8d0c0)); base.position.y = 0.11; g.add(base);
+    const decor = new Group(); g.add(decor);
+    // Fenster mit Mondlicht auf einer Wand, sonst Bilderrahmen oder Poster
+    if (i === winSide) {
+      const fw = Math.min(2.6, sd.len * 0.3), fx = (r() - 0.5) * (sd.len - fw - 2);
+      const pane = new Mesh(planeGeo, new MeshBasicMaterial({ color: game.weather === 'gewitter' || game.weather === 'regen' ? 0x2a3550 : 0x34477a })); pane.scale.set(fw, 1.3, 1); pane.position.set(fx, 1.6, th / 2 + 0.01); decor.add(pane);
+      const moonD = new Mesh(new SphereGeometry(0.16, 16, 10), new MeshBasicMaterial({ color: 0xf4f0d8 })); moonD.position.set(fx + fw * 0.25, 1.85, th / 2 + 0.02); moonD.scale.z = 0.2; decor.add(moonD);
+      const glow = new Mesh(planeGeo, glowMat(0xaab8ff, 0.35)); glow.scale.set(fw * 1.8, 2.4, 1); glow.position.set(fx, 1.6, th / 2 + 0.03); decor.add(glow);
+      const frameMat = std(0xe8e2d4);
+      for (const [w, h, x, y] of [[fw + 0.16, 0.08, 0, 0.69], [fw + 0.16, 0.12, 0, -0.69], [0.08, 1.4, -fw / 2 - 0.04, 0], [0.08, 1.4, fw / 2 + 0.04, 0], [0.05, 1.3, 0, 0]]) {
+        const f = new Mesh(new BoxGeometry(w, h, 0.08), frameMat); f.position.set(fx + x, 1.6 + y, th / 2 + 0.04); decor.add(f);
+      }
+      const sill = new Mesh(new BoxGeometry(fw + 0.4, 0.06, 0.22), frameMat); sill.position.set(fx, 0.9, th / 2 + 0.1); decor.add(sill);
+    } else {
+      const k = 1 + Math.floor(r() * 2);
+      for (let j = 0; j < k; j++) {
+        const fw = 0.5 + r() * 0.6, fh = 0.4 + r() * 0.5, fx = (r() - 0.5) * (sd.len - 3);
+        const frame = new Mesh(new BoxGeometry(fw + 0.1, fh + 0.1, 0.05), std(r() < 0.5 ? 0x2a1d14 : 0xbfa77a)); frame.position.set(fx, 1.5 + r() * 0.5, th / 2 + 0.025); decor.add(frame);
+        const pic = new Mesh(planeGeo, std(new Color().setHSL(r(), 0.35, 0.35))); pic.scale.set(fw, fh, 1); pic.position.copy(frame.position).setZ(th / 2 + 0.052); decor.add(pic);
+      }
+    }
+    decor.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    world.add(g);
+    walls.push({ g, body, decor, n: sd.n, h: 1 });
+  });
+}
+function updateWalls(dt) {
+  const cam = camera.position.clone().sub(controls.target).setY(0).normalize();
+  for (const w of walls) {
+    // Wand zeigt zur Kamera: flach machen, damit sie nichts verdeckt
+    const front = w.n.dot(cam) > 0.25;
+    const target = front ? 0.12 : 1;
+    w.h += (target - w.h) * Math.min(1, dt * 6);
+    w.body.scale.y = w.h; w.body.position.y = (WALL_H * w.h) / 2;
+    w.decor.visible = w.h > 0.8;
+  }
 }
 
 // ---------------------------------------------------------------- Kram (unbebaubar)
@@ -1463,6 +1597,7 @@ function heartbeat(dt) {
   if (beatT <= 0) { beatT = hard ? 0.7 : 1.05; sfx('heart'); }
 }
 function animate(dt) {
+  updateWalls(dt);
   const fdt = paused ? 0 : dt * (game.state === 'wave' ? speed : 1);
   // Geister
   for (const g of game.ghosts) {
