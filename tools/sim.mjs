@@ -1,35 +1,76 @@
-// Prüft die Kartenerzeugung und spielt Nächte mit einem einfachen Bot durch.
-// node tools/sim.mjs  [nächte]
-import { makeLevel, Game, TOWERS, GROUND, carryOver } from '../src/core.js';
-const N = +(process.argv[2] || 15);
-let bonus = 0;
-for (let n = 1; n <= N; n++) {
-  const br = [], sp = [];
-  for (let s = 0; s < 200; s++) { const L = makeLevel(n, 1000 + s * 31 + n); br.push(L.branches); sp.push(L.spawns.length); }
-  const avg = (a) => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2);
-  const multi = br.filter((b) => b > 1).length / 2;
-  // Bot: baut gleichmäßig neben den Weg, rüstet auf
-  const g = new Game(n, 4242 + n, bonus);
+// Prüft die Kartenerzeugung und lässt einen klugen Bot Nächte hintereinander spielen.
+// node tools/sim.mjs [nächte] [seeds]
+import { makeLevel, Game, TOWERS, GROUND, GHOSTS, carryOver, towerStats, upgradeCost, BALANCE } from '../src/core.js';
+const N = +(process.argv[2] || 12), SEEDS = +(process.argv[3] || 6);
+
+// Wie viel Weg (gewichtet nach Anteil der Geister) ein Feld mit Reichweite r abdeckt
+function coverage(L, x, y, r) {
+  let c = 0;
+  const per = L.spawns.map((_, s) => L.routes.filter((ro) => ro.spawn === s).length);
+  const seen = new Map();
+  L.routes.forEach((ro) => {
+    const w = 1 / L.spawns.length / per[ro.spawn];
+    for (const [a, b] of ro.tiles) if ((a - x) ** 2 + (b - y) ** 2 <= r * r) { const k = a + ',' + b; seen.set(k, (seen.get(k) || 0) + w); }
+  });
+  for (const v of seen.values()) c += Math.min(1, v);
+  return c;
+}
+const PATHS = { nachtlicht: 'b', lampe: 'a', kette: 'a', atem: 'b', waerme: 'b', tagebuch: 'b' };
+const ORDER = ['nachtlicht', 'nachtlicht', 'waerme', 'kette', 'atem', 'lampe', 'nachtlicht', 'kette', 'waerme', 'lampe'];
+
+function botBuild(g, k) {
   const L = g.level;
-  const spots = [];
-  for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.grid[y * L.W + x] === GROUND) {
-    let near = 0; for (const ro of L.routes) for (const [a, b] of ro.tiles) if (Math.abs(a - x) + Math.abs(b - y) <= 2) near++;
-    spots.push([near, x, y]);
-  }
-  spots.sort((a, b) => b[0] - a[0]);
-  const types = ['nachtlicht', 'atem', 'nachtlicht', 'kette', 'lampe', 'nachtlicht', 'kette', 'lampe'];
-  let k = 0;
-  while (g.state !== 'won' && g.state !== 'lost') {
-    for (;;) {
-      const ty = types[k % types.length];
-      const up = g.towers.find((t) => t.level < 4);
-      if (g.mut >= TOWERS[ty].cost && k < spots.length) { g.build(ty, spots[k][1], spots[k][2]); k++; continue; }
-      if (up && g.towers.length >= 6 && g.upgrade(up)) continue;
-      break;
+  const want = () => {
+    const invis = (g.preview || []).some(([, t]) => GHOSTS[t].invisible) && !g.towers.some((t) => t.type === 'tagebuch');
+    return invis ? 'tagebuch' : ORDER[k.i % ORDER.length];
+  };
+  const place = (ty) => {
+    const r = towerStats(ty, 1).range;
+    let best = null;
+    for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (g.canBuild(x, y)) {
+      const c = coverage(L, x, y, r);
+      if (!best || c > best[0]) best = [c, x, y];
     }
-    g.startWave();
-    let t = 0; while (g.state === 'wave' && t < 2000) { g.step(1 / 30); t += 1 / 30; }
+    return best && g.build(ty, best[1], best[2]);
+  };
+  for (let guard = 0; guard < 80; guard++) {
+    const ty = want();
+    const ups = g.towers.filter((t) => t.level < 4).sort((a, b) => a.level - b.level || upgradeCost(a.type, a.level) - upgradeCost(b.type, b.level));
+    const up = ups.find((t) => g.mut >= upgradeCost(t.type, t.level)) || ups[0];
+    const canUp = up && g.mut >= upgradeCost(up.type, up.level);
+    const canBuild = g.mut >= TOWERS[ty].cost;
+    const wantBuild = g.towers.length < 4 + 2 * g.night || ty === 'tagebuch' || !up;
+    if (wantBuild && canBuild && place(ty)) { k.i++; continue; }
+    if (canUp) { g.upgrade(up, PATHS[up.type]); continue; }
+    if (canBuild && place(ty)) { k.i++; continue; }
+    if (g.mut >= TOWERS.nachtlicht.cost && place('nachtlicht')) continue;
+    break;
   }
-  bonus = g.state === 'won' ? carryOver(g) : 0;
-  console.log(`Nacht ${String(n).padStart(2)}: Karte ${L.W}x${L.H}, Wege Ø${avg(br)} (mehrere: ${multi}%), Eingänge Ø${avg(sp)} | Bot: ${g.state} Welle ${g.wave}/${g.waves} Ruhe ${g.ruhe} Türme ${g.towers.length} Mitnahme ${bonus}`);
+}
+
+if (process.env.HPN) BALANCE.hpNight = +process.env.HPN;
+if (process.env.HPW) BALANCE.hpWave = +process.env.HPW;
+const res = [];
+for (let s = 0; s < SEEDS; s++) {
+  let bonus = 0, line = [];
+  for (let n = 1; n <= N; n++) {
+    const g = new Game(n, 1234 + s * 977 + n * 31, bonus);
+    const k = { i: 0 };
+    while (g.state !== 'won' && g.state !== 'lost') {
+      botBuild(g, k);
+      g.startWave();
+      let t = 0; while (g.state === 'wave' && t < 3000) { g.step(1 / 30); t += 1 / 30; }
+    }
+    if (process.env.DBG) console.log(n, g.state, JSON.stringify(g.leakTypes), g.towers.map((t) => t.type[0] + t.level).join(' '), 'mut', Math.round(g.mut));
+    if (g.state === 'lost') { line.push(`✗${n}(W${g.wave})`); break; }
+    line.push(20 - g.ruhe);
+    bonus = carryOver(g);
+  }
+  res.push(line);
+  console.log(`Seed ${s}: verlorene Ruhe je Nacht: ${line.join(' ')}`);
+}
+if (process.env.MAPS) for (let n = 1; n <= N; n++) {
+  const br = [];
+  for (let s = 0; s < 200; s++) br.push(makeLevel(n, 1000 + s * 31 + n).branches);
+  console.log(`Nacht ${n}: mehrere Wege in ${(br.filter((b) => b > 1).length / 2).toFixed(0)} %`);
 }

@@ -8,7 +8,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
-  Game, TOWERS, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, towerStats, upgradeCost, sellValue, carryOver, rng,
+  Game, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
 } from './core.js';
 import { sfx, setMuted, isMuted } from './sound.js';
 
@@ -16,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'nachtlicht-v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) { /* ohne Speicher spielen */ }
-const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false, info: true }, saved);
+const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false, info: true, seenTypes: [] }, saved);
 const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* egal */ } };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -93,7 +93,7 @@ function buildWorld() {
   const ground = [], path = [];
   for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) {
     const v = L.grid[y * L.W + x];
-    (v === GROUND ? ground : path).push([x, y, v]);
+    (v === GROUND || v === CLUTTER ? ground : path).push([x, y, v]);
   }
   const dummy = new Object3D();
   const gMesh = new InstancedMesh(new BoxGeometry(0.96, 0.32, 0.96), std(0xffffff), ground.length);
@@ -121,6 +121,15 @@ function buildWorld() {
     const h = 0.12 + r() * 0.3;
     const m = new Mesh(new BoxGeometry(0.3 + r() * 0.5, h, 0.3 + r() * 0.4), std(junkCols[i % 5]));
     m.position.copy(toWorld(x, y, -0.32 + h / 2)); m.rotation.y = r() * 3; m.castShadow = true;
+    world.add(m);
+  }
+
+  // Kram auf unbebaubaren Feldern
+  for (const c of L.clutter) {
+    const m = makeClutter(c);
+    m.position.copy(toWorld(c.x, c.y, 0));
+    m.rotation.y = c.rot;
+    m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     world.add(m);
   }
 
@@ -181,6 +190,57 @@ function buildWorld() {
   sc.updateProjectionMatrix();
 }
 
+// ---------------------------------------------------------------- Kram (unbebaubar)
+const clothCols = [0x8a4b5c, 0x3f6d7a, 0x6a7a3a, 0x4b4f9a, 0x9a6a3a, 0x777777, 0xb0a090];
+const blob = new SphereGeometry(0.5, 14, 10);
+function makeClutter(c) {
+  const g = new Group();
+  const col = (i) => clothCols[Math.floor(c.v * 97 + i * 3) % clothCols.length];
+  const add = (geo, color, sx, sy, sz, x, y, z, ry = 0, rz = 0) => {
+    const m = new Mesh(geo, std(color)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.set(0, ry, rz); g.add(m); return m;
+  };
+  if (c.kind === 'socken') {
+    // zwei dreckige Socken und ein Hauch Mief
+    for (const [i, x, z, r] of [[0, -0.12, 0.05, 0.4], [1, 0.14, -0.1, -0.9]]) {
+      const sock = new Group(); sock.position.set(x, 0, z); sock.rotation.y = r; g.add(sock);
+      const leg = new Mesh(new CylinderGeometry(0.07, 0.07, 0.34, 10), std(col(i))); leg.rotation.z = Math.PI / 2; leg.position.y = 0.07; sock.add(leg);
+      const foot = new Mesh(new CylinderGeometry(0.075, 0.075, 0.18, 10), std(col(i))); foot.position.set(0.2, 0.07, 0.07); foot.rotation.x = Math.PI / 2; sock.add(foot);
+      const toe = new Mesh(new SphereGeometry(0.078, 10, 8), std(0x5a4a3a)); toe.position.set(0.2, 0.07, 0.16); sock.add(toe);
+    }
+    const mief = new Mesh(blob, new MeshBasicMaterial({ color: 0x9adf6a, transparent: true, opacity: 0.12, depthWrite: false }));
+    mief.scale.set(0.5, 0.3, 0.5); mief.position.y = 0.35; g.add(mief);
+  } else if (c.kind === 'waesche') {
+    // Kleiderhaufen
+    add(blob, col(0), 0.85, 0.32, 0.7, 0, 0.12, 0);
+    add(blob, col(1), 0.55, 0.26, 0.5, 0.12, 0.26, -0.08, 0.6);
+    add(blob, col(2), 0.45, 0.22, 0.4, -0.15, 0.3, 0.1, 1.2);
+    add(new BoxGeometry(0.5, 0.03, 0.12), col(3), 1, 1, 1, 0.1, 0.38, 0.12, 0.4, 0.2); // Ärmel
+  } else if (c.kind === 'decke') {
+    // zerknüllte Bettwäsche
+    add(blob, 0xdfe4ea, 0.95, 0.28, 0.85, 0, 0.1, 0);
+    add(blob, 0x3d6ea8, 0.7, 0.3, 0.6, -0.08, 0.2, 0.05, 0.8);
+    add(blob, 0xdfe4ea, 0.4, 0.22, 0.35, 0.2, 0.28, -0.1);
+  } else if (c.kind === 'korb') {
+    // Wäschekorb, übervoll
+    const basket = new Mesh(new CylinderGeometry(0.36, 0.3, 0.42, 16, 1, true), std(0xb08a5a, { side: DoubleSide })); basket.position.y = 0.21; g.add(basket);
+    add(new CylinderGeometry(0.3, 0.3, 0.02, 16), 0x9a7a4a, 1, 1, 1, 0, 0.01, 0);
+    add(blob, col(0), 0.62, 0.35, 0.62, 0, 0.42, 0);
+    add(blob, col(4), 0.3, 0.2, 0.3, 0.15, 0.56, 0.05);
+  } else if (c.kind === 'buecher') {
+    // Bücherstapel, schief
+    for (let i = 0; i < 3 + Math.floor(c.v * 3); i++) add(new BoxGeometry(0.5, 0.09, 0.36), col(i + 2), 1, 1, 1, (i % 2) * 0.03, 0.045 + i * 0.09, 0, (i * 0.35) % 0.9);
+  } else {
+    // Schuhe, umgekippt
+    for (const [i, x, z, r, tilt] of [[0, -0.12, 0, 0.3, 0], [1, 0.15, 0.08, -0.6, 1.2]]) {
+      const shoe = new Group(); shoe.position.set(x, 0, z); shoe.rotation.set(0, r, 0); g.add(shoe);
+      const inner = new Group(); inner.rotation.x = tilt * 0.9; shoe.add(inner);
+      const sole = new Mesh(new BoxGeometry(0.16, 0.04, 0.4), std(0xeeeeee)); sole.position.y = 0.04; inner.add(sole);
+      const top = new Mesh(new BoxGeometry(0.15, 0.12, 0.3), std(col(i + 1))); top.position.set(0, 0.11, -0.04); inner.add(top);
+    }
+  }
+  return g;
+}
+
 // ---------------------------------------------------------------- Geister
 const ghostGeo = (() => {
   // Kuppel oben, Saum unten mit Wellen
@@ -214,6 +274,9 @@ function makeGhost(gh) {
     const e = new Mesh(eyeGeo, eyeMat); e.position.set(0.42, 0.68, s * 0.15); e.scale.set(0.6, 1.3, 1); g.add(e);
   }
   const mouth = new Mesh(mouthGeo, eyeMat); mouth.position.set(0.44, 0.46, 0); mouth.scale.set(0.5, 1.4, 0.9); g.add(mouth);
+  let extra = null;
+  if (gh.type === 'wolke') { body.scale.set(1.35, 0.85, 1.35); for (const [x, z] of [[-0.3, 0.3], [0.2, -0.35], [-0.25, -0.25]]) { const b = new Mesh(new SphereGeometry(0.28, 14, 10), body.material); b.position.set(x, 0.95, z); g.add(b); } }
+  if (gh.type === 'schleife') { extra = new Mesh(new TorusGeometry(0.42, 0.035, 8, 32), new MeshBasicMaterial({ color: 0x7fe0b0, transparent: true, opacity: 0.8 })); extra.rotation.x = Math.PI / 2; extra.position.y = 1.2; g.add(extra); }
   if (def.boss) { // Albtraum: Hörnchen
     for (const s of [-1, 1]) { const h = new Mesh(new ConeGeometry(0.08, 0.3, 8), std(0x220008)); h.position.set(0, 1.08, s * 0.22); h.rotation.x = s * 0.5; g.add(h); }
   }
@@ -225,8 +288,13 @@ function makeGhost(gh) {
   bg.renderOrder = 10; fg.renderOrder = 11;
   bar.add(bg, fg); bar.visible = false;
   const root = new Group(); root.add(g, bar);
+  // Schild (Abwehr) und Markierung (Tagebuch)
+  let shield = null;
+  if (gh.shieldMax) { shield = new Mesh(new SphereGeometry(0.75, 20, 14), new MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.25, blending: AdditiveBlending, depthWrite: false })); shield.position.y = 0.55; g.add(shield); }
+  const mark = new Mesh(new RingGeometry(0.32, 0.4, 24), new MeshBasicMaterial({ color: 0xc9a8ff, transparent: true, opacity: 0.8, side: DoubleSide, depthWrite: false }));
+  mark.rotation.x = -Math.PI / 2; mark.position.y = 0.03; mark.visible = false; root.add(mark);
   world.add(root);
-  const v = { root, g, body, bar, fg, phase: Math.random() * 6, dying: 0, last: toWorld(gh.x, gh.y) };
+  const v = { root, g, body, bar, fg, shield, mark, extra, phase: Math.random() * 6, dying: 0, last: toWorld(gh.x, gh.y) };
   root.position.copy(toWorld(gh.x, gh.y));
   ghostViews.set(gh.id, v);
   return v;
@@ -265,6 +333,19 @@ function makeTower(t) {
     body.rotation.z = Math.PI / 2; head.add(body);
     const front = new Mesh(new CylinderGeometry(0.16, 0.1, 0.14, 16), std(0x2b2f3f, { metalness: 0.5 })); front.rotation.z = -Math.PI / 2; front.position.x = 0.3; head.add(front);
     const lens = new Mesh(new CylinderGeometry(0.14, 0.14, 0.02, 16), lightMat); lens.rotation.z = Math.PI / 2; lens.position.x = 0.38; head.add(lens);
+  } else if (t.type === 'waerme') {
+    const bottle = new Mesh(new BoxGeometry(0.42, 0.5, 0.2), std(0xd2553a, { roughness: 0.6 }));
+    bottle.position.y = 0.5; head.add(bottle);
+    const neck = new Mesh(new CylinderGeometry(0.07, 0.09, 0.12, 12), std(0xd2553a)); neck.position.y = 0.8; head.add(neck);
+    const cap = new Mesh(new CylinderGeometry(0.08, 0.08, 0.08, 12), std(0x333333)); cap.position.y = 0.89; head.add(cap);
+    const heart = new Mesh(new SphereGeometry(0.08, 12, 10), lightMat); heart.position.set(0, 0.5, 0.11); heart.scale.z = 0.4; head.add(heart);
+  } else if (t.type === 'tagebuch') {
+    head.position.y = 0.55;
+    const cover = new Mesh(new BoxGeometry(0.46, 0.08, 0.36), std(0x5a3f7a)); head.add(cover);
+    const pages = new Mesh(new BoxGeometry(0.42, 0.09, 0.32), std(0xf2ecdf)); pages.position.y = 0.02; head.add(pages);
+    const lock = new Mesh(new BoxGeometry(0.06, 0.06, 0.06), lightMat); lock.position.set(0.24, 0.02, 0); head.add(lock);
+    const eye = new Mesh(new TorusGeometry(0.14, 0.02, 8, 24), lightMat); eye.position.y = 0.3; head.add(eye);
+    head.rotation.z = 0.2;
   }
   head.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   const pips = new Group(); g.add(pips);
@@ -281,15 +362,18 @@ function makeTower(t) {
 }
 function refreshTower(t) {
   const v = towerViews.get(t.id);
-  if (!v || v.level === t.level) return;
-  v.level = t.level;
+  const key = t.level + (t.path || '');
+  if (!v || v.level === key) return;
+  v.level = key;
   v.pips.clear();
+  // Ringe am Sockel: gold = Stufe, ab Stufe III Farbe des Pfads (A gold, B türkis)
   for (let i = 1; i < t.level; i++) {
-    const p = new Mesh(new TorusGeometry(0.39, 0.025, 6, 28), new MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb347, emissiveIntensity: 0.8 }));
+    const c = i >= 2 && t.path === 'b' ? 0x7fe8ff : 0xffd27a;
+    const p = new Mesh(new TorusGeometry(0.39, 0.025, 6, 28), new MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.8 }));
     p.rotation.x = Math.PI / 2; p.position.y = 0.06 + i * 0.07; v.pips.add(p);
   }
   v.head.scale.setScalar(1 + (t.level - 1) * 0.12);
-  v.glow.scale.setScalar(towerStats(t.type, t.level).range * 1.1);
+  v.glow.scale.setScalar(towerStats(t.type, t.level, t.path).range * 1.1);
   v.pop = 1.35;
 }
 
@@ -332,22 +416,42 @@ function handleEvents() {
       if (e.t === 'split') v.g.scale.multiplyScalar(0.3);
       if (e.t === 'spawn' && (GHOSTS[e.g.type].boss || Math.random() < 0.12)) whisper(e.g);
       if (GHOSTS[e.g.type].boss) { banner('Ein Albtraum kommt.', 2600); sfx('boss'); }
+      else if (e.isNew && !save.seenTypes.includes(e.g.type)) {
+        save.seenTypes.push(e.g.type); store();
+        banner(`Neu: ${GHOSTS[e.g.type].name}. ${GHOSTS[e.g.type].info}`, 4200);
+      }
     } else if (e.t === 'shot') {
       const a = towerTop(e.tower), b = ghostPos(e.to);
       const m = new Mesh(boltGeo, new MeshBasicMaterial({ color: TOWERS.nachtlicht.color }));
       addFx(m, 0.14, (f, k) => { m.position.copy(a).lerp(b, 1 - k); });
       sfx('shot');
     } else if (e.t === 'beam') {
-      beamBetween(towerTop(e.tower), ghostPos(e.to), 0xfff6d0, 0.07, 0.22);
+      beamBetween(towerTop(e.tower), ghostPos(e.to), e.wide ? 0xbff6ff : 0xfff6d0, e.wide ? 0.12 : 0.07, 0.22);
       sfx('beam');
     } else if (e.t === 'chain') {
-      zigzag(e.from.x === e.tower.x && e.from.y === e.tower.y ? toWorld(e.tower.x, e.tower.y, 0.9) : ghostPos(e.from), ghostPos(e.to), 0xff9ad5);
+      zigzag(e.first ? toWorld(e.tower.x, e.tower.y, 0.9) : ghostPos(e.from), ghostPos(e.to), 0xff9ad5);
       sfx('chain');
     } else if (e.t === 'pulse') {
       const ring = new Mesh(new RingGeometry(0.9, 1, 48), new MeshBasicMaterial({ color: 0x7fd8c8, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
       ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(e.tower.x, e.tower.y, 0.05));
       addFx(ring, 0.9, (f, k) => { ring.scale.setScalar(0.3 + (1 - k) * e.range); ring.material.opacity = k * 0.7; });
       const v = towerViews.get(e.tower.id); if (v) v.pulse = 1;
+    } else if (e.t === 'splash') {
+      const ring = new Mesh(new RingGeometry(0.85, 1, 40), new MeshBasicMaterial({ color: 0xff8a4c, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+      ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(e.tower.x, e.tower.y, 0.08));
+      addFx(ring, 0.4, (f, k) => { ring.scale.setScalar(0.2 + (1 - k) * e.range); ring.material.opacity = k * 0.8; });
+      const v = towerViews.get(e.tower.id); if (v) v.pop = 1.12;
+      sfx('chain');
+    } else if (e.t === 'heal') {
+      const ring = new Mesh(new RingGeometry(0.9, 1, 32), new MeshBasicMaterial({ color: 0x7fe0b0, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+      ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(e.g.x, e.g.y, 0.06));
+      addFx(ring, 0.7, (f, k) => { ring.scale.setScalar(0.2 + (1 - k) * 1.5); ring.material.opacity = k * 0.6; });
+    } else if (e.t === 'shieldBreak') {
+      puff(ghostPos(e.g), 0x9fd8ff, 10);
+    } else if (e.t === 'pause') {
+      puff(ghostPos(e.g), 0xffffff, 5);
+    } else if (e.t === 'summon') {
+      banner('Der Albtraum ruft Verstärkung.', 2000); sfx('boss');
     } else if (e.t === 'die') {
       const v = ghostViews.get(e.g.id);
       if (v) { v.dying = 0.5; puff(v.root.position.clone().setY(0.5), GHOSTS[e.g.type].color, GHOSTS[e.g.type].boss ? 24 : 8); }
@@ -450,7 +554,7 @@ function select(t) {
 
 addEventListener('keydown', (e) => {
   if (!game || e.target.closest('input,textarea')) return;
-  const keys = Object.keys(TOWERS);
+  const keys = TOWER_ORDER;
   if (e.key >= '1' && e.key <= String(keys.length)) setBuild(keys[+e.key - 1]);
   else if (e.key === ' ') { e.preventDefault(); startWave(); }
   else if (e.key === 'Escape') { setBuild(null); select(null); }
@@ -466,48 +570,72 @@ const fmt = (n) => Math.floor(n).toLocaleString('de-DE');
 function buildBar() {
   const bar = $('towers');
   bar.innerHTML = '';
-  Object.entries(TOWERS).forEach(([k, d], i) => {
+  TOWER_ORDER.map((k) => [k, TOWERS[k]]).forEach(([k, d], i) => {
     const b = document.createElement('button');
     b.className = 'tbtn'; b.dataset.type = k; b.setAttribute('aria-pressed', 'false');
     b.style.setProperty('--c', '#' + d.color.toString(16).padStart(6, '0'));
-    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${d.cost} Mut</span><kbd>${i + 1}</kbd><small class="tdesc">${d.desc}</small>`;
+    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${d.cost} Mut${d.dtype ? ` · <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i>` : ''}</span><kbd>${i + 1}</kbd><small class="tdesc">${d.desc}</small>`;
     b.title = d.desc;
     b.onclick = () => setBuild(k);
     bar.appendChild(b);
   });
 }
 const targetNames = { first: 'Vorderster', last: 'Hinterster', strong: 'Stärkster' };
+const ROMAN = ['I', 'II', 'III', 'IV'];
+// Text zu den Resistenzen eines Geists, z. B. "Licht ½, Wärme ×1,5"
+function resText(type) {
+  const r = GHOSTS[type].res;
+  return Object.entries(r).map(([k, v]) => `${DTYPES[k].name} ${v < 1 ? '−' : '+'}${Math.round(Math.abs(1 - v) * 100)} %`).join(', ');
+}
 function renderPanel() {
   const p = $('panel');
   if (!selected || !game.towers.includes(selected)) { p.hidden = true; selected = null; return; }
-  const t = selected, d = TOWERS[t.type], s = towerStats(t.type, t.level);
-  const next = t.level < MAX_LEVEL ? towerStats(t.type, t.level + 1) : null;
+  const t = selected, d = TOWERS[t.type], s = towerStats(t.type, t.level, t.path);
+  const choose = game.needsPath(t);
   const uc = t.level < MAX_LEVEL ? upgradeCost(t.type, t.level) : 0;
-  const line = (label, a, b, f = (x) => x.toFixed(1)) => `<div><span>${label}</span> ${f(a)}${b !== undefined ? ` <i>→ ${f(b)}</i>` : ''}</div>`;
+  const next = t.level < MAX_LEVEL && !choose ? towerStats(t.type, t.level + 1, t.path) : null;
+  const line = (label, a, b, f = (x) => x.toFixed(1)) => `<div><span>${label}</span> ${f(a)}${b !== undefined && f(b) !== f(a) ? ` <i>→ ${f(b)}</i>` : ''}</div>`;
+  const pct = (x) => Math.round(x * 100) + ' %';
   const mode = t.type === 'lampe' && !t.userSet ? 'strong' : t.target;
+  const aims = d.kind === 'bolt' || d.kind === 'beam' || d.kind === 'chain';
+  const pathInfo = t.path ? `<p class="pathnow"><b>Pfad ${t.path.toUpperCase()}: ${d.paths[t.path].name}.</b> ${d.paths[t.path].desc}</p>` : '';
+  const pathBtns = choose ? `
+    <p class="note">Ab Stufe III wählst du einen Pfad. Das gilt bis zum Verkaufen.</p>
+    <div class="paths">${['a', 'b'].map((k) => `
+      <button class="pathbtn" data-p="${k}" ${game.mut < uc ? 'disabled' : ''}>
+        <b>${k.toUpperCase()}: ${d.paths[k].name}</b><small>${d.paths[k].desc}</small><em>${uc} Mut</em>
+      </button>`).join('')}</div>` : '';
   p.hidden = false;
   p.innerHTML = `
-    <h3>${d.name} <small>Stufe ${'I II III IV'.split(' ')[t.level - 1]}</small></h3>
+    <h3>${d.name} <small>Stufe ${ROMAN[t.level - 1]}</small></h3>
     <p class="desc">${d.desc}</p>
+    ${pathInfo}
     <div class="facts">
-      ${line('Schaden', s.dmg, next?.dmg)}
-      ${line('pro Sekunde', s.rate, next?.rate, (x) => x.toFixed(2))}
+      ${d.dtype ? `<div><span>Schadensart</span> <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i></div>` : ''}
+      ${s.dmg ? line('Schaden', s.dmg, next?.dmg) : ''}
+      ${s.rate && s.dmg ? line('pro Sekunde', s.rate, next?.rate, (x) => x.toFixed(2)) : ''}
       ${line('Reichweite', s.range, next?.range)}
-      ${s.slow ? line('Bremst', s.slow * 100, next ? next.slow * 100 : undefined, (x) => Math.round(x) + ' %') : ''}
-      ${s.chain ? line('Sprünge', s.chain, next?.chain, (x) => x) : ''}
+      ${s.slow ? line('Bremst', s.slow, next?.slow, pct) : ''}
+      ${s.chain ? line('Sprünge', s.chain, next?.chain, (x) => String(x)) : ''}
+      ${s.targets > 1 ? line('Ziele', s.targets, next?.targets, (x) => String(x)) : ''}
+      ${s.burn ? line('Brennen/s', s.burn, next?.burn) : ''}
+      ${s.mark ? line('Mehr Schaden', s.mark, next?.mark, pct) : ''}
+      ${s.pause ? line('Anhalten', s.pause, next?.pause, (x) => x.toFixed(1) + ' s') : ''}
     </div>
-    ${d.kind === 'aura' ? '' : `<div class="target"><span>Ziel:</span>${Object.entries(targetNames).map(([k, n]) => `<button class="small" data-t="${k}" aria-pressed="${mode === k}">${n}</button>`).join('')}</div>`}
+    ${aims ? `<div class="target"><span>Ziel:</span>${Object.entries(targetNames).map(([k, n]) => `<button class="small" data-t="${k}" aria-pressed="${mode === k}">${n}</button>`).join('')}</div>` : ''}
+    ${pathBtns}
     <div class="acts">
-      <button id="upBtn" ${!next || game.mut < uc ? 'disabled' : ''}>${next ? `Verbessern <b>${uc} Mut</b>` : 'Höchste Stufe'}</button>
+      ${choose ? '' : `<button id="upBtn" ${t.level >= MAX_LEVEL || game.mut < uc ? 'disabled' : ''}>${t.level < MAX_LEVEL ? `Verbessern <b>${uc} Mut</b>` : 'Höchste Stufe'}</button>`}
       <button id="sellBtn">Verkaufen <b>+${sellValue(t.spent)}</b></button>
     </div>`;
   p.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { t.target = b.dataset.t; t.userSet = true; renderPanel(); }));
-  $('upBtn').onclick = doUpgrade;
+  p.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => doUpgrade(b.dataset.p)));
+  if ($('upBtn')) $('upBtn').onclick = () => doUpgrade();
   $('sellBtn').onclick = doSell;
   p.dataset.mut = game.mut;
 }
-function doUpgrade() {
-  if (selected && game.upgrade(selected)) { refreshTower(selected); sfx('build'); renderPanel(); }
+function doUpgrade(path) {
+  if (selected && game.upgrade(selected, path)) { refreshTower(selected); sfx('build'); renderPanel(); }
 }
 function doSell() {
   if (!selected) return;
@@ -520,7 +648,10 @@ function waveSummary(list) {
   if (!list) return 'Letzte Welle geschafft, gleich ist Morgen.';
   const c = {};
   for (const [, type] of list) c[type] = (c[type] || 0) + 1;
-  return Object.entries(c).map(([k, n]) => `<span class="gh" style="--c:#${GHOSTS[k].color.toString(16).padStart(6, '0')}">${n}× ${GHOSTS[k].name}</span>`).join(' ');
+  return Object.entries(c).map(([k, n]) => {
+    const r = resText(k), tip = GHOSTS[k].info + (r ? ` Schaden: ${r}.` : '');
+    return `<span class="gh" style="--c:#${GHOSTS[k].color.toString(16).padStart(6, '0')}" title="${tip}">${n}× ${GHOSTS[k].name}${GHOSTS[k].invisible ? ' <i>(unsichtbar)</i>' : ''}</span>`;
+  }).join(' ');
 }
 let hudCache = '';
 function renderHud() {
@@ -596,8 +727,9 @@ function titleScreen() {
     Stell Lichter auf, atme ruhig und halt sie auf, bis es Morgen wird.</p>
     <p class="note">Jede Nacht ist ein neues, zufälliges Zimmer. Später gibt es öfter mehrere Wege zum Bett: Dann reicht dein Mut nicht für alles, und du musst wählen.</p>
     <ul class="help">
-      <li><b>Bauen:</b> Licht unten wählen (oder 1–4), dann auf ein freies Feld klicken. Mit Umschalt mehrere bauen.</li>
-      <li><b>Turm anklicken:</b> verbessern (U), verkaufen (V), Ziel wählen.</li>
+      <li><b>Bauen:</b> Turm unten wählen (oder 1–6), dann auf ein freies Feld klicken. Mit Umschalt mehrere bauen.</li>
+      <li><b>Turm anklicken:</b> verbessern (U), verkaufen (V), Ziel wählen. Ab Stufe III wählst du einen von zwei Pfaden.</li>
+      <li><b>Schadensarten:</b> Licht, Funken, Wärme. Manche Geister halten eine Art besser aus. Fahr über die Geister in der Vorschau oben links.</li>
       <li><b>Kamera:</b> ziehen dreht, Mausrad zoomt, rechte Taste schiebt.</li>
       <li><b>Leertaste</b> startet die nächste Welle, <b>F</b> ändert das Tempo, <b>I</b> blendet die Beschreibungen ein und aus.</li>
     </ul>
@@ -619,7 +751,7 @@ function snapshot() {
   snapKey = key;
   save.run = {
     night: game.night, seed: game.seed, wave: game.wave, mut: game.mut, ruhe: game.ruhe, stats: game.stats,
-    towers: game.towers.map(({ type, x, y, level, spent, target, userSet }) => ({ type, x, y, level, spent, target, userSet })),
+    towers: game.towers.map(({ type, x, y, level, path, spent, target, userSet }) => ({ type, x, y, level, path, spent, target, userSet })),
   };
   store();
 }
@@ -701,9 +833,15 @@ function animate(dt) {
     v.g.position.y = 0.12 + Math.sin(v.phase) * 0.07;
     const sc = GHOSTS[g.type].size * 2;
     if (v.g.scale.x < sc) v.g.scale.setScalar(Math.min(sc, v.g.scale.x + dt * 3));
-    v.body.material.emissiveIntensity = g.slow > 0 ? 0.9 : (GHOSTS[g.type].boss || g.type === 'schatten' ? 0.15 : 0.35);
-    v.body.material.color.setHex(g.slow > 0 ? 0x9ff0e0 : GHOSTS[g.type].color);
-    if (g.hp < g.max) {
+    const base = GHOSTS[g.type].color;
+    const tint = g.stun > 0 ? 0xffffff : g.burn > 0 ? 0xffa060 : g.slow > 0 ? 0x9ff0e0 : base;
+    v.body.material.emissiveIntensity = tint !== base ? 0.9 : (GHOSTS[g.type].boss || g.type === 'schatten' ? 0.15 : 0.35);
+    v.body.material.color.setHex(tint);
+    v.body.material.opacity = g.visible ? (g.type === 'schatten' ? 0.92 : 0.82) : 0.12 + 0.06 * Math.sin(clock * 5 + g.id);
+    v.mark.visible = g.mark > 0 && g.visible;
+    if (v.shield) { v.shield.visible = g.shield > 0; v.shield.scale.setScalar(0.7 + 0.3 * g.shield / g.shieldMax); v.shield.material.opacity = 0.15 + 0.1 * Math.sin(clock * 4); }
+    if (v.extra) v.extra.rotation.z += fdt * 2;
+    if (g.hp < g.max && g.visible) {
       v.bar.visible = true;
       v.bar.position.y = sc * 1.15 + 0.25;
       v.bar.quaternion.copy(camera.quaternion);
@@ -742,6 +880,7 @@ function animate(dt) {
       v.head.userData.orb.scale.setScalar(b);
       v.head.position.y = Math.sin(clock * 1.4) * 0.04;
     } else if (t.type === 'nachtlicht') v.glow.material.opacity = 0.3 + Math.sin(clock * 2 + t.id) * 0.05;
+    else if (t.type === 'tagebuch') { v.head.rotation.y += dt * 0.6; v.head.position.y = 0.55 + Math.sin(clock * 1.6 + t.id) * 0.05; }
   }
   // Effekte
   for (let i = fx.length - 1; i >= 0; i--) {
@@ -778,7 +917,7 @@ function animate(dt) {
     hover.material.color.setHex(ok ? 0x7cf0a0 : 0xff6677);
     if (game.canBuild(hoverTile.x, hoverTile.y)) showRange = { x: hoverTile.x, y: hoverTile.y, r: towerStats(buildType, 1).range };
   } else hover.visible = false;
-  if (selected) showRange = { x: selected.x, y: selected.y, r: towerStats(selected.type, selected.level).range };
+  if (selected) showRange = { x: selected.x, y: selected.y, r: towerStats(selected.type, selected.level, selected.path).range };
   rangeRing.visible = !!showRange;
   if (showRange) { rangeRing.position.copy(toWorld(showRange.x, showRange.y, 0.03)); rangeRing.scale.setScalar(showRange.r); }
   renderer.domElement.style.cursor = buildType ? 'crosshair' : hoverTile && game.towerAt(hoverTile.x, hoverTile.y) ? 'pointer' : 'grab';

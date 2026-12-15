@@ -12,7 +12,7 @@ Das Zimmer (Seed, oben als „Zimmer“ angezeigt) bleibt gleich, bis die Nacht 
 beim Wiederholen nach einer Panikattacke. Türme, Mut, Ruhe und Welle werden in jeder Bauphase gemerkt; lädt man
 mitten in einer Welle neu, geht es am Anfang dieser Welle weiter.
 
-**Bedienung:** Licht unten wählen (oder Tasten 1–4), dann auf ein freies Feld klicken (mit Umschalt mehrere hintereinander).
+**Bedienung:** Turm unten wählen (oder Tasten 1–6), dann auf ein freies Feld klicken (mit Umschalt mehrere hintereinander).
 Turm anklicken zum Verbessern (U), Verkaufen (V) und Ziel wählen. Leertaste startet die nächste Welle, F ändert das Tempo,
 P pausiert, I blendet die Beschreibungen unter den Lichtern ein und aus. Kamera: ziehen dreht, Mausrad zoomt, rechte Maustaste schiebt.
 
@@ -22,36 +22,59 @@ P pausiert, I blendet die Beschreibungen unter den Lichtern ein und aus. Kamera:
   20 % von übrigem Mut und Turmwert in die nächste Nacht mit.
 - **Mehrere Wege:** Am Anfang führt ein Weg zum Bett. Ab Nacht 3 gibt es immer öfter Abzweigungen, ab Nacht 5 auch
   zusätzliche Schränke (Eingänge) oben oder unten, später beides. Geister wählen ihren Weg zufällig, man muss also
-  priorisieren, wo das Licht steht. Die Zahl der Wege steht oben, und vor jeder Welle fließen Irrlichter alle Wege entlang.
-- **Ruhe** (20) sind die Leben. Ein Geist am Bett kostet 1, ein Schatten 2, ein Albtraum 5. Bei 0: Panikattacke.
-- **Mut** ist das Geld: pro aufgelöstem Geist und pro geschaffter Welle.
-- **Stärker werdende Gegner:** Leben wachsen pro Nacht um 24 % und pro Welle um 20 %, es kommen mehr Geister,
-  neue Arten kommen dazu, und jede Nacht endet mit einem Albtraum (Boss, in Nacht 1 ein kleiner).
-- **Vorschau:** Oben links steht, was in der nächsten Welle kommt.
+  priorisieren, wo die Türme stehen. Die Zahl der Wege steht oben, und vor jeder Welle fließen Irrlichter alle Wege entlang.
+- **Kram auf dem Boden:** 10–15 % der freien Felder sind zufällig mit Socken, Wäschehaufen, zerknüllter Bettwäsche,
+  Wäschekörben, Bücherstapeln oder Schuhen belegt. Dort kann man nicht bauen.
+- **Ruhe** (20) sind die Leben. Bei 0: Panikattacke.
+- **Mut** ist das Geld: pro aufgelöstem Geist und pro geschaffter Welle (10 + 4 × Welle).
+- **Stärker werdende Gegner:** Leben wachsen pro Nacht um 12 % und pro Welle um 20 %, Geister werden etwas schneller,
+  es kommen mehr, neue Arten kommen dazu, und jede Nacht endet mit einem Albtraum (in Nacht 1 ein kleiner).
+  Taucht eine Art zum ersten Mal auf, erklärt ein Hinweis, was sie kann.
+- **Vorschau:** Oben links steht, was in der nächsten Welle kommt. Fährt man über einen Geist, sieht man Effekt und Resistenzen.
 
-### Lichter (Türme), je 4 Stufen
+### Schadensarten
 
-| Licht | Kosten | Was es tut |
-|---|---|---|
-| Nachtlicht | 50 | schnelle kleine Lichtkugeln auf einen Geist |
-| Ruhiger Atem | 70 | Wellen aus Ruhe, bremst alle Geister in der Nähe (35 % bis 65 %), wenig Schaden |
-| Lichterkette | 95 | springt von Geist zu Geist (3 bis 6 Sprünge) |
-| Taschenlampe | 125 | starker Strahl mit großer Reichweite, langsam, zielt auf den stärksten Geist |
+*Licht*, *Funken* und *Wärme*. Geister können gegen eine Art resistent oder anfällig sein. Markierte Geister
+(Tagebuch) nehmen mehr Schaden von allen Arten.
 
-Jede Stufe: Schaden ×1,65, +12 % Schussrate, +12 % Reichweite. Verkaufen gibt 70 % zurück.
-Ziel wählbar: vorderster, hinterster oder stärkster Geist. Ein grün pulsierender Ring am Boden zeigt, dass ein Turm gerade verbessert werden kann.
+### Türme, je 4 Stufen
+
+Stufe I → II verbessert nur die Werte (Schaden ×1,5, +10 % Schussrate, +8 % Reichweite). Beim Schritt auf Stufe III
+wählt man einen von zwei Pfaden, Stufe IV verstärkt den Pfad. Verkaufen gibt 70 % zurück. Ziel wählbar bei Türmen,
+die zielen: vorderster, hinterster oder stärkster Geist. Ein grün pulsierender Ring zeigt, dass ein Turm gerade
+verbessert werden kann.
+
+| Turm | Kosten | Art | Was er tut | Pfad A | Pfad B |
+|---|---|---|---|---|---|
+| Nachtlicht | 50 | Licht | schnell, ein Ziel | Zwillingslicht: 2 (IV: 3) Ziele | Glimmen: Brennschaden 3 s |
+| Ruhiger Atem | 65 | – | kein Schaden, bremst 20 % (bis 35 %) | Tiefer Atem: viel größere Reichweite | Innehalten: hält alle 4 s den stärksten Geist 1 s (IV: 1,5 s) an |
+| Lichterkette | 90 | Funken | springt zu 3 Geistern, Schilde ×2 | Lange Kette: +2 (IV: +4) Sprünge | Kurzschluss: Schilde ×4, betäubt kurz |
+| Wärmflasche | 85 | Wärme | Fläche rundherum, kurze Reichweite | Heizdecke: größerer Bereich | Glühend heiß: +50 % Schaden |
+| Taschenlampe | 120 | Licht | großer Strahl, große Reichweite, langsam | Fokus: doppelter Schaden, gegen Bosse dreifach | Durchleuchten: trifft alles auf der Linie |
+| Tagebuch | 75 | – | deckt Unsichtbare auf, +25 % Schaden in Reichweite | Weitblick: größere Reichweite | Klarheit: +20 % mehr Schaden |
 
 ### Geister
 
-| Geist | Besonderheit |
-|---|---|
-| Grübelgeist | normal |
-| Flüstern | klein und schnell |
-| Schatten | zäh, langsam, lässt sich nur halb so gut bremsen, kostet 2 Ruhe |
-| Zweifel | zerfällt beim Auflösen in zwei Flüstern |
-| Albtraum | Boss am Ende jeder Nacht (in Nacht 1 schwächer), kostet 5 Ruhe |
+| Geist | ab Nacht | Besonderheit | Resistenzen |
+|---|---|---|---|
+| Grübelgeist | 1 | normal | – |
+| Flüstern | 1 | klein und schnell | Wärme −40 % |
+| Zweifel | 2 | zerfällt in zwei Flüstern | Funken +30 % |
+| Schatten | 2 | zäh, halb so gut zu bremsen, kostet 2 Ruhe | Licht −50 %, Wärme +50 % |
+| Abwehr | 3 | Schild (80 % der Leben), Funken brechen ihn schneller | Wärme −20 % |
+| Sorgenwolke | 4 | groß, langsam, platzt in 5 Flüstern, kostet 2 Ruhe | Funken −40 %, Licht +25 % |
+| Grübelschleife | 5 | heilt Geister in der Nähe | Licht −25 %, Funken +30 % |
+| Verdrängung | 5 | unsichtbar, nur in Reichweite eines Tagebuchs angreifbar | – |
+| Albtraum | 1 | Boss am Ende jeder Nacht, nicht zu bremsen, ruft bei 50 % und 25 % Leben Geister, kostet 5 Ruhe | Licht −20 % |
 
 Manche Geister flüstern beim Auftauchen einen Gedanken („Hab ich den Herd ausgemacht?“).
+
+## Balancing
+
+`node tools/sim.mjs [nächte] [seeds]` lässt einen Bot Nächte hintereinander spielen. Er baut dort, wo ein Turm am
+meisten Weg abdeckt, rüstet gleichmäßig auf und wählt feste Pfade. Ziel: Mit Strategie kommt man gut durch, verliert
+aber immer mal ein paar Ruhe. Der Bot kommt meist bis Nacht 5–9 und verliert unterwegs immer wieder Ruhe; ein
+Mensch, der Engstellen und Resistenzen ausnutzt, sollte weiter kommen.
 
 ## Dateien
 
@@ -60,7 +83,7 @@ Manche Geister flüstern beim Auftauchen einen Gedanken („Hab ich den Herd aus
 - `src/sound.js` – erzeugte Klänge über WebAudio, keine Dateien
 - `index.html` – Layout und Styles
 - `game.js` – gebautes Bundle (nach Änderungen in `src/` neu bauen)
-- `tools/sim.mjs` – prüft die Kartenerzeugung und lässt einen einfachen Bot Nächte spielen: `node tools/sim.mjs [nächte]`
+- `tools/sim.mjs` – Balancing-Bot (siehe oben), mit `MAPS=1` auch der Anteil an Nächten mit mehreren Wegen
 
 ## Bauen
 

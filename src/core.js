@@ -16,7 +16,9 @@ export function rng(seed) {
 // Wege laufen über ein grobes Knotengitter: Knoten (cx,cy) liegt auf Kachel (2cx+1, 2cy+1),
 // die Kachel dazwischen wird beim Verbinden zum Weg. So bleiben getrennte Wege immer
 // mindestens eine Kachel auseinander, und zwischen ihnen kann man bauen.
-export const GROUND = 0, PATH = 1, SPAWN = 2, GOAL = 3;
+export const GROUND = 0, PATH = 1, SPAWN = 2, GOAL = 3, CLUTTER = 4;
+// Arten von Kram, der Felder blockiert (nur Optik, alle gleich unbebaubar)
+export const CLUTTER_KINDS = ['socken', 'waesche', 'decke', 'korb', 'buecher', 'schuhe'];
 
 function dijkstra(NX, NY, starts, isTarget, blocked, weight) {
   const N = NX * NY, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
@@ -176,55 +178,136 @@ function tryLevel(night, seed) {
   spawnTiles.forEach(([x, y]) => (grid[T(x, y)] = SPAWN));
   grid[T(goalTile[0], goalTile[1])] = GOAL;
 
+  // Kram auf dem Boden: zufällige Felder, auf denen man nicht bauen kann (ca. 10–15 %)
+  const clutter = [];
+  const share = 0.1 + r() * 0.05;
+  for (let i = 0; i < W * H; i++) {
+    if (grid[i] !== GROUND || r() >= share) continue;
+    grid[i] = CLUTTER;
+    clutter.push({ x: i % W, y: Math.floor(i / W), kind: CLUTTER_KINDS[Math.floor(r() * CLUTTER_KINDS.length)], rot: r() * Math.PI * 2, v: r() });
+  }
+
   // Zahl der wirklich verschiedenen Wege bis zum Bett
   const distinct = new Set(routeTiles.map((t) => t.map((p) => p.join(',')).join(';'))).size;
   return {
-    night, seed, W, H, grid, spawns: spawnTiles, goal: goalTile,
+    night, seed, W, H, grid, clutter, spawns: spawnTiles, goal: goalTile,
     routes: routes.map((ro, i) => ({ spawn: ro.spawn, tiles: routeTiles[i], len: routeTiles[i].length })),
     branches: distinct,
   };
 }
 
 // ---------------------------------------------------------------- Inhalte
+// Drei Schadensarten. Geister können gegen eine Art resistent (<1) oder anfällig (>1) sein.
+export const DTYPES = {
+  licht: { name: 'Licht', color: '#ffd27a' },
+  funken: { name: 'Funken', color: '#ff9ad5' },
+  waerme: { name: 'Wärme', color: '#ff8a4c' },
+};
+
+// Stufe I und II sind für alle gleich, beim Schritt auf Stufe III wählt man Pfad A oder B.
 export const TOWERS = {
   nachtlicht: {
-    name: 'Nachtlicht', cost: 50, dmg: 11, rate: 1.25, range: 2.6, kind: 'bolt', color: 0xffd27a,
+    name: 'Nachtlicht', cost: 50, dtype: 'licht', dmg: 10, rate: 1.3, range: 2.6, kind: 'bolt', color: 0xffd27a,
     desc: 'Kleines warmes Licht. Schießt schnell auf einen Geist.',
-  },
-  atem: {
-    name: 'Ruhiger Atem', cost: 70, dmg: 4, rate: 1, range: 2.1, kind: 'aura', slow: 0.35, color: 0x7fd8c8,
-    desc: 'Wellen aus Ruhe. Bremst alle Geister in der Nähe und kitzelt sie leicht.',
-  },
-  kette: {
-    name: 'Lichterkette', cost: 95, dmg: 9, rate: 0.9, range: 2.8, kind: 'chain', chain: 3, color: 0xff9ad5,
-    desc: 'Springt von Geist zu Geist. Gut, wenn sie in Gruppen kommen.',
+    paths: {
+      a: { name: 'Zwillingslicht', desc: 'Schießt auf 2 Geister gleichzeitig, auf Stufe IV auf 3.' },
+      b: { name: 'Glimmen', desc: 'Treffer brennen nach: 3 s lang zusätzlicher Licht-Schaden.' },
+    },
   },
   lampe: {
-    name: 'Taschenlampe', cost: 125, dmg: 48, rate: 0.45, range: 4.6, kind: 'beam', color: 0xfff6d0,
-    desc: 'Großer Strahl, große Reichweite, langsam. Zielt auf den stärksten Geist.',
+    name: 'Taschenlampe', cost: 120, dtype: 'licht', dmg: 46, rate: 0.42, range: 4.6, kind: 'beam', color: 0xfff6d0,
+    desc: 'Starker Strahl, große Reichweite, langsam. Zielt auf den stärksten Geist.',
+    paths: {
+      a: { name: 'Fokus', desc: 'Doppelter Schaden, gegen Albträume dreifach.' },
+      b: { name: 'Durchleuchten', desc: 'Der Strahl geht durch und trifft alles auf seiner Linie.' },
+    },
+  },
+  kette: {
+    name: 'Lichterkette', cost: 90, dtype: 'funken', dmg: 9, rate: 0.9, range: 2.8, kind: 'chain', chain: 3, color: 0xff9ad5,
+    desc: 'Funken springen von Geist zu Geist. Brechen Schilde doppelt so schnell.',
+    paths: {
+      a: { name: 'Lange Kette', desc: 'Springt zu 2 Geistern mehr, auf Stufe IV zu 4 mehr.' },
+      b: { name: 'Kurzschluss', desc: 'Vierfacher Schaden an Schilden, betäubt kurz.' },
+    },
+  },
+  atem: {
+    name: 'Ruhiger Atem', cost: 65, dtype: null, dmg: 0, rate: 0.25, range: 2.1, kind: 'aura', slow: 0.2, color: 0x7fd8c8,
+    desc: 'Macht keinen Schaden, bremst aber Geister in der Nähe um 20 %.',
+    paths: {
+      a: { name: 'Tiefer Atem', desc: 'Deutlich größere Reichweite.' },
+      b: { name: 'Innehalten', desc: 'Hält alle 4 s den stärksten Geist in Reichweite kurz ganz an.' },
+    },
+  },
+  waerme: {
+    name: 'Wärmflasche', cost: 85, dtype: 'waerme', dmg: 13, rate: 0.8, range: 1.6, kind: 'splash', color: 0xff8a4c,
+    desc: 'Kurze Reichweite, wärmt alle Geister rundherum. Gut gegen Gruppen.',
+    paths: {
+      a: { name: 'Heizdecke', desc: 'Größerer Bereich.' },
+      b: { name: 'Glühend heiß', desc: 'Halb so viel mehr Schaden.' },
+    },
+  },
+  tagebuch: {
+    name: 'Tagebuch', cost: 75, dtype: null, dmg: 0, rate: 0, range: 2.4, kind: 'support', mark: 0.25, color: 0xc9a8ff,
+    desc: 'Deckt unsichtbare Geister auf. Geister in Reichweite nehmen 25 % mehr Schaden.',
+    paths: {
+      a: { name: 'Weitblick', desc: 'Größere Reichweite.' },
+      b: { name: 'Klarheit', desc: 'Geister nehmen noch mehr Schaden (+20 %).' },
+    },
   },
 };
+export const TOWER_ORDER = ['nachtlicht', 'atem', 'kette', 'waerme', 'lampe', 'tagebuch'];
 export const MAX_LEVEL = 4;
 
-export function towerStats(type, level) {
+export function towerStats(type, level, path = null) {
   const b = TOWERS[type], m = level - 1;
-  return {
-    dmg: b.dmg * Math.pow(1.65, m),
-    rate: b.rate * (1 + 0.12 * m),
-    range: b.range * (1 + 0.12 * m),
-    slow: b.slow ? Math.min(0.7, b.slow + 0.1 * m) : 0,
-    chain: b.chain ? b.chain + m : 0,
+  const s = {
+    dtype: b.dtype,
+    dmg: b.dmg * Math.pow(1.5, m),
+    rate: b.rate * (1 + 0.1 * m),
+    range: b.range * (1 + 0.08 * m),
+    slow: b.slow ? Math.min(0.35, b.slow + 0.05 * m) : 0,
+    chain: b.chain || 0,
+    mark: b.mark ? b.mark + 0.05 * m : 0,
+    targets: 1, burn: 0, bossMul: 1, pierce: false, shieldMul: type === 'kette' ? 2 : 1, stun: 0, pause: 0,
   };
+  const p = level >= 3 ? path : null, top = level >= 4;
+  if (type === 'nachtlicht' && p === 'a') { s.targets = top ? 3 : 2; s.dmg *= 0.85; }
+  if (type === 'nachtlicht' && p === 'b') s.burn = s.dmg * (top ? 0.5 : 0.4);
+  if (type === 'lampe' && p === 'a') { s.dmg *= 2; s.bossMul = 1.5; }
+  if (type === 'lampe' && p === 'b') { s.pierce = true; s.range *= 1.1; }
+  if (type === 'kette' && p === 'a') s.chain += top ? 4 : 2;
+  if (type === 'kette' && p === 'b') { s.shieldMul = 4; s.stun = top ? 0.5 : 0.3; }
+  if (type === 'atem' && p === 'a') s.range *= 1.4;
+  if (type === 'atem' && p === 'b') s.pause = top ? 1.5 : 1;
+  if (type === 'waerme' && p === 'a') s.range *= 1.35;
+  if (type === 'waerme' && p === 'b') s.dmg *= 1.5;
+  if (type === 'tagebuch' && p === 'a') s.range *= 1.4;
+  if (type === 'tagebuch' && p === 'b') s.mark += 0.2;
+  return s;
 }
 export const upgradeCost = (type, level) => Math.round(TOWERS[type].cost * (0.75 + 0.35 * level));
 export const sellValue = (spent) => Math.round(spent * 0.7);
 
+// res: Schadens-Faktor je Art. Spezialeffekte stehen bei den Feldern darunter.
 export const GHOSTS = {
-  gruebel: { name: 'Grübelgeist', hp: 32, speed: 1.0, reward: 4, harm: 1, size: 0.42, color: 0xeef2ff },
-  fluester: { name: 'Flüstern', hp: 17, speed: 1.9, reward: 2, harm: 1, size: 0.3, color: 0xb9d7ff },
-  schatten: { name: 'Schatten', hp: 120, speed: 0.62, reward: 9, harm: 2, size: 0.55, color: 0x3a2d55, slowRes: 0.5 },
-  zweifel: { name: 'Zweifel', hp: 48, speed: 1.05, reward: 5, harm: 1, size: 0.45, color: 0xc9f0b8, splits: 2 },
-  albtraum: { name: 'Albtraum', hp: 650, speed: 0.48, reward: 40, harm: 5, size: 0.85, color: 0x5a1020, slowRes: 0.6, boss: true },
+  gruebel: { name: 'Grübelgeist', hp: 32, speed: 1.0, reward: 4, harm: 1, size: 0.42, color: 0xeef2ff, res: {},
+    info: 'Ganz normaler Geist.' },
+  fluester: { name: 'Flüstern', hp: 16, speed: 1.9, reward: 2, harm: 1, size: 0.3, color: 0xb9d7ff, res: { waerme: 0.6 },
+    info: 'Klein und schnell. Wärme erwischt es schlecht.' },
+  zweifel: { name: 'Zweifel', hp: 46, speed: 1.05, reward: 5, harm: 1, size: 0.45, color: 0xc9f0b8, res: { funken: 1.3 }, splits: 2,
+    info: 'Teilt sich beim Auflösen in zwei Flüstern.' },
+  schatten: { name: 'Schatten', hp: 120, speed: 0.62, reward: 9, harm: 2, size: 0.55, color: 0x3a2d55, res: { licht: 0.5, waerme: 1.5 }, slowRes: 0.5,
+    info: 'Zäh. Halbiert Licht, anfällig für Wärme. Kostet 2 Ruhe.' },
+  wolke: { name: 'Sorgenwolke', hp: 170, speed: 0.55, reward: 8, harm: 2, size: 0.7, color: 0x8b93b8, res: { funken: 0.6, licht: 1.25 }, burst: 5,
+    info: 'Groß und langsam. Platzt beim Auflösen in 5 Flüstern.' },
+  abwehr: { name: 'Abwehr', hp: 60, speed: 0.9, reward: 7, harm: 1, size: 0.48, color: 0x9fc3d8, res: { waerme: 0.8 }, shield: 0.8,
+    info: 'Trägt einen Schild. Funken brechen ihn schneller.' },
+  schleife: { name: 'Grübelschleife', hp: 70, speed: 0.85, reward: 8, harm: 1, size: 0.46, color: 0x7fe0b0, res: { licht: 0.75, funken: 1.3 }, heal: 0.06,
+    info: 'Heilt Geister in ihrer Nähe. Anfällig für Funken.' },
+  verdraengt: { name: 'Verdrängung', hp: 55, speed: 1.1, reward: 7, harm: 1, size: 0.44, color: 0xdad6ff, res: {}, invisible: true,
+    info: 'Unsichtbar. Nur in Reichweite eines Tagebuchs angreifbar.' },
+  albtraum: { name: 'Albtraum', hp: 650, speed: 0.48, reward: 40, harm: 5, size: 0.85, color: 0x5a1020, res: { licht: 0.8 }, slowRes: 1, boss: true, summon: true,
+    info: 'Boss. Lässt sich nicht bremsen und ruft Geister herbei. Kostet 5 Ruhe.' },
 };
 
 export const WHISPERS = [
@@ -236,20 +319,24 @@ export const WHISPERS = [
 
 export function nightWaves(night) { return 5 + Math.min(5, Math.floor(night / 2)); }
 export const startMut = (night) => 110 + 20 * Math.min(night - 1, 12);
-// Was man aus der letzten Nacht mitnimmt: 25 % von übrigem Mut und Turmwert
+// Was man aus der letzten Nacht mitnimmt: 20 % von übrigem Mut und Turmwert
 export const carryOver = (g) => Math.round(0.2 * (g.mut + g.towers.reduce((s, t) => s + t.spent, 0)));
 export const START_RUHE = 20;
 export const waveBonus = (wave) => 10 + 4 * wave;
 
+// Ab welcher Nacht und Welle eine Art auftaucht, und wie oft
+const POOL = [
+  ['gruebel', 1, 1, 5], ['fluester', 1, 2, 3], ['zweifel', 2, 1, 2], ['schatten', 2, 3, 1.5],
+  ['wolke', 4, 2, 0.8], ['abwehr', 3, 2, 1.2], ['schleife', 5, 2, 1], ['verdraengt', 5, 3, 1],
+];
+export const BALANCE = { hpNight: 1.12, hpWave: 0.2 };
+
 // Eine Welle als Liste [Zeitpunkt, Geisterart, hp-Faktor]
 export function makeWave(night, wave, r) {
   const total = nightWaves(night);
-  const hpMul = Math.pow(1.24, night - 1) * (1 + 0.2 * (wave - 1));
-  const count = 6 + 2 * wave + night;
-  const pool = [['gruebel', 5]];
-  if (wave >= 2 || night >= 2) pool.push(['fluester', 3]);
-  if (night >= 2 && wave >= 3) pool.push(['schatten', 1.5 + night * 0.15]);
-  if (night >= 3) pool.push(['zweifel', 2]);
+  const hpMul = Math.pow(BALANCE.hpNight, night - 1) * (1 + BALANCE.hpWave * (wave - 1));
+  const count = 6 + 2 * wave + Math.floor(night * 0.8);
+  const pool = POOL.filter(([, n, w]) => night > n || (night === n && wave >= w)).map(([k, , , wt]) => [k, wt]);
   const sum = pool.reduce((s, p) => s + p[1], 0);
   const out = [];
   let t = 0;
@@ -259,7 +346,8 @@ export function makeWave(night, wave, r) {
     let x = r() * sum, type = pool[0][0];
     for (const [k, w] of pool) { if ((x -= w) < 0) { type = k; break; } }
     out.push([t, type, hpMul]);
-    t += bursty ? (i % 5 === 4 ? 3.2 : 0.35) : Math.max(0.45, 1.1 - night * 0.03 - wave * 0.02);
+    const big = GHOSTS[type].hp > 100 ? 1.2 : 0;
+    t += big + (bursty ? (i % 5 === 4 ? 3.2 : 0.35) : Math.max(0.45, 1.1 - night * 0.03 - wave * 0.02));
   }
   // Jede Nacht endet mit einem Albtraum, in Nacht 1 ein kleiner
   if (wave === total) out.push([t + 2, 'albtraum', hpMul * (night === 1 ? 0.45 : 0.7 + night * 0.08)]);
@@ -282,11 +370,12 @@ export class Game {
     this.queue = [];
     this.waveTime = 0;
     this.state = 'build'; // build | wave | won | lost
-    this.events = []; // für die Darstellung: {t:'shot'|'beam'|'chain'|'pulse'|'die'|'leak'|'spawn'|'split', ...}
+    this.events = []; // für die Darstellung
     this.nextId = 1;
     this.stats = { killed: 0, leaked: 0, built: 0 };
     this.routesBySpawn = this.level.spawns.map((_, s) => this.level.routes.filter((ro) => ro.spawn === s));
     this.occupied = new Set();
+    this.seen = new Set();
     this.preview = makeWave(night, 1, this.r);
   }
 
@@ -297,21 +386,26 @@ export class Game {
   }
   canBuild(x, y) { return this.tileAt(x, y) === GROUND && !this.occupied.has(x + ',' + y); }
   towerAt(x, y) { return this.towers.find((t) => t.x === x && t.y === y); }
+  stats_(t) { return towerStats(t.type, t.level, t.path); }
 
   build(type, x, y) {
     const c = TOWERS[type].cost;
     if (!this.canBuild(x, y) || this.mut < c || this.state === 'won' || this.state === 'lost') return null;
     this.mut -= c;
-    const t = { id: this.nextId++, type, x, y, level: 1, spent: c, cd: 0, target: 'first', aim: null };
+    const t = { id: this.nextId++, type, x, y, level: 1, path: null, spent: c, cd: 0, cd2: 0, target: 'first', aim: null };
     this.towers.push(t);
     this.occupied.add(x + ',' + y);
     this.stats.built++;
     return t;
   }
-  upgrade(t) {
+  // Ab Stufe II → III muss ein Pfad gewählt werden
+  needsPath(t) { return t.level === 2 && !t.path; }
+  upgrade(t, path) {
     if (t.level >= MAX_LEVEL) return false;
+    if (this.needsPath(t)) { if (path !== 'a' && path !== 'b') return false; }
     const c = upgradeCost(t.type, t.level);
     if (this.mut < c) return false;
+    if (this.needsPath(t)) t.path = path;
     this.mut -= c; t.spent += c; t.level++;
     return true;
   }
@@ -340,10 +434,16 @@ export class Game {
       route = opts[Math.floor(this.r() * opts.length)];
     }
     const hp = Math.round(g.hp * hpMul);
-    const gh = { id: this.nextId++, type, hp, max: hp, route, d, slow: 0, speed: g.speed * (0.92 + this.r() * 0.16), hpMul, x: 0, y: 0, alive: true };
+    const gh = {
+      id: this.nextId++, type, hp, max: hp, route, d, slow: 0, stun: 0, burn: 0, burnDps: 0, mark: 0, visible: !g.invisible,
+      shield: g.shield ? Math.round(hp * g.shield) : 0, shieldMax: g.shield ? Math.round(hp * g.shield) : 0,
+      speed: g.speed * (0.92 + this.r() * 0.16) * (1 + Math.min(0.2, 0.01 * (this.night - 1))), hpMul, x: 0, y: 0, alive: true, summoned: 0,
+    };
     this.place(gh);
     this.ghosts.push(gh);
-    this.events.push({ t: at ? 'split' : 'spawn', g: gh });
+    const isNew = !at && !this.seen.has(type);
+    this.seen.add(type);
+    this.events.push({ t: at ? 'split' : 'spawn', g: gh, isNew });
     return gh;
   }
 
@@ -356,30 +456,43 @@ export class Game {
     g.left = tl.length - 1 - g.d;
   }
 
-  hurt(g, dmg) {
-    if (!g.alive) return;
-    g.hp -= dmg;
-    if (g.hp <= 0) {
-      g.alive = false;
-      this.mut += GHOSTS[g.type].reward;
-      this.stats.killed++;
-      this.events.push({ t: 'die', g });
-      const sp = GHOSTS[g.type].splits;
-      if (sp) for (let i = 0; i < sp; i++) this.spawnGhost('fluester', g.hpMul * 0.8, { route: g.route, d: Math.max(0, g.d - 0.25 * i) });
+  // Schaden mit Art: Resistenz, Markierung (Tagebuch), Schild
+  hurt(g, dmg, dtype, opt = {}) {
+    if (!g.alive || dmg <= 0) return 0;
+    const def = GHOSTS[g.type];
+    let d = dmg * (dtype ? def.res[dtype] ?? 1 : 1) * (1 + g.mark);
+    if (def.boss && opt.bossMul) d *= opt.bossMul;
+    if (g.shield > 0) {
+      const sm = opt.shieldMul || 1;
+      const into = Math.min(g.shield, d * sm);
+      g.shield -= into;
+      d -= into / sm;
+      if (g.shield <= 0) this.events.push({ t: 'shieldBreak', g });
     }
+    g.hp -= d;
+    if (g.hp <= 0) this.kill(g);
+    return d;
+  }
+  kill(g) {
+    g.alive = false;
+    const def = GHOSTS[g.type];
+    this.mut += def.reward;
+    this.stats.killed++;
+    this.events.push({ t: 'die', g });
+    const n = def.splits || def.burst || 0;
+    for (let i = 0; i < n; i++) this.spawnGhost('fluester', g.hpMul * (def.burst ? 0.5 : 0.8), { route: g.route, d: Math.max(0, g.d - 0.18 * i) });
   }
 
-  inRange(t, range) {
+  inRange(t, range, needVisible = true) {
     const out = [];
-    for (const g of this.ghosts) if (g.alive && (g.x - t.x) ** 2 + (g.y - t.y) ** 2 <= range * range) out.push(g);
+    for (const g of this.ghosts) if (g.alive && (!needVisible || g.visible) && (g.x - t.x) ** 2 + (g.y - t.y) ** 2 <= range * range) out.push(g);
     return out;
   }
 
-  pick(t, list) {
-    if (!list.length) return null;
+  sortFor(t, list) {
     const mode = t.type === 'lampe' && t.target === 'first' && !t.userSet ? 'strong' : t.target;
-    const key = mode === 'strong' ? (g) => -g.hp : mode === 'last' ? (g) => -g.left : (g) => g.left;
-    return list.reduce((best, g) => (key(g) < key(best) ? g : best));
+    const key = mode === 'strong' ? (g) => -(g.hp + g.shield) : mode === 'last' ? (g) => -g.left : (g) => g.left;
+    return list.slice().sort((a, b) => key(a) - key(b));
   }
 
   step(dt) {
@@ -390,52 +503,112 @@ export class Game {
       this.spawnGhost(type, hpMul);
     }
 
-    for (const g of this.ghosts) g.slow = 0;
-    // Türme
+    // Zustände zurücksetzen, dann Hilfstürme (Bremsen, Aufdecken, Markieren) zuerst
+    for (const g of this.ghosts) { g.slow = 0; g.mark = 0; g.visible = !GHOSTS[g.type].invisible; }
     for (const t of this.towers) {
-      const s = towerStats(t.type, t.level), def = TOWERS[t.type];
-      if (def.kind === 'aura') {
-        for (const g of this.inRange(t, s.range)) g.slow = Math.max(g.slow, s.slow * (1 - (GHOSTS[g.type].slowRes || 0)));
+      const s = this.stats_(t), kind = TOWERS[t.type].kind;
+      if (kind === 'aura') {
+        for (const g of this.inRange(t, s.range, false)) g.slow = Math.max(g.slow, s.slow * (1 - (GHOSTS[g.type].slowRes || 0)));
+        if (s.pause) {
+          t.cd2 -= dt;
+          if (t.cd2 <= 0) {
+            const c = this.sortFor({ type: 'x', target: 'strong' }, this.inRange(t, s.range).filter((g) => !GHOSTS[g.type].boss))[0];
+            if (c) { c.stun = Math.max(c.stun, s.pause); t.cd2 = 4; this.events.push({ t: 'pause', tower: t, g: c }); }
+          }
+        }
+        t.pulseCd = (t.pulseCd || 0) - dt;
+        if (t.pulseCd <= 0) { t.pulseCd = 2.5; this.events.push({ t: 'pulse', tower: t, range: s.range }); }
+      } else if (kind === 'support') {
+        for (const g of this.inRange(t, s.range, false)) { g.visible = true; g.mark = Math.max(g.mark, s.mark); }
       }
+    }
+
+    // Angreifende Türme
+    for (const t of this.towers) {
+      const s = this.stats_(t), def = TOWERS[t.type];
+      if (def.kind === 'aura' || def.kind === 'support') continue;
       t.cd -= dt;
       if (t.cd > 0) continue;
       const list = this.inRange(t, s.range);
       if (!list.length) { t.aim = null; continue; }
       t.cd = 1 / s.rate;
-      if (def.kind === 'aura') {
-        for (const g of list) this.hurt(g, s.dmg);
-        this.events.push({ t: 'pulse', tower: t, range: s.range });
+      const o = { bossMul: s.bossMul, shieldMul: s.shieldMul };
+      if (def.kind === 'splash') {
+        for (const g of list) this.hurt(g, s.dmg, s.dtype, o);
+        this.events.push({ t: 'splash', tower: t, range: s.range });
       } else if (def.kind === 'chain') {
-        let cur = this.pick(t, list);
+        let cur = this.sortFor(t, list)[0];
         const hit = [];
         let from = { x: t.x, y: t.y };
         for (let k = 0; k < s.chain && cur; k++) {
           hit.push(cur);
-          this.events.push({ t: 'chain', tower: t, from: { ...from }, to: { x: cur.x, y: cur.y } });
-          this.hurt(cur, s.dmg * Math.pow(0.85, k));
+          this.events.push({ t: 'chain', tower: t, from: { ...from }, to: { x: cur.x, y: cur.y }, first: k === 0 });
+          this.hurt(cur, s.dmg * Math.pow(0.88, k), s.dtype, o);
+          if (s.stun && GHOSTS[cur.type].slowRes !== 1) cur.stun = Math.max(cur.stun, s.stun);
           from = { x: cur.x, y: cur.y };
           const c0 = cur;
-          cur = this.ghosts.filter((g) => g.alive && !hit.includes(g) && (g.x - c0.x) ** 2 + (g.y - c0.y) ** 2 < 2.6)
+          cur = this.ghosts.filter((g) => g.alive && g.visible && !hit.includes(g) && (g.x - c0.x) ** 2 + (g.y - c0.y) ** 2 < 2.6)
             .sort((a, b) => (a.x - c0.x) ** 2 + (a.y - c0.y) ** 2 - ((b.x - c0.x) ** 2 + (b.y - c0.y) ** 2))[0];
         }
         t.aim = hit[0];
-      } else {
-        const g = this.pick(t, list);
+      } else if (def.kind === 'beam') {
+        const g = this.sortFor(t, list)[0];
         t.aim = g;
-        this.hurt(g, s.dmg);
-        this.events.push({ t: def.kind === 'beam' ? 'beam' : 'shot', tower: t, to: { x: g.x, y: g.y }, g });
+        if (s.pierce) {
+          // Linie vom Turm durch das Ziel bis zum Ende der Reichweite
+          const dx = g.x - t.x, dy = g.y - t.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+          for (const h of this.ghosts) {
+            if (!h.alive || !h.visible) continue;
+            const px = h.x - t.x, py = h.y - t.y, along = px * ux + py * uy;
+            if (along < 0 || along > s.range) continue;
+            if (Math.abs(px * uy - py * ux) < 0.45) this.hurt(h, s.dmg, s.dtype, o);
+          }
+          this.events.push({ t: 'beam', tower: t, to: { x: t.x + ux * s.range, y: t.y + uy * s.range }, wide: true });
+        } else {
+          this.hurt(g, s.dmg, s.dtype, o);
+          this.events.push({ t: 'beam', tower: t, to: { x: g.x, y: g.y }, g });
+        }
+      } else {
+        const targets = this.sortFor(t, list).slice(0, s.targets);
+        t.aim = targets[0];
+        for (const g of targets) {
+          this.hurt(g, s.dmg, s.dtype, o);
+          if (s.burn && g.alive) { g.burn = 3; g.burnDps = Math.max(g.burnDps, s.burn); }
+          this.events.push({ t: 'shot', tower: t, to: { x: g.x, y: g.y }, g });
+        }
       }
     }
 
-    // Geister bewegen
+    // Geister: Brennen, Heilen, Herbeirufen, Bewegen
     for (const g of this.ghosts) {
       if (!g.alive) continue;
+      const def = GHOSTS[g.type];
+      if (g.burn > 0) { g.burn -= dt; this.hurt(g, g.burnDps * dt, 'licht'); if (!g.alive) continue; if (g.burn <= 0) g.burnDps = 0; }
+      if (def.heal) {
+        g.healCd = (g.healCd || 0) - dt;
+        if (g.healCd <= 0) {
+          g.healCd = 1;
+          for (const h of this.ghosts) if (h !== g && h.alive && !GHOSTS[h.type].boss && (h.x - g.x) ** 2 + (h.y - g.y) ** 2 < 2.25) h.hp = Math.min(h.max, h.hp + h.max * def.heal);
+          this.events.push({ t: 'heal', g });
+        }
+      }
+      if (def.summon) {
+        const frac = g.hp / g.max;
+        if ((g.summoned === 0 && frac < 0.5) || (g.summoned === 1 && frac < 0.25)) {
+          g.summoned++;
+          const mul = g.hpMul / (0.7 + this.night * 0.08) * 1.1;
+          for (let i = 0; i < 5; i++) this.spawnGhost(i < 3 ? 'gruebel' : 'fluester', mul, { route: g.route, d: Math.max(0, g.d - 0.5 - i * 0.3) });
+          this.events.push({ t: 'summon', g });
+        }
+      }
+      if (g.stun > 0) { g.stun -= dt; continue; }
       g.d += g.speed * (1 - g.slow) * dt;
       if (g.d >= g.route.tiles.length - 1) {
         g.alive = false;
-        const harm = GHOSTS[g.type].harm;
+        const harm = def.harm;
         this.ruhe = Math.max(0, this.ruhe - harm);
         this.stats.leaked++;
+        (this.leakTypes ||= {})[g.type] = (this.leakTypes[g.type] || 0) + 1;
         this.events.push({ t: 'leak', g, harm });
         continue;
       }
