@@ -330,6 +330,17 @@ export const WEATHER = {
   regen: { name: 'Regen', info: 'Alles ist ruhiger: Geister 8 % langsamer.' },
   nebel: { name: 'Nebel', info: 'Alle Türme reichen 8 % weniger weit, dafür gibt es 15 % mehr Mut pro Geist.' },
 };
+// Handys: pingen alle paar Sekunden und geben Geistern im Umkreis einen Buff für ein paar Sekunden.
+// Welche Art kommt, sieht man erst, wenn es auf dem Boden liegt.
+export const PHONES = {
+  msg: { name: 'Nachricht', info: 'Geister in der Nähe werden 6 s lang 40 % schneller.', color: 0x6fb8ff, dur: 6, every: 3.5, from: 2, w: 3 },
+  call: { name: 'Anruf', info: 'Geister in der Nähe bekommen 10 s lang ein Schild von 30 % ihrer Leben.', color: 0x6fe0a0, dur: 10, every: 5, from: 3, w: 2 },
+  feed: { name: 'Feed', info: 'Geister in der Nähe werden 8 s lang unsichtbar. Das Tagebuch deckt sie auf.', color: 0xff8ad0, dur: 8, every: 5, from: 4, w: 2 },
+  news: { name: 'Push-News', info: 'Heilt Geister in der Nähe um 20 % und gibt ihnen 6 s lang 30 % weniger Schaden.', color: 0xff6a5a, dur: 6, every: 4.5, from: 5, w: 2 },
+  alarm: { name: 'Wecker', info: 'Klingelt laut: Alle Geister auf dem Feld werden 12 s lang 25 % schneller.', color: 0xffd25a, dur: 12, every: 9, from: 8, w: 1.5, global: true },
+};
+export const PHONE_R = 2.5;
+
 export function pickWeather(night, seed) {
   if (night <= 1) return 'klar';
   const x = rng(seed ^ 0x51ed27)();
@@ -574,9 +585,9 @@ export class Game {
       this.queue = this.queue.concat([[2 + wr() * Math.max(1, end - 2), 'gold', 1]]).sort((a, b) => a[0] - b[0]);
     }
     this.phonePlan = [];
-    if (this.night >= 2 && wr() < 0.5) this.phonePlan.push(3 + wr() * Math.max(2, end * 0.6));
-    if (this.night >= 8 && wr() < 0.35) this.phonePlan.push(6 + wr() * Math.max(2, end * 0.7));
-    this.phonePlan.sort((a, b) => a - b);
+    if (this.night >= 2 && wr() < 0.5) this.phonePlan.push([3 + wr() * Math.max(2, end * 0.6), this.pickPhone(wr)]);
+    if (this.night >= 8 && wr() < 0.35) this.phonePlan.push([6 + wr() * Math.max(2, end * 0.7), this.pickPhone(wr)]);
+    this.phonePlan.sort((a, b) => a[0] - b[0]);
     this.phoneR = this.waveRng(this.wave, 0xca11);
     this.preview = this.wave < this.waves ? makeWave(this.night, this.wave + 1, this.r) : null;
     this.waveTime = 0;
@@ -622,6 +633,11 @@ export class Game {
     let d = dmg * (dtype ? def.res[dtype] ?? 1 : 1) * (1 + g.mark);
     if (!opt.dot) g.lastHit = this.waveTime;
     if (def.boss && opt.bossMul) d *= opt.bossMul;
+    if (g.bf && g.bf.news > 0) d *= 0.7;
+    if (g.tsh > 0) {
+      const into = Math.min(g.tsh, d);
+      g.tsh -= into; d -= into;
+    }
     if (g.shield > 0) {
       const sm = opt.shieldMul || 1;
       const into = Math.min(g.shield, d * sm);
@@ -664,15 +680,16 @@ export class Game {
       const [, type, hpMul] = this.queue.shift();
       this.spawnGhost(type, hpMul);
     }
-    while (this.phonePlan && this.phonePlan.length && this.phonePlan[0] <= this.waveTime) {
-      this.phonePlan.shift();
-      const p = this.placePhone();
+    while (this.phonePlan && this.phonePlan.length && this.phonePlan[0][0] <= this.waveTime) {
+      const [, kind] = this.phonePlan.shift();
+      const p = this.placePhone(kind);
       if (p) { this.phones.push(p); this.events.push({ t: 'phone', p }); }
     }
+    this.stepPhones(dt);
     if (this.light.t > 0) this.light.t = Math.max(0, this.light.t - dt);
 
     // Zustände zurücksetzen, dann Hilfstürme (Bremsen, Aufdecken, Markieren) zuerst
-    for (const g of this.ghosts) { g.slow = 0; g.mark = 0; g.visible = !GHOSTS[g.type].invisible || this.light.t > 0; }
+    for (const g of this.ghosts) { g.slow = 0; g.mark = 0; g.visible = (!GHOSTS[g.type].invisible && !(g.bf && g.bf.feed > 0)) || this.light.t > 0; }
     for (const t of this.towers) {
       const s = this.stats_(t), kind = TOWERS[t.type].kind;
       if (kind === 'aura') {
@@ -804,11 +821,55 @@ export class Game {
     if (this.light.t > 0) m *= 0.5;
     if (this.weather === 'regen') m *= 0.92;
     if (this.waveMods.slow) m *= 1 - this.waveMods.slow;
-    for (const p of this.phones) if ((p.x - g.x) ** 2 + (p.y - g.y) ** 2 < 6.25) { m *= 1.4; break; }
+    if (g.bf) { if (g.bf.msg > 0) m *= 1.4; if (g.bf.alarm > 0) m *= 1.25; }
     return m;
   }
+  pickPhone(r) {
+    const opts = Object.entries(PHONES).filter(([, d]) => this.night >= d.from);
+    // später in der Nacht werden die stärkeren Handys häufiger
+    const late = (this.wave - 1) / Math.max(1, this.waves - 1);
+    const w = opts.map(([k, d], i) => d.w * (1 + late * i * 0.5));
+    let x = r() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < opts.length; i++) { x -= w[i]; if (x <= 0) return opts[i][0]; }
+    return opts[opts.length - 1][0];
+  }
+  // Handys pingen, Buffs laufen ab
+  stepPhones(dt) {
+    for (const p of this.phones) {
+      const d = PHONES[p.kind];
+      p.cd -= dt;
+      if (p.cd > 0) continue;
+      p.cd = d.every;
+      const hit = this.ghosts.filter((g) => g.alive && (d.global || (p.x - g.x) ** 2 + (p.y - g.y) ** 2 < PHONE_R * PHONE_R));
+      for (const g of hit) this.buff(g, p.kind);
+      this.events.push({ t: 'ping', p, n: hit.length });
+    }
+    for (const g of this.ghosts) {
+      if (!g.bf) continue;
+      for (const k in g.bf) {
+        if (g.bf[k] <= 0) continue;
+        g.bf[k] -= dt;
+        if (g.bf[k] <= 0) { g.bf[k] = 0; if (k === 'call') g.tsh = 0; }
+      }
+    }
+  }
+  buff(g, kind) {
+    const d = PHONES[kind], bf = (g.bf ||= {});
+    // Bosse bekommen die Buffs nur halb so lang
+    bf[kind] = Math.max(bf[kind] || 0, d.dur * (GHOSTS[g.type].boss ? 0.5 : 1));
+    if (kind === 'call') { g.tshMax = Math.round(g.max * 0.3); g.tsh = Math.max(g.tsh || 0, g.tshMax); }
+    if (kind === 'news') g.hp = Math.min(g.max, g.hp + g.max * 0.2);
+  }
+  // Wie viele Geister haben gerade welchen Buff, und wie lange noch höchstens
+  activeBuffs() {
+    const out = {};
+    for (const g of this.ghosts) if (g.alive && g.bf) for (const k in g.bf) if (g.bf[k] > 0) {
+      const o = (out[k] ||= { n: 0, t: 0 }); o.n++; o.t = Math.max(o.t, g.bf[k]);
+    }
+    return out;
+  }
   // Handy auf ein freies Feld neben einem Weg legen
-  placePhone() {
+  placePhone(kind = 'msg') {
     const L = this.level, r = this.phoneR || Math.random, cand = [];
     for (const ro of L.routes) for (const [x, y] of ro.tiles.slice(2, -2)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx, ny = y + dy;
@@ -816,6 +877,6 @@ export class Game {
     }
     if (!cand.length) return null;
     const [x, y] = cand[Math.floor(r() * cand.length)];
-    return { x, y, id: this.nextId++ };
+    return { x, y, id: this.nextId++, kind, cd: 1.5 };
   }
 }

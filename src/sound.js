@@ -45,6 +45,8 @@ const SOUNDS = {
   boss: () => { tone(55, 1.4, { type: 'sawtooth', vol: 0.12, slide: 0.8 }); tone(58, 1.4, { type: 'sawtooth', vol: 0.1, slide: 0.8 }); },
   win: () => [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.5, { type: 'triangle', vol: 0.08, delay: i * 0.12 })),
   phone: () => { tone(1320, 0.07, { type: 'square', vol: 0.04 }); tone(1320, 0.07, { type: 'square', vol: 0.04, delay: 0.12 }); },
+  ping: () => { tone(1760, 0.05, { type: 'sine', vol: 0.035 }); tone(2200, 0.06, { type: 'sine', vol: 0.03, delay: 0.07 }); },
+  alarm: () => { for (let i = 0; i < 4; i++) tone(i % 2 ? 1046 : 1318, 0.09, { type: 'square', vol: 0.035, delay: i * 0.11 }); },
   phoneOff: () => tone(500, 0.08, { type: 'triangle', vol: 0.06, slide: 0.6 }),
   light: () => { tone(1800, 0.03, { type: 'square', vol: 0.06 }); tone(260, 0.6, { vol: 0.08, slide: 1.4, delay: 0.03 }); },
   gold: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.07, delay: i * 0.05 })),

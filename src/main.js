@@ -9,7 +9,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   Game, FINAL_NIGHT, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
-  WEATHER, EVENTS, CHARMS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
+  WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
 import { enabled as lbEnabled, topScores, submitScore, topDaily, submitDaily, CONFIG as LB, newCode, cleanCode, showCode, cloudSave, cloudLoad } from './leaderboard.js';
@@ -596,8 +596,13 @@ function makeGhost(gh) {
   if (gh.shieldMax) { shield = new Mesh(new SphereGeometry(0.75, 20, 14), new MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.25, blending: AdditiveBlending, depthWrite: false })); shield.position.y = 0.55; g.add(shield); }
   const mark = new Mesh(new RingGeometry(0.32, 0.4, 24), new MeshBasicMaterial({ color: 0xc9a8ff, transparent: true, opacity: 0.8, side: DoubleSide, depthWrite: false }));
   mark.rotation.x = -Math.PI / 2; mark.position.y = 0.03; mark.visible = false; root.add(mark);
+  // Handy-Buffs: farbiger Ring am Boden, darüber ein grüner Balken für das Anruf-Schild
+  const aura = new Mesh(new RingGeometry(0.42, 0.56, 28), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+  aura.rotation.x = -Math.PI / 2; aura.position.y = 0.04; aura.visible = false; root.add(aura);
+  const tfg = new Mesh(planeGeo, new MeshBasicMaterial({ color: PHONES.call.color, transparent: true, depthTest: false }));
+  tfg.scale.set(0.68, 0.04, 1); tfg.position.set(0, -0.07, 0.002); tfg.renderOrder = 12; tfg.visible = false; bar.add(tfg);
   world.add(root);
-  const v = { root, g, body, bar, bg, fg, sbg, sfg, shield, mark, extra, anim: look.anim, baseOpacity: look.opacity, hover: look.hover ?? 0.12, phase: Math.random() * 6, dying: 0, last: toWorld(gh.x, gh.y) };
+  const v = { root, g, body, bar, bg, fg, sbg, sfg, shield, mark, aura, tfg, extra, anim: look.anim, baseOpacity: look.opacity, hover: look.hover ?? 0.12, phase: Math.random() * 6, dying: 0, last: toWorld(gh.x, gh.y) };
   root.position.copy(toWorld(gh.x, gh.y));
   ghostViews.set(gh.id, v);
   return v;
@@ -717,10 +722,11 @@ const phoneGeo = new BoxGeometry(0.24, 0.04, 0.42);
 function makePhone(p) {
   const g = new Group();
   const body = new Mesh(phoneGeo, std(0x15161c, { roughness: 0.3 })); body.position.y = 0.04; g.add(body);
-  const screen = new Mesh(planeGeo, new MeshBasicMaterial({ color: 0xbfe0ff })); screen.rotation.x = -Math.PI / 2; screen.scale.set(0.2, 0.36, 1); screen.position.y = 0.065; g.add(screen);
-  const glow = new Mesh(planeGeo, glowMat(0x8fc8ff, 0.7)); glow.rotation.x = -Math.PI / 2; glow.scale.setScalar(1.6); glow.position.y = 0.07; g.add(glow);
-  const ring = new Mesh(new RingGeometry(2.4, 2.5, 48), new MeshBasicMaterial({ color: 0x8fc8ff, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
+  const col = PHONES[p.kind].color;
+  const screen = new Mesh(planeGeo, new MeshBasicMaterial({ color: col })); screen.rotation.x = -Math.PI / 2; screen.scale.set(0.2, 0.36, 1); screen.position.y = 0.065; g.add(screen);
+  const glow = new Mesh(planeGeo, glowMat(col, 0.7)); glow.rotation.x = -Math.PI / 2; glow.scale.setScalar(1.6); glow.position.y = 0.07; g.add(glow);
+  const ring = new Mesh(new RingGeometry(PHONE_R - 0.1, PHONE_R, 48), new MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; ring.visible = !PHONES[p.kind].global; g.add(ring);
   g.position.copy(toWorld(p.x, p.y, 0)); g.rotation.y = (p.id % 7) * 0.6;
   world.add(g);
   phoneViews.set(p.id, { g, screen, glow, ring, p });
@@ -750,6 +756,12 @@ function handleEvents() {
     } else if (e.t === 'chain') {
       zigzag(e.first ? toWorld(e.tower.x, e.tower.y, 0.9) : ghostPos(e.from), ghostPos(e.to), 0xff9ad5);
       sfx('chain');
+    } else if (e.t === 'ping') {
+      const d = PHONES[e.p.kind], R = d.global ? Math.max(game.level.W, game.level.H) * 0.75 : PHONE_R;
+      const ring = new Mesh(new RingGeometry(0.88, 1, 48), new MeshBasicMaterial({ color: d.color, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+      ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(e.p.x, e.p.y, 0.06));
+      addFx(ring, d.global ? 1.4 : 0.8, (f, k) => { ring.scale.setScalar(0.2 + (1 - k) * R); ring.material.opacity = k * 0.8; });
+      sfx(e.p.kind === 'alarm' ? 'alarm' : 'ping');
     } else if (e.t === 'pulse') {
       const ring = new Mesh(new RingGeometry(0.9, 1, 48), new MeshBasicMaterial({ color: 0x7fd8c8, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
       ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(e.tower.x, e.tower.y, 0.05));
@@ -1028,6 +1040,12 @@ function doSell() {
   game.sell(selected); sfx('sell'); select(null);
 }
 
+// Aktive Handy-Buffs, feste Reihenfolge, ganze Sekunden, damit die Zeile ruhig bleibt
+function buffSummary(g) {
+  const b = g.activeBuffs(), ks = Object.keys(PHONES).filter((k) => b[k]);
+  if (!ks.length) return '';
+  return `<br><b>${tr('buffsLbl')}</b> ` + ks.map((k) => `<span class="gh" style="--c:#${PHONES[k].color.toString(16).padStart(6, '0')}" title="${PHONES[k].info}">📱 ${PHONES[k].name} ${b[k].n}× · ${Math.ceil(b[k].t)} s</span>`).join(' ');
+}
 function waveSummary(list) {
   if (!list) return tr('lastWaveDone');
   const c = {};
@@ -1042,7 +1060,7 @@ function waveSummary(list) {
 let hudCache = '';
 function renderHud() {
   const g = game;
-  const key = [g.night, g.wave, g.ruhe, Math.floor(g.mut), g.state, speed, paused, g.offer && g.offer.id, g.light.used, g.charms.length, g.state === 'wave' ? g.queue.length + ':' + g.ghosts.length : ''].join('|');
+  const key = [g.night, g.wave, g.ruhe, Math.floor(g.mut), g.state, speed, paused, g.offer && g.offer.id, g.light.used, g.charms.length, g.state === 'wave' ? g.queue.length + ':' + g.ghosts.length + ':' + buffSummary(g) : ''].join('|');
   if (key === hudCache) return;
   hudCache = key;
   requestAnimationFrame(() => document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px'));
@@ -1068,7 +1086,7 @@ function renderHud() {
   // (der gute Gedanke bleibt eine Überraschung, bis er da ist)
   const left = g.state === 'wave' ? g.queue.filter(([, k]) => k !== 'gold').concat(g.ghosts.map((h) => [0, h.type])) : null;
   $('next').innerHTML = g.state === 'build' ? `<b>${tr('nextWave')}</b> ${waveSummary(g.preview)}`
-    : left && left.length ? `<b>${tr('waveLeft')}</b> ${waveSummary(left)}` : '';
+    : left && left.length ? `<b>${tr('waveLeft')}</b> ${waveSummary(left)}${buffSummary(g)}` : '';
   speedLabel();
   pauseLabel();
   document.querySelectorAll('.tbtn').forEach((b) => b.classList.toggle('poor', g.mut < TOWERS[b.dataset.type].cost));
@@ -1618,6 +1636,17 @@ function animate(dt) {
     v.body.material.color.setHex(tint);
     v.body.material.opacity = g.visible ? v.baseOpacity : 0.1 + 0.05 * Math.sin(clock * 5 + g.id);
     v.mark.visible = g.mark > 0 && g.visible;
+    const bk = g.bf ? Object.keys(PHONES).filter((k) => g.bf[k] > 0) : [];
+    v.aura.visible = bk.length > 0 && g.visible;
+    if (v.aura.visible) {
+      // mehrere Buffs: Farbe wechselt reihum
+      const k = bk[Math.floor(clock * 1.5) % bk.length];
+      v.aura.material.color.setHex(PHONES[k].color);
+      v.aura.material.opacity = 0.55 + 0.3 * Math.sin(clock * 6 + g.id);
+      v.aura.rotation.z += fdt * 2;
+    }
+    v.tfg.visible = g.visible && g.tsh > 0;
+    if (v.tfg.visible) { const kt = Math.min(1, g.tsh / g.tshMax); v.tfg.scale.x = 0.68 * kt; v.tfg.position.x = -0.34 * (1 - kt); }
     if (v.shield) { v.shield.visible = g.shield > 0; v.shield.scale.setScalar(0.7 + 0.3 * g.shield / g.shieldMax); v.shield.material.opacity = 0.15 + 0.1 * Math.sin(clock * 4); }
     if (v.extra) v.extra.rotation.z += fdt * 2;
     // Lebensbalken immer da: grau beim Laufen, kräftig, solange ein Turm auf den Geist zielt oder ihn trifft
@@ -1720,7 +1749,7 @@ function animate(dt) {
   for (const [id, v] of phoneViews) {
     if (!game.phones.includes(v.p)) { removePhone(id); continue; }
     const k = 0.5 + 0.5 * Math.sin(clock * 9);
-    v.screen.material.color.setHSL(0.58, 0.8, 0.6 + 0.35 * k);
+    v.screen.material.color.setHex(PHONES[v.p.kind].color).offsetHSL(0, 0, 0.15 * k);
     v.glow.material.opacity = 0.4 + 0.5 * k;
     v.ring.material.opacity = 0.2 + 0.2 * k;
     v.g.position.y = Math.abs(Math.sin(clock * 18)) * 0.03 * k;

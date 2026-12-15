@@ -59,7 +59,9 @@ for (let s = 0; s < SEEDS; s++) {
     while (g.state !== 'won' && g.state !== 'lost') {
       botBuild(g, k);
       g.startWave();
-      let t = 0; while (g.state === 'wave' && t < 3000) { g.step(1 / 30); t += 1 / 30; }
+      // Bot schaltet Handys nach REACT Sekunden stumm (Standard 4, wie ein Mensch, der kurz hinschaut)
+      const react = +(process.env.REACT ?? 4);
+      let t = 0; while (g.state === 'wave' && t < 3000) { g.step(1 / 30); t += 1 / 30; for (const p of g.phones.slice()) { p.age = (p.age || 0) + 1 / 30; if (p.age > react) g.dismissPhone(p); } }
     }
     if (process.env.DBG) console.log(n, g.state, JSON.stringify(g.leakTypes), g.towers.map((t) => t.type[0] + t.level).join(' '), 'mut', Math.round(g.mut));
     if (g.state === 'lost') { line.push(`✗${n}(W${g.wave})`); break; }

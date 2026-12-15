@@ -87,7 +87,12 @@ Manche Geister flüstern beim Auftauchen einen Gedanken („Hab ich den Herd aus
 - **Zimmer:** Holzdielen mit zufälligen Teppichen, Tapetenwände rundherum. Die Wand zur Kamera hin klappt automatisch auf Sockelhöhe weg.
 - **Lichtschalter** (L): einmal pro Nacht ab Welle 3. 5 s lang sind alle Geister halb so schnell und sichtbar.
 - **Kram wegräumen:** Kram anklicken, für 25 + 5 × Nacht Mut wird das Feld bebaubar.
-- **Handys:** Ab Nacht 2 leuchtet manchmal ein Handy neben dem Weg auf. Geister im Umkreis von 2,5 Feldern sind 40 % schneller, bis man es antippt.
+- **Handys:** Ab Nacht 2 leuchtet manchmal ein Handy neben dem Weg auf. Es pingt alle paar Sekunden und buffert Geister im Umkreis von 2,5 Feldern, bis man es antippt. Die Art sieht man erst, wenn es leuchtet (Farbe), aktive Buffs stehen oben unter „Diese Welle noch“. Ein Buff läuft weiter, auch wenn das Handy schon stumm ist. Bosse bekommen Buffs nur halb so lang.
+  - Nachricht (blau, ab Nacht 2): +40 % Tempo, 6 s
+  - Anruf (grün, ab 3): Schild von 30 % der Leben, 10 s
+  - Feed (pink, ab 4): unsichtbar, 8 s
+  - Push-News (rot, ab 5): heilt 20 %, 30 % weniger Schaden, 6 s
+  - Wecker (gelb, ab 8): alle Geister auf dem Feld +25 % Tempo, 12 s
 - **Wetter** je Nacht aus dem Seed: klar, Vollmond (Licht +15 % Reichweite), Gewitter (Funken +1 Sprung), Regen (Geister −8 % Tempo), Nebel (Reichweite −8 %, +15 % Mut).
 - **Angebote** zwischen den Wellen (ab Nacht 2, 40 %): Gedanke klopft an, Tee, Fenster auf, alte Fotos, lieber grübeln.
 - **Guter Gedanke:** seltener schneller goldener Geist (18 % pro Welle ab Nacht 2), gibt 40 + 8 × Nacht Mut, kostet nichts, wenn er durchkommt.

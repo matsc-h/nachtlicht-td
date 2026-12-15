@@ -1,7 +1,7 @@
 // Nachtlicht – Sprachen. Deutsch ist die Grundlage: fehlt ein Text in einer Sprache, steht dort der deutsche.
 // Die Inhalte aus core.js (Türme, Geister, Flüstern) werden beim Umstellen direkt in den Objekten ersetzt,
 // damit der übrige Code einfach TOWERS[k].name usw. lesen kann.
-import { TOWERS, GHOSTS, DTYPES, WHISPERS, WEATHER, EVENTS, CHARMS } from './core.js';
+import { TOWERS, GHOSTS, DTYPES, WHISPERS, WEATHER, EVENTS, CHARMS, PHONES } from './core.js';
 
 export const LANGS = { de: 'Deutsch', en: 'English', es: 'Español', fr: 'Français' };
 const LOCALES = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR' };
@@ -80,7 +80,7 @@ const S = {
     settings: 'Einstellungen', sWeather: 'Wetter', sCharms: 'Talismane',
     light: 'Licht', tLight: 'Lichtschalter: einmal pro Nacht ab Welle 3. 5 s lang sind alle Geister halb so schnell und sichtbar (L).',
     lightOn: 'Licht an!', lightLater: 'Der Lichtschalter geht ab Welle 3, einmal pro Nacht.',
-    tonight: 'heute Nacht', weatherNote: 'Das Wetter wechselt jede Nacht zufällig. Die erste Nacht ist immer klar.', phonePaused: 'In der Pause geht das nicht.', phoneMsg: 'Ein Handy leuchtet auf und macht Geister in der Nähe schneller. Antippen schaltet es stumm.',
+    tonight: 'heute Nacht', weatherNote: 'Das Wetter wechselt jede Nacht zufällig. Die erste Nacht ist immer klar.', phonePaused: 'In der Pause geht das nicht.', phoneMsg: 'Ein Handy leuchtet auf und gibt Geistern in der Nähe Buffs. Antippen schaltet es stumm.', buffsLbl: 'Buffs:',
     k_socken: 'Dreckige Socken', k_waesche: 'Kleiderhaufen', k_decke: 'Bettwäsche', k_korb: 'Wäschekorb', k_buecher: 'Bücherstapel', k_schuhe: 'Schuhe',
     clutterDesc: 'Hier kann man nicht bauen. Räum auf, dann ist das Feld frei.', clearBtn: 'Wegräumen',
     offerAuto: 'Ohne Antwort startet die Welle in {s} s.', quit: 'Beenden', restartNight: 'Nacht neu starten', restartDaily: 'Zimmer neu starten', sure: 'Wirklich? Nochmal klicken', toRun: 'Zum normalen Durchlauf', saveCode: 'Spielstand-Code', codeInfo: 'Mit diesem Code lädst du deinen Spielstand in einem anderen Browser. Er bleibt immer gleich und wird nach jeder Änderung automatisch gesichert. Wer den Code kennt, kann den Spielstand laden.', codeSynced: 'Zuletzt gesichert: {t}', codeSaving: 'Wird gesichert …', copy: 'Kopieren', copied: 'Kopiert', codeLoadLbl: 'Code aus einem anderen Browser laden:', loadBtn: 'Laden', codeBad: 'Der Code hat 8 Zeichen.', codeWarn: 'Der Spielstand in diesem Browser wird ersetzt.', codeNone: 'Zu diesem Code gibt es keinen Spielstand.', offerTitle: 'Zwischendurch', take: 'Annehmen', skip: 'Lieber nicht',
@@ -154,7 +154,7 @@ const S = {
     settings: 'Settings', sWeather: 'Weather', sCharms: 'Charms',
     light: 'Light', tLight: 'Light switch: once per night from wave 3. For 5 s all ghosts are half as fast and visible (L).',
     lightOn: 'Lights on!', lightLater: 'The light switch works from wave 3, once per night.',
-    tonight: 'tonight', weatherNote: 'The weather changes randomly every night. The first night is always clear.', phonePaused: 'Not while paused.', phoneMsg: 'A phone lights up and makes nearby ghosts faster. Tap it to silence it.',
+    tonight: 'tonight', weatherNote: 'The weather changes randomly every night. The first night is always clear.', phonePaused: 'Not while paused.', phoneMsg: 'A phone lights up and buffs nearby ghosts. Tap it to silence it.', buffsLbl: 'Buffs:',
     k_socken: 'Dirty socks', k_waesche: 'Pile of clothes', k_decke: 'Bedding', k_korb: 'Laundry basket', k_buecher: 'Stack of books', k_schuhe: 'Shoes',
     clutterDesc: 'You can’t build here. Tidy up and the tile is free.', clearBtn: 'Tidy up',
     offerAuto: 'Without an answer the wave starts in {s} s.', quit: 'Quit', restartNight: 'Restart night', restartDaily: 'Restart room', sure: 'Sure? Click again', toRun: 'Back to the regular run', saveCode: 'Save code', codeInfo: 'Use this code to load your progress in another browser. It never changes and is saved automatically after every change. Anyone who knows the code can load the save.', codeSynced: 'Last saved: {t}', codeSaving: 'Saving …', copy: 'Copy', copied: 'Copied', codeLoadLbl: 'Load a code from another browser:', loadBtn: 'Load', codeBad: 'The code has 8 characters.', codeWarn: 'The progress in this browser will be replaced.', codeNone: 'There is no save for this code.', offerTitle: 'Meanwhile', take: 'Accept', skip: 'Rather not',
@@ -228,7 +228,7 @@ const S = {
     settings: 'Ajustes', sWeather: 'Tiempo', sCharms: 'Amuletos',
     light: 'Luz', tLight: 'Interruptor: una vez por noche desde la oleada 3. Durante 5 s todos los fantasmas van a mitad de velocidad y se ven (L).',
     lightOn: '¡Luz!', lightLater: 'El interruptor funciona desde la oleada 3, una vez por noche.',
-    tonight: 'esta noche', weatherNote: 'El tiempo cambia al azar cada noche. La primera noche siempre está despejada.', phonePaused: 'No se puede durante la pausa.', phoneMsg: 'Un móvil se ilumina y acelera a los fantasmas cercanos. Tócalo para silenciarlo.',
+    tonight: 'esta noche', weatherNote: 'El tiempo cambia al azar cada noche. La primera noche siempre está despejada.', phonePaused: 'No se puede durante la pausa.', phoneMsg: 'Un móvil se ilumina y potencia a los fantasmas cercanos. Tócalo para silenciarlo.', buffsLbl: 'Mejoras:',
     k_socken: 'Calcetines sucios', k_waesche: 'Montón de ropa', k_decke: 'Ropa de cama', k_korb: 'Cesto de ropa', k_buecher: 'Pila de libros', k_schuhe: 'Zapatos',
     clutterDesc: 'Aquí no se puede construir. Ordena y la casilla queda libre.', clearBtn: 'Recoger',
     offerAuto: 'Sin respuesta, la oleada empieza en {s} s.', quit: 'Salir', restartNight: 'Reiniciar noche', restartDaily: 'Reiniciar cuarto', sure: '¿Seguro? Pulsa otra vez', toRun: 'Volver a la partida normal', saveCode: 'Código de partida', codeInfo: 'Con este código cargas tu partida en otro navegador. Nunca cambia y se guarda solo tras cada cambio. Quien conozca el código puede cargar la partida.', codeSynced: 'Guardado por última vez: {t}', codeSaving: 'Guardando …', copy: 'Copiar', copied: 'Copiado', codeLoadLbl: 'Cargar un código de otro navegador:', loadBtn: 'Cargar', codeBad: 'El código tiene 8 caracteres.', codeWarn: 'Se reemplazará la partida de este navegador.', codeNone: 'No hay ninguna partida con este código.', offerTitle: 'Mientras tanto', take: 'Aceptar', skip: 'Mejor no',
@@ -302,7 +302,7 @@ const S = {
     settings: 'Réglages', sWeather: 'Météo', sCharms: 'Porte-bonheur',
     light: 'Lumière', tLight: 'Interrupteur : une fois par nuit dès la vague 3. Pendant 5 s, tous les fantômes vont deux fois moins vite et sont visibles (L).',
     lightOn: 'Lumière !', lightLater: 'L’interrupteur marche dès la vague 3, une fois par nuit.',
-    tonight: 'cette nuit', weatherNote: 'La météo change au hasard chaque nuit. La première nuit est toujours claire.', phonePaused: 'Pas pendant la pause.', phoneMsg: 'Un téléphone s’allume et accélère les fantômes proches. Touche-le pour le faire taire.',
+    tonight: 'cette nuit', weatherNote: 'La météo change au hasard chaque nuit. La première nuit est toujours claire.', phonePaused: 'Pas pendant la pause.', phoneMsg: 'Un téléphone s’allume et renforce les fantômes proches. Touche-le pour le faire taire.', buffsLbl: 'Bonus :',
     k_socken: 'Chaussettes sales', k_waesche: 'Tas de vêtements', k_decke: 'Draps', k_korb: 'Panier à linge', k_buecher: 'Pile de livres', k_schuhe: 'Chaussures',
     clutterDesc: 'Impossible de construire ici. Range, et la case est libre.', clearBtn: 'Ranger',
     offerAuto: 'Sans réponse, la vague démarre dans {s} s.', quit: 'Quitter', restartNight: 'Recommencer la nuit', restartDaily: 'Recommencer la chambre', sure: 'Sûr ? Clique encore', toRun: 'Retour à la partie normale', saveCode: 'Code de sauvegarde', codeInfo: 'Avec ce code, tu charges ta partie dans un autre navigateur. Il ne change jamais et la sauvegarde se fait seule après chaque changement. Toute personne qui connaît le code peut charger la partie.', codeSynced: 'Dernière sauvegarde : {t}', codeSaving: 'Sauvegarde …', copy: 'Copier', copied: 'Copié', codeLoadLbl: 'Charger un code d’un autre navigateur :', loadBtn: 'Charger', codeBad: 'Le code fait 8 caractères.', codeWarn: 'La partie de ce navigateur sera remplacée.', codeNone: 'Aucune sauvegarde pour ce code.', offerTitle: 'Entre-temps', take: 'Accepter', skip: 'Plutôt pas',
@@ -360,6 +360,13 @@ const C = {
       klar: ['Clear night', 'Nothing special.'], vollmond: ['Full moon', 'Light towers reach 15 % farther.'],
       gewitter: ['Thunderstorm', 'Sparks jump one more time.'], regen: ['Rain', 'Everything is calmer: ghosts 8 % slower.'],
       nebel: ['Fog', 'All towers reach 8 % less far, but each ghost gives 15 % more courage.'],
+    },
+    phones: {
+      msg: ['Message', 'Nearby ghosts get 40 % faster for 6 s.'],
+      call: ['Call', 'Nearby ghosts get a shield worth 30 % of their life for 10 s.'],
+      feed: ['Feed', 'Nearby ghosts turn invisible for 8 s. The diary reveals them.'],
+      news: ['Push news', 'Heals nearby ghosts by 20 % and makes them take 30 % less damage for 6 s.'],
+      alarm: ['Alarm clock', 'Rings loudly: all ghosts on the board get 25 % faster for 12 s.'],
     },
     events: {
       klopf: ['A thought knocks', 'Let it in: +{mut} courage, but 2 more shadows come next wave.'],
@@ -427,6 +434,13 @@ const C = {
       gewitter: ['Tormenta', 'Las chispas saltan una vez más.'], regen: ['Lluvia', 'Todo está más tranquilo: fantasmas un 8 % más lentos.'],
       nebel: ['Niebla', 'Todas las torres llegan un 8 % menos lejos, pero cada fantasma da un 15 % más de valor.'],
     },
+    phones: {
+      msg: ['Mensaje', 'Los fantasmas cercanos van un 40 % más rápido durante 6 s.'],
+      call: ['Llamada', 'Los fantasmas cercanos reciben un escudo del 30 % de su vida durante 10 s.'],
+      feed: ['Feed', 'Los fantasmas cercanos se vuelven invisibles durante 8 s. El diario los descubre.'],
+      news: ['Noticia', 'Cura un 20 % a los fantasmas cercanos y reciben un 30 % menos de daño durante 6 s.'],
+      alarm: ['Despertador', 'Suena fuerte: todos los fantasmas del tablero van un 25 % más rápido durante 12 s.'],
+    },
     events: {
       klopf: ['Un pensamiento llama', 'Déjalo entrar: +{mut} de valor, pero en la siguiente oleada vienen 2 sombras más.'],
       tee: ['Preparar té', 'Levantarse un momento a hacer té: +2 de calma por {cost} de valor.'],
@@ -493,6 +507,13 @@ const C = {
       gewitter: ['Orage', 'Les étincelles rebondissent une fois de plus.'], regen: ['Pluie', 'Tout est plus calme : fantômes 8 % plus lents.'],
       nebel: ['Brouillard', 'Toutes les tours portent 8 % moins loin, mais chaque fantôme rapporte 15 % de courage en plus.'],
     },
+    phones: {
+      msg: ['Message', 'Les fantômes proches vont 40 % plus vite pendant 6 s.'],
+      call: ['Appel', 'Les fantômes proches reçoivent un bouclier de 30 % de leur vie pendant 10 s.'],
+      feed: ['Fil d’actu', 'Les fantômes proches deviennent invisibles pendant 8 s. Le journal les révèle.'],
+      news: ['Alerte info', 'Soigne les fantômes proches de 20 % et réduit leurs dégâts subis de 30 % pendant 6 s.'],
+      alarm: ['Réveil', 'Sonne fort : tous les fantômes du plateau vont 25 % plus vite pendant 12 s.'],
+    },
     events: {
       klopf: ['Une pensée frappe', 'Laisse-la entrer : +{mut} courage, mais 2 ombres de plus à la vague suivante.'],
       tee: ['Faire du thé', 'Se lever un instant pour faire du thé : +2 calme pour {cost} courage.'],
@@ -536,6 +557,7 @@ export const ACH_ORDER = Object.keys(ACH_DE);
 export const ach = (id) => { const a = (C[cur].ach || {})[id] || ACH_DE[id]; return { name: a[0], desc: a[1] }; };
 C.de = {
   weather: Object.fromEntries(Object.entries(WEATHER).map(([k, d]) => [k, [d.name, d.info]])),
+  phones: Object.fromEntries(Object.entries(PHONES).map(([k, d]) => [k, [d.name, d.info]])),
   events: Object.fromEntries(Object.entries(EVENTS).map(([k, d]) => [k, [d.name, d.info]])),
   charms: Object.fromEntries(Object.entries(CHARMS).map(([k, d]) => [k, [d.name, d.info]])),
   dtypes: Object.fromEntries(Object.entries(DTYPES).map(([k, d]) => [k, d.name])),
@@ -557,7 +579,7 @@ export function setLang(l) {
     d.paths.a.name = a[0]; d.paths.a.desc = a[1]; d.paths.b.name = b[0]; d.paths.b.desc = b[1];
   }
   for (const k in GHOSTS) { const [name, info] = (k === 'gold' ? c.gold : c.ghosts[k]) || base.ghosts[k]; GHOSTS[k].name = name; GHOSTS[k].info = info; }
-  for (const [obj, key] of [[WEATHER, 'weather'], [EVENTS, 'events'], [CHARMS, 'charms']]) {
+  for (const [obj, key] of [[WEATHER, 'weather'], [PHONES, 'phones'], [EVENTS, 'events'], [CHARMS, 'charms']]) {
     for (const k in obj) { const [name, info] = (c[key] || {})[k] || base[key][k]; obj[k].name = name; obj[k].info = info; }
   }
   WHISPERS.splice(0, WHISPERS.length, ...c.whispers);
@@ -584,7 +606,7 @@ export const _check = () => {
     for (const k of Object.keys(S.de)) if (!(k in S[l])) miss.push(l + ':' + k);
     for (const k in TOWERS) if (!C[l].towers[k]) miss.push(l + ':tower:' + k);
     for (const k in GHOSTS) if (!(k === 'gold' ? C[l].gold || C[l].ghosts.gold : C[l].ghosts[k])) miss.push(l + ':ghost:' + k);
-    for (const key of ['weather', 'events', 'charms']) for (const k in { weather: WEATHER, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
+    for (const key of ['weather', 'phones', 'events', 'charms']) for (const k in { weather: WEATHER, phones: PHONES, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
     if (l !== 'de') for (const k of ACH_ORDER) if (!C[l].ach[k]) miss.push(l + ':ach:' + k);
     if (C[l].whispers.length !== C.de.whispers.length) miss.push(l + ':whispers');
   }
