@@ -728,7 +728,8 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   hoverTile = t;
   if (!t) { select(null); return; }
   const ph = game.phoneAt(t.x, t.y);
-  if (ph) { game.dismissPhone(ph); handleEvents(); return; }
+  // Handys nur im laufenden Spiel stummschalten, nicht in der Pause
+  if (ph) { if (paused) { sfx('no'); showTip(tr('phonePaused')); } else { game.dismissPhone(ph); handleEvents(); } return; }
   const tower = game.towerAt(t.x, t.y);
   if (tower) { setBuild(null); select(tower); return; }
   if (!buildType && game.tileAt(t.x, t.y) === CLUTTER) { select({ clutter: true, x: t.x, y: t.y }); return; }
