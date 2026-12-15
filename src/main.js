@@ -16,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'nachtlicht-v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) { /* ohne Speicher spielen */ }
-const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false }, saved);
+const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false, info: true }, saved);
 const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* egal */ } };
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -454,6 +454,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'v' && selected) doSell();
   else if (e.key === 'p') togglePause();
   else if (e.key === 'f') cycleSpeed();
+  else if (e.key === 'i') $('infoBtn').click();
 });
 
 // ---------------------------------------------------------------- Oberfläche
@@ -465,7 +466,7 @@ function buildBar() {
     const b = document.createElement('button');
     b.className = 'tbtn'; b.dataset.type = k; b.setAttribute('aria-pressed', 'false');
     b.style.setProperty('--c', '#' + d.color.toString(16).padStart(6, '0'));
-    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${d.cost} Mut</span><kbd>${i + 1}</kbd>`;
+    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${d.cost} Mut</span><kbd>${i + 1}</kbd><small class="tdesc">${d.desc}</small>`;
     b.title = d.desc;
     b.onclick = () => setBuild(k);
     bar.appendChild(b);
@@ -548,6 +549,9 @@ function togglePause() { paused = !paused; }
 $('waveBtn').onclick = startWave;
 $('speedBtn').onclick = cycleSpeed;
 $('pauseBtn').onclick = togglePause;
+const applyInfo = () => { document.body.classList.toggle('noinfo', !save.info); $('infoBtn').setAttribute('aria-pressed', String(save.info)); };
+$('infoBtn').onclick = () => { save.info = !save.info; store(); applyInfo(); };
+applyInfo();
 $('autoChk').checked = save.auto;
 $('autoChk').onchange = (e) => { save.auto = e.target.checked; store(); };
 $('soundBtn').onclick = () => { setMuted(!isMuted()); $('soundBtn').textContent = isMuted() ? 'Ton aus' : 'Ton an'; };
@@ -585,7 +589,7 @@ function titleScreen() {
       <li><b>Bauen:</b> Licht unten wählen (oder 1–4), dann auf ein freies Feld klicken. Mit Umschalt mehrere bauen.</li>
       <li><b>Turm anklicken:</b> verbessern (U), verkaufen (V), Ziel wählen.</li>
       <li><b>Kamera:</b> ziehen dreht, Mausrad zoomt, rechte Taste schiebt.</li>
-      <li><b>Leertaste</b> startet die nächste Welle, <b>F</b> ändert das Tempo.</li>
+      <li><b>Leertaste</b> startet die nächste Welle, <b>F</b> ändert das Tempo, <b>I</b> blendet die Beschreibungen ein und aus.</li>
     </ul>
     <div class="acts">
       ${cont ? `<button class="primary" id="contBtn">Weiter bei Nacht ${save.night}</button>` : ''}

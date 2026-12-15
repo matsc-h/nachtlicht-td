@@ -11,7 +11,7 @@ Spielstand (erreichte Nacht, mitgenommener Mut, Ton) liegt im `localStorage`.
 
 **Bedienung:** Licht unten wählen (oder Tasten 1–4), dann auf ein freies Feld klicken (mit Umschalt mehrere hintereinander).
 Turm anklicken zum Verbessern (U), Verkaufen (V) und Ziel wählen. Leertaste startet die nächste Welle, F ändert das Tempo,
-P pausiert. Kamera: ziehen dreht, Mausrad zoomt, rechte Maustaste schiebt.
+P pausiert, I blendet die Beschreibungen unter den Lichtern ein und aus. Kamera: ziehen dreht, Mausrad zoomt, rechte Maustaste schiebt.
 
 ## Mechaniken
 
@@ -23,7 +23,7 @@ P pausiert. Kamera: ziehen dreht, Mausrad zoomt, rechte Maustaste schiebt.
 - **Ruhe** (20) sind die Leben. Ein Geist am Bett kostet 1, ein Schatten 2, ein Albtraum 5. Bei 0: Panikattacke.
 - **Mut** ist das Geld: pro aufgelöstem Geist und pro geschaffter Welle.
 - **Stärker werdende Gegner:** Leben wachsen pro Nacht um 17 % und pro Welle um 14 %, es kommen mehr Geister,
-  neue Arten kommen dazu, und ab Nacht 2 endet jede Nacht mit einem Albtraum (Boss).
+  neue Arten kommen dazu, und jede Nacht endet mit einem Albtraum (Boss, in Nacht 1 ein kleiner).
 - **Vorschau:** Oben links steht, was in der nächsten Welle kommt.
 
 ### Lichter (Türme), je 4 Stufen
@@ -46,7 +46,7 @@ Ziel wählbar: vorderster, hinterster oder stärkster Geist.
 | Flüstern | klein und schnell |
 | Schatten | zäh, langsam, lässt sich nur halb so gut bremsen, kostet 2 Ruhe |
 | Zweifel | zerfällt beim Auflösen in zwei Flüstern |
-| Albtraum | Boss am Ende jeder Nacht, kostet 5 Ruhe |
+| Albtraum | Boss am Ende jeder Nacht (in Nacht 1 schwächer), kostet 5 Ruhe |
 
 Manche Geister flüstern beim Auftauchen einen Gedanken („Hab ich den Herd ausgemacht?“).
 

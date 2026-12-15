@@ -260,7 +260,8 @@ export function makeWave(night, wave, r) {
     out.push([t, type, hpMul]);
     t += bursty ? (i % 5 === 4 ? 3.2 : 0.35) : Math.max(0.45, 1.1 - night * 0.03 - wave * 0.02);
   }
-  if (wave === total && night >= 2) out.push([t + 2, 'albtraum', hpMul * (0.7 + night * 0.08)]);
+  // Jede Nacht endet mit einem Albtraum, in Nacht 1 ein kleiner
+  if (wave === total) out.push([t + 2, 'albtraum', hpMul * (night === 1 ? 0.45 : 0.7 + night * 0.08)]);
   return out;
 }
 
