@@ -924,6 +924,7 @@ function useLight() {
   if (!game.useLight()) { if (game.state === 'wave' && !game.light.used) showTip(tr('lightLater')); return; }
   handleEvents();
 }
+const OFFER_WAIT = 15;
 const WEATHER_ICON = { klar: '✦', vollmond: '☾', gewitter: '⚡', regen: '☂', nebel: '≋' };
 const charmList = (list) => { const c = {}; for (const k of list) c[k] = (c[k] || 0) + 1; return Object.entries(c).map(([k, n]) => `${CHARMS[k].name}${n > 1 ? ' ×' + n : ''}: ${CHARMS[k].info}`).join('\n'); };
 // Angebot zwischen zwei Wellen
@@ -932,9 +933,10 @@ function renderOffer() {
   if (!o || game.state !== 'build') { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
   el.innerHTML = `<b>${tr('offerTitle')}: ${EVENTS[o.id].name}</b><p>${EVENTS[o.id].info.replace('{mut}', o.mut).replace('{cost}', o.cost)}</p>
-    <div class="row"><button class="small primary" id="offerYes" ${game.canTakeOffer() ? '' : 'disabled'}>${tr('take')}</button><button class="small" id="offerNo">${tr('skip')}</button></div>`;
-  $('offerYes').onclick = () => { if (game.answerOffer(true)) { sfx('charm'); hudCache = ''; } };
-  $('offerNo').onclick = () => { game.answerOffer(false); hudCache = ''; };
+    <div class="row"><button class="primary" id="offerYes" ${game.canTakeOffer() ? '' : 'disabled'}>${tr('take')}</button><button id="offerNo">${tr('skip')}</button></div>
+    <span class="count" id="offerCount"></span>`;
+  $('offerYes').onclick = () => { if (game.answerOffer(true)) { sfx('charm'); hudCache = ''; autoT = 0; } };
+  $('offerNo').onclick = () => { game.answerOffer(false); hudCache = ''; autoT = 0; };
 }
 $('lightBtn').onclick = useLight;
 // Einstellungen hinter dem Zahnrad (am Rechner); Klick daneben schließt
@@ -1302,7 +1304,11 @@ function frame(now) {
       const steps = speed * 2;
       for (let i = 0; i < steps; i++) { game.step(dt / 2); handleEvents(); }
     } else handleEvents();
-    if (game.state === 'build' && save.auto && !paused) { autoT += dt; if (autoT > 4) { autoT = 0; startWave(); } } else autoT = 0;
+    // Automatisch: normal nach 4 s, bei offenem Angebot erst nach 15 s ohne Antwort (dann gilt es als abgelehnt)
+    const limit = game.offer ? OFFER_WAIT : 4;
+    if (game.state === 'build' && save.auto && !paused) { autoT += dt; if (autoT > limit) { autoT = 0; startWave(); } } else autoT = 0;
+    const oc = $('offerCount');
+    if (oc) oc.textContent = game.offer && save.auto && game.state === 'build' ? tr('offerAuto', { s: Math.max(0, Math.ceil(limit - autoT)) }) : '';
     animate(dt);
     heartbeat(dt);
     renderHud();
