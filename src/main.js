@@ -808,7 +808,7 @@ function handleEvents() {
       save.life.phones++; store(); if (save.life.phones >= 10) unlock('phone10');
     } else if (e.t === 'waveEnd') {
       sfx('wave');
-      if (game.state === 'build') banner(tr('waveDone', { w: e.wave, b: waveBonus(e.wave) }), 1800);
+      if (game.state === 'build') { banner(tr('waveDone', { w: e.wave, b: waveBonus(e.wave) }), 1800); checkUpdate(); }
     }
   }
   game.events.length = 0;
@@ -1040,11 +1040,18 @@ function doSell() {
   game.sell(selected); sfx('sell'); select(null);
 }
 
+// Dynamische Geisterzahl als kleines Etikett, z. B. „+20 %“, mit Erklärung im Tooltip
+function scaleTag(g) {
+  const p = Math.round((g.scale - 1) * 100);
+  if (!p || !g.preview) return '';
+  const last = g.lastProg == null ? '' : ' ' + tr('scaleLast', { p: Math.round(g.lastProg * 100) });
+  return ` <span class="scl ${p > 0 ? 'up' : 'down'}" title="${tr('scaleTip')}${last}">${p > 0 ? '+' : '−'}${Math.abs(p)} %</span>`;
+}
 // Aktive Handy-Buffs, feste Reihenfolge, ganze Sekunden, damit die Zeile ruhig bleibt
 function buffSummary(g) {
   const b = g.activeBuffs(), ks = Object.keys(PHONES).filter((k) => b[k]);
   if (!ks.length) return '';
-  return `<br><b>${tr('buffsLbl')}</b> ` + ks.map((k) => `<span class="gh" style="--c:#${PHONES[k].color.toString(16).padStart(6, '0')}" title="${PHONES[k].info}">📱 ${PHONES[k].name} ${b[k].n}× · ${Math.ceil(b[k].t)} s</span>`).join(' ');
+  return `<br><b>${tr('buffsLbl')}</b> ` + ks.map((k) => `<span class="gh" style="--c:#${PHONES[k].color.toString(16).padStart(6, '0')}" title="${PHONES[k].info}">📱 ${PHONES[k].name} <i>${PHONES[k].fx}</i> ${b[k].n}× · ${Math.ceil(b[k].t)} s</span>`).join(' ');
 }
 function waveSummary(list) {
   if (!list) return tr('lastWaveDone');
@@ -1063,7 +1070,12 @@ function renderHud() {
   const key = [g.night, g.wave, g.ruhe, Math.floor(g.mut), g.state, speed, paused, g.offer && g.offer.id, g.light.used, g.charms.length, g.state === 'wave' ? g.queue.length + ':' + g.ghosts.length + ':' + buffSummary(g) : ''].join('|');
   if (key === hudCache) return;
   hudCache = key;
-  requestAnimationFrame(() => document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px'));
+  requestAnimationFrame(() => {
+    const st = document.documentElement.style;
+    st.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px');
+    // Turm-Fenster sitzt unter der Wellen-/Buff-Liste, damit es sie nicht verdeckt
+    requestAnimationFrame(() => st.setProperty('--tl', Math.round($('topleft').getBoundingClientRect().bottom) + 'px'));
+  });
   $('hNight').textContent = g.night > FINAL_NIGHT ? `${g.night} ∞` : `${g.night}/${FINAL_NIGHT}`;
   $('hWave').textContent = `${g.wave}/${g.waves}`;
   $('hRuhe').textContent = g.ruhe;
@@ -1085,7 +1097,7 @@ function renderHud() {
   // In der Bauphase die nächste Welle, während der Welle was noch kommt und was noch unterwegs ist
   // (der gute Gedanke bleibt eine Überraschung, bis er da ist)
   const left = g.state === 'wave' ? g.queue.filter(([, k]) => k !== 'gold').concat(g.ghosts.map((h) => [0, h.type])) : null;
-  $('next').innerHTML = g.state === 'build' ? `<b>${tr('nextWave')}</b> ${waveSummary(g.preview)}`
+  $('next').innerHTML = g.state === 'build' ? `<b>${tr('nextWave')}</b>${scaleTag(g)} ${waveSummary(g.preview)}`
     : left && left.length ? `<b>${tr('waveLeft')}</b> ${waveSummary(left)}${buffSummary(g)}` : '';
   speedLabel();
   pauseLabel();
@@ -1139,7 +1151,7 @@ function charmScreen() {
   const was = paused; paused = true;
   const c = {}; for (const k of game.charms) c[k] = (c[k] || 0) + 1;
   overlay(`<h2>${tr('sCharms')}</h2>
-    ${game.charms.length ? `<ul class="achs">${Object.entries(c).map(([k, n]) => `<li class="got"><b>${CHARMS[k].name}${n > 1 ? ` ×${n}` : ''}</b><span>${CHARMS[k].info}</span></li>`).join('')}</ul>` : `<p class="note">${tr('charmNone')}</p>`}
+    ${game.charms.length ? `<ul class="achs">${Object.entries(c).map(([k, n]) => `<li class="got"><b>${CHARMS[k].name}${n > 1 ? ` ×${n} <small>(${tr('charmEff', { e: (2 * (1 - 0.5 ** n)).toLocaleString(locale()) })})</small>` : ''}</b><span>${CHARMS[k].info}</span></li>`).join('')}</ul>` : `<p class="note">${tr('charmNone')}</p>`}
     <p class="note">${tr('charmNote')}</p>
     <div class="acts"><button class="primary" id="charmBack">${tr('back')}</button></div>`);
   $('charmBack').onclick = () => { overlay(null); paused = was; };
@@ -1252,7 +1264,7 @@ function overlay(html) {
 function startNight(night, bonus, seed = null, run = null) {
   overlay(null);
   if (seed == null) seed = (Math.random() * 2 ** 31) | 0;
-  game = new Game(night, seed, bonus, { charms: save.charms || [] });
+  game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1 });
   if (run && run.night === night && run.seed === seed) restoreRun(run);
   save.night = night; save.bonus = bonus; save.seed = seed;
   if (!run) save.run = null;
@@ -1360,7 +1372,7 @@ function snapshot() {
   save.run = {
     night: game.night, seed: game.seed, wave: game.wave, mut: game.mut, ruhe: game.ruhe, stats: game.stats,
     towers: game.towers.map(({ type, x, y, level, path, spent, target, userSet }) => ({ type, x, y, level, path, spent, target, userSet })),
-    cleared: game.cleared, lightUsed: game.light.used, offer: game.offer, nextMods: game.nextMods, preview: game.preview,
+    cleared: game.cleared, lightUsed: game.light.used, offer: game.offer, nextMods: game.nextMods, preview: game.preview, scale: game.scale,
   };
   store();
 }
@@ -1380,7 +1392,8 @@ function restoreRun(run) {
     game.towers.push({ id: game.nextId++, cd: 0, aim: null, ...t });
     game.occupied.add(t.x + ',' + t.y);
   }
-  game.preview = run.preview !== undefined ? run.preview : game.wave < game.waves ? makeWave(game.night, game.wave + 1, game.r) : null;
+  if (run.scale) game.scale = run.scale;
+  game.preview = run.preview !== undefined ? run.preview : game.wave < game.waves ? makeWave(game.night, game.wave + 1, game.r, game.scale) : null;
 }
 const seedName = (seed) => (seed >>> 0).toString(36).toUpperCase();
 
@@ -1417,7 +1430,7 @@ async function showBoard(back) {
 // ---------------------------------------------------------------- Talismane
 let charmOffer = null;
 function charmPickHtml() {
-  charmOffer = charmChoices(game.night, game.seed);
+  charmOffer = charmChoices(game.night, game.seed, save.charms || []);
   return `<div class="charmpick"><b>${tr('charmTitle')}</b><span class="note">${tr('charmNote')}</span>
     <div class="charms">${charmOffer.map((k) => `<button class="charm" data-charm="${k}"><b>${CHARMS[k].name}</b><small>${CHARMS[k].info}</small></button>`).join('')}</div></div>`;
 }
@@ -1516,7 +1529,7 @@ function boardScreen(which) {
 const runEntry = (nights, wave) => ({ nights, wave, killed: save.total.killed + (game?.stats.killed || 0), leaked: save.total.leaked + (game?.stats.leaked || 0) });
 
 function newRun() {
-  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; store();
+  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.scale = 1; store();
   startNight(1, 0);
 }
 function checkEnd() {
@@ -1526,7 +1539,7 @@ function checkEnd() {
     game.ended = true;
     const bonus = carryOver(game);
     save.best = Math.max(save.best, game.night);
-    save.night = game.night + 1; save.bonus = bonus; save.seed = null; save.run = null;
+    save.night = game.night + 1; save.bonus = bonus; save.seed = null; save.run = null; save.scale = game.scale;
     save.total.killed += game.stats.killed; save.total.leaked += game.stats.leaked;
     store();
     sfx('win');
@@ -1775,6 +1788,26 @@ window.NL = { get game() { return game; }, startDaily, unlock, achScreen, boardS
 
 // Beim Veröffentlichen ersetzt der Pages-Workflow __BUILD__ durch Commit und Zeit; lokal steht dort nichts.
 const isLocal = $('build').textContent.includes('__BUILD');
+// Nach jeder Welle: läuft noch die aktuelle Version von GitHub Pages? Sonst fragen, ob neu geladen werden soll.
+// Geprüft wird in der Bauphase, da ist der Spielstand gerade gespeichert und Neuladen verliert nichts.
+const curSha = $('ver').dataset.sha || '';
+let updDeclined = null, updBusy = false;
+async function checkUpdate() {
+  if (isLocal || updBusy || !curSha || curSha.includes('__')) return;
+  updBusy = true;
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) { const v = await r.json(); if (v.sha && v.sha !== curSha && v.sha !== updDeclined) updatePrompt(v.sha); }
+  } catch (e) { /* offline: einfach weiterspielen */ } finally { updBusy = false; }
+}
+function updatePrompt(sha) {
+  if (!game || game.state !== 'build' || $('overlay').classList.contains('on')) return;
+  const was = paused; paused = true;
+  overlay(`<h2>${tr('updTitle')}</h2><p>${tr('updText')}</p>
+    <div class="acts"><button id="updLater">${tr('updLater')}</button><button class="primary" id="updNow">${tr('updNow')}</button></div>`);
+  $('updNow').onclick = () => { snapKey = ''; snapshot(); store(); location.reload(); };
+  $('updLater').onclick = () => { updDeclined = sha; overlay(null); paused = was; };
+}
 function applyBuildLabel() { if (isLocal) $('build').textContent = tr('local'); }
 applyBuildLabel();
 

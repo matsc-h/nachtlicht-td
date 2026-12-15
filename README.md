@@ -87,6 +87,9 @@ Manche Geister flüstern beim Auftauchen einen Gedanken („Hab ich den Herd aus
 - **Zimmer:** Holzdielen mit zufälligen Teppichen, Tapetenwände rundherum. Die Wand zur Kamera hin klappt automatisch auf Sockelhöhe weg.
 - **Lichtschalter** (L): einmal pro Nacht ab Welle 3. 5 s lang sind alle Geister halb so schnell und sichtbar.
 - **Kram wegräumen:** Kram anklicken, für 25 + 5 × Nacht Mut wird das Feld bebaubar.
+- **Mitwachsende Wellen:** Nach jeder Welle wird gemessen, wie weit die Geister im Schnitt kamen (Schrank = 0 %, Bett = 100 %). Unter 50 % kommen in der nächsten Welle mehr Geister, darüber weniger: höchstens ±10 % pro Welle, insgesamt 70–160 % der normalen Zahl, über Nächte hinweg. Zusätzliche Geister geben halben Mut. Oben bei „Nächste Welle“ steht der aktuelle Wert.
+- **Talismane:** Was man schon hat, wird pro Stück nur ein Drittel so oft angeboten. Gleiche stapeln abnehmend (1 → 1×, 2 → 1,5×, 3 → 1,75×).
+- **Neue Version:** Auf GitHub Pages prüft das Spiel nach jeder Welle `version.json` und fragt, ob neu geladen werden soll.
 - **Handys:** Ab Nacht 2 leuchtet manchmal ein Handy neben dem Weg auf. Es pingt alle paar Sekunden und buffert Geister im Umkreis von 2,5 Feldern, bis man es antippt. Die Art sieht man erst, wenn es leuchtet (Farbe), aktive Buffs stehen oben unter „Diese Welle noch“. Ein Buff läuft weiter, auch wenn das Handy schon stumm ist. Bosse bekommen Buffs nur halb so lang.
   - Nachricht (blau, ab Nacht 2): +40 % Tempo, 6 s
   - Anruf (grün, ab 3): Schild von 30 % der Leben, 10 s

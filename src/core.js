@@ -333,11 +333,11 @@ export const WEATHER = {
 // Handys: pingen alle paar Sekunden und geben Geistern im Umkreis einen Buff für ein paar Sekunden.
 // Welche Art kommt, sieht man erst, wenn es auf dem Boden liegt.
 export const PHONES = {
-  msg: { name: 'Nachricht', info: 'Geister in der Nähe werden 6 s lang 40 % schneller.', color: 0x6fb8ff, dur: 6, every: 3.5, from: 2, w: 3 },
-  call: { name: 'Anruf', info: 'Geister in der Nähe bekommen 10 s lang ein Schild von 30 % ihrer Leben.', color: 0x6fe0a0, dur: 10, every: 5, from: 3, w: 2 },
-  feed: { name: 'Feed', info: 'Geister in der Nähe werden 8 s lang unsichtbar. Das Tagebuch deckt sie auf.', color: 0xff8ad0, dur: 8, every: 5, from: 4, w: 2 },
-  news: { name: 'Push-News', info: 'Heilt Geister in der Nähe um 20 % und gibt ihnen 6 s lang 30 % weniger Schaden.', color: 0xff6a5a, dur: 6, every: 4.5, from: 5, w: 2 },
-  alarm: { name: 'Wecker', info: 'Klingelt laut: Alle Geister auf dem Feld werden 12 s lang 25 % schneller.', color: 0xffd25a, dur: 12, every: 9, from: 8, w: 1.5, global: true },
+  msg: { name: 'Nachricht', info: 'Geister in der Nähe werden 6 s lang 40 % schneller.', fx: '+40 % Tempo', color: 0x6fb8ff, dur: 6, every: 3.5, from: 2, w: 3 },
+  call: { name: 'Anruf', info: 'Geister in der Nähe bekommen 10 s lang ein Schild von 30 % ihrer Leben.', fx: 'Schild 30 %', color: 0x6fe0a0, dur: 10, every: 5, from: 3, w: 2 },
+  feed: { name: 'Feed', info: 'Geister in der Nähe werden 8 s lang unsichtbar. Das Tagebuch deckt sie auf.', fx: 'unsichtbar', color: 0xff8ad0, dur: 8, every: 5, from: 4, w: 2 },
+  news: { name: 'Push-News', info: 'Heilt Geister in der Nähe um 20 % und gibt ihnen 6 s lang 30 % weniger Schaden.', fx: '+20 % Heilung, −30 % Schaden', color: 0xff6a5a, dur: 6, every: 4.5, from: 5, w: 2 },
+  alarm: { name: 'Wecker', info: 'Klingelt laut: Alle Geister auf dem Feld werden 12 s lang 25 % schneller.', fx: 'alle +25 % Tempo', color: 0xffd25a, dur: 12, every: 9, from: 8, w: 1.5, global: true },
 };
 export const PHONE_R = 2.5;
 
@@ -372,9 +372,23 @@ export const CHARMS = {
   werkzeug: { name: 'Schraubenzieher', info: 'Verbessern kostet 10 % weniger.' },
   spardose: { name: 'Spardose', info: 'Jede Nacht startest du mit 30 Mut mehr.' },
 };
-export function charmChoices(night, seed) {
-  const r = rng(seed ^ 0x7a11 ^ night * 131), keys = Object.keys(CHARMS), out = [];
-  while (out.length < 3) { const k = keys[Math.floor(r() * keys.length)]; if (!out.includes(k)) out.push(k); }
+// Drei verschiedene zur Auswahl. Was man schon hat, kommt seltener: pro Stück nur ein Drittel so oft.
+export function charmChoices(night, seed, owned = []) {
+  const r = rng(seed ^ 0x7a11 ^ night * 131), out = [];
+  const n = {}; for (const c of owned) n[c] = (n[c] || 0) + 1;
+  while (out.length < 3) {
+    const keys = Object.keys(CHARMS).filter((k) => !out.includes(k));
+    const w = keys.map((k) => Math.pow(1 / 3, n[k] || 0));
+    let x = r() * w.reduce((a, b) => a + b, 0), pick = keys[keys.length - 1];
+    for (let i = 0; i < keys.length; i++) { x -= w[i]; if (x <= 0) { pick = keys[i]; break; } }
+    out.push(pick);
+  }
+  return out;
+}
+export function charmStacks(list) {
+  const n = {}, out = {};
+  for (const c of list) n[c] = (n[c] || 0) + 1;
+  for (const k in n) out[k] = 2 * (1 - Math.pow(0.5, n[k]));
   return out;
 }
 
@@ -399,10 +413,12 @@ const POOL = [
 export const BALANCE = { hpNight: 1.12, hpWave: 0.2 };
 
 // Eine Welle als Liste [Zeitpunkt, Geisterart, hp-Faktor]
-export function makeWave(night, wave, r) {
+// scale: dynamische Geisterzahl (siehe Game.adapt). Geister über der normalen Zahl geben halben Mut.
+export function makeWave(night, wave, r, scale = 1) {
   const total = nightWaves(night);
   const hpMul = Math.pow(BALANCE.hpNight, night - 1) * (1 + BALANCE.hpWave * (wave - 1));
-  const count = 6 + 2 * wave + Math.floor(night * 0.8);
+  const base = 6 + 2 * wave + Math.floor(night * 0.8);
+  const count = Math.max(3, Math.round(base * scale));
   const pool = POOL.filter(([, n, w]) => night > n || (night === n && wave >= w)).map(([k, , , wt]) => [k, wt]);
   const sum = pool.reduce((s, p) => s + p[1], 0);
   const out = [];
@@ -412,7 +428,7 @@ export function makeWave(night, wave, r) {
   for (let i = 0; i < count; i++) {
     let x = r() * sum, type = pool[0][0];
     for (const [k, w] of pool) { if ((x -= w) < 0) { type = k; break; } }
-    out.push([t, type, hpMul]);
+    out.push(i < base ? [t, type, hpMul] : [t, type, hpMul, 1]);
     const big = GHOSTS[type].hp > 100 ? 1.2 : 0;
     t += big + (bursty ? (i % 5 === 4 ? 3.2 : 0.35) : Math.max(0.45, 1.1 - night * 0.03 - wave * 0.02));
   }
@@ -424,6 +440,10 @@ export function makeWave(night, wave, r) {
   return out;
 }
 
+// Dynamische Geisterzahl: Ziel ist, dass Geister im Schnitt die Hälfte des Wegs schaffen.
+// Kommen sie weniger weit, kommen in der nächsten Welle mehr, sonst weniger. Weich und begrenzt.
+export const ADAPT = { target: 0.5, gain: 0.4, step: 0.1, min: 0.7, max: 1.6 };
+
 // ---------------------------------------------------------------- Simulation
 export class Game {
   constructor(night, seed, bonus = 0, opts = {}) {
@@ -431,12 +451,13 @@ export class Game {
     this.seed = seed;
     this.daily = !!opts.daily;
     this.charms = opts.charms || [];
-    this.cc = {}; for (const c of this.charms) this.cc[c] = (this.cc[c] || 0) + 1;
+    // Gleiche Talismane stapeln abnehmend: 1 → 1, 2 → 1,5, 3 → 1,75 (jeder weitere halb so stark)
+    this.cc = charmStacks(this.charms);
     this.weather = pickWeather(night, seed);
     this.level = makeLevel(night, seed);
     this.r = rng(seed ^ 0x9e3779b9);
     this.mut = startMut(night) + bonus + 30 * (this.cc.spardose || 0);
-    this.maxRuhe = START_RUHE + 2 * (this.cc.kakao || 0);
+    this.maxRuhe = START_RUHE + Math.round(2 * (this.cc.kakao || 0));
     this.ruhe = this.maxRuhe;
     this.light = { used: false, t: 0 }; // Lichtschalter: einmal pro Nacht, ab Welle 3
     this.phones = [];
@@ -457,7 +478,9 @@ export class Game {
     this.routesBySpawn = this.level.spawns.map((_, s) => this.level.routes.filter((ro) => ro.spawn === s));
     this.occupied = new Set();
     this.seen = new Set();
-    this.preview = makeWave(night, 1, this.r);
+    this.scale = Math.min(ADAPT.max, Math.max(ADAPT.min, opts.scale || 1));
+    this.prog = []; this.lastProg = null;
+    this.preview = makeWave(night, 1, this.r, this.scale);
   }
 
   tileAt(x, y) {
@@ -478,7 +501,7 @@ export class Game {
     if (s.dtype === 'licht' && c.sterne) { s.dmg *= Math.pow(1.1, c.sterne); s.burn *= Math.pow(1.1, c.sterne); }
     if (s.dtype === 'waerme' && c.socken) s.dmg *= Math.pow(1.15, c.socken);
     if (s.slow && c.spieluhr) s.slow = Math.min(0.45, s.slow + 0.05 * c.spieluhr);
-    if (s.chain && c.kerze) s.chain += c.kerze;
+    if (s.chain && c.kerze) s.chain += Math.round(c.kerze);
     if (type === 'tagebuch' && c.lesezeichen) s.range *= Math.pow(1.15, c.lesezeichen);
     if (this.state === 'wave' && this.waveMods.dmg) { s.dmg *= 1 + this.waveMods.dmg; s.burn *= 1 + this.waveMods.dmg; }
     return s;
@@ -589,13 +612,13 @@ export class Game {
     if (this.night >= 8 && wr() < 0.35) this.phonePlan.push([6 + wr() * Math.max(2, end * 0.7), this.pickPhone(wr)]);
     this.phonePlan.sort((a, b) => a[0] - b[0]);
     this.phoneR = this.waveRng(this.wave, 0xca11);
-    this.preview = this.wave < this.waves ? makeWave(this.night, this.wave + 1, this.r) : null;
+    this.prog = [];
     this.waveTime = 0;
     this.state = 'wave';
     return true;
   }
 
-  spawnGhost(type, hpMul, at) {
+  spawnGhost(type, hpMul, at, extra) {
     const g = GHOSTS[type];
     let route, d = 0;
     if (at) { route = at.route; d = at.d; } else {
@@ -605,7 +628,7 @@ export class Game {
     }
     const hp = Math.round(g.hp * hpMul);
     const gh = {
-      id: this.nextId++, type, hp, max: hp, route, d, slow: 0, stun: 0, burn: 0, burnDps: 0, mark: 0, visible: !g.invisible,
+      id: this.nextId++, type, hp, max: hp, route, d, extra: !!extra, slow: 0, stun: 0, burn: 0, burnDps: 0, mark: 0, visible: !g.invisible,
       shield: g.shield ? Math.round(hp * g.shield) : 0, shieldMax: g.shield ? Math.round(hp * g.shield) : 0,
       speed: g.speed * (0.92 + this.r() * 0.16) * (1 + Math.min(0.2, 0.01 * (this.night - 1))), hpMul, x: 0, y: 0, alive: true, summoned: 0,
     };
@@ -652,7 +675,8 @@ export class Game {
   kill(g) {
     g.alive = false;
     const def = GHOSTS[g.type];
-    const base = def.gold ? 40 + 8 * this.night : def.reward;
+    const base = (def.gold ? 40 + 8 * this.night : def.reward) * (g.extra ? 0.5 : 1);
+    if (!def.gold) this.prog.push(g.d / (g.route.tiles.length - 1));
     this.mut += Math.round(base * (this.weather === 'nebel' ? 1.15 : 1) * Math.pow(1.15, this.cc.stein || 0));
     if (def.gold) this.stats.gold++;
     else this.stats.killed++;
@@ -677,8 +701,8 @@ export class Game {
     if (this.state !== 'wave') return;
     this.waveTime += dt;
     while (this.queue.length && this.queue[0][0] <= this.waveTime) {
-      const [, type, hpMul] = this.queue.shift();
-      this.spawnGhost(type, hpMul);
+      const [, type, hpMul, extra] = this.queue.shift();
+      this.spawnGhost(type, hpMul, null, extra);
     }
     while (this.phonePlan && this.phonePlan.length && this.phonePlan[0][0] <= this.waveTime) {
       const [, kind] = this.phonePlan.shift();
@@ -795,6 +819,7 @@ export class Game {
         const harm = def.harm;
         if (def.gold) { this.events.push({ t: 'goldGone', g }); continue; }
         this.ruhe = Math.max(0, this.ruhe - harm);
+        this.prog.push(1);
         this.stats.leaked++;
         (this.leakTypes ||= {})[g.type] = (this.leakTypes[g.type] || 0) + 1;
         this.events.push({ t: 'leak', g, harm });
@@ -809,6 +834,8 @@ export class Game {
       this.mut += waveBonus(this.wave);
       this.phones = []; this.phonePlan = []; this.light.t = 0;
       this.waveMods = { slow: 0, dmg: 0 };
+      this.adapt();
+      this.preview = this.wave < this.waves ? makeWave(this.night, this.wave + 1, this.r, this.scale) : null;
       if (this.wave >= this.waves) this.state = 'won';
       else { this.state = 'build'; this.rollOffer(); }
       this.events.push({ t: 'waveEnd', wave: this.wave });
@@ -823,6 +850,14 @@ export class Game {
     if (this.waveMods.slow) m *= 1 - this.waveMods.slow;
     if (g.bf) { if (g.bf.msg > 0) m *= 1.4; if (g.bf.alarm > 0) m *= 1.25; }
     return m;
+  }
+  // Wie weit kamen die Geister dieser Welle im Schnitt (0 = am Schrank, 1 = am Bett)?
+  adapt() {
+    if (!this.prog.length) return;
+    const p = this.prog.reduce((a, b) => a + b, 0) / this.prog.length;
+    this.lastProg = p;
+    const ch = Math.max(-ADAPT.step, Math.min(ADAPT.step, (ADAPT.target - p) * ADAPT.gain));
+    this.scale = Math.min(ADAPT.max, Math.max(ADAPT.min, this.scale + ch));
   }
   pickPhone(r) {
     const opts = Object.entries(PHONES).filter(([, d]) => this.night >= d.from);

@@ -52,13 +52,14 @@ if (process.env.HPN) BALANCE.hpNight = +process.env.HPN;
 if (process.env.HPW) BALANCE.hpWave = +process.env.HPW;
 const res = [];
 for (let s = 0; s < SEEDS; s++) {
-  let bonus = 0, line = [];
+  let bonus = 0, scale = 1, line = [], scales = [];
   for (let n = 1; n <= N; n++) {
-    const g = new Game(n, 1234 + s * 977 + n * 31, bonus);
+    const g = new Game(n, 1234 + s * 977 + n * 31, bonus, { scale: process.env.NOADAPT ? 1 : scale });
     const k = { i: 0 };
     while (g.state !== 'won' && g.state !== 'lost') {
       botBuild(g, k);
       g.startWave();
+      if (process.env.NOADAPT) g.scale = 1;
       // Bot schaltet Handys nach REACT Sekunden stumm (Standard 4, wie ein Mensch, der kurz hinschaut)
       const react = +(process.env.REACT ?? 4);
       let t = 0; while (g.state === 'wave' && t < 3000) { g.step(1 / 30); t += 1 / 30; for (const p of g.phones.slice()) { p.age = (p.age || 0) + 1 / 30; if (p.age > react) g.dismissPhone(p); } }
@@ -66,10 +67,10 @@ for (let s = 0; s < SEEDS; s++) {
     if (process.env.DBG) console.log(n, g.state, JSON.stringify(g.leakTypes), g.towers.map((t) => t.type[0] + t.level).join(' '), 'mut', Math.round(g.mut));
     if (g.state === 'lost') { line.push(`✗${n}(W${g.wave})`); break; }
     line.push(20 - g.ruhe);
-    bonus = carryOver(g);
+    bonus = carryOver(g); scale = g.scale; scales.push(g.scale.toFixed(2));
   }
   res.push(line);
-  console.log(`Seed ${s}: verlorene Ruhe je Nacht: ${line.join(' ')}`);
+  console.log(`Seed ${s}: verlorene Ruhe je Nacht: ${line.join(' ')}   Geisterfaktor: ${scales.join(' ')}`);
 }
 if (process.env.MAPS) for (let n = 1; n <= N; n++) {
   const br = [];
