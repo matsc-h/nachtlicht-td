@@ -14,18 +14,22 @@ function headers() {
   return h;
 }
 
+// Mit Schwierigkeitsstufe (lvl, siehe supabase/difficulty.sql) zuerst nach Stufe sortiert.
+// Ist die Spalte noch nicht angelegt, geht es ohne weiter.
 export async function topScores(limit = 20) {
-  const q = `select=name,nights,wave,leaked,finished,created_at&order=nights.desc,wave.desc,leaked.asc,created_at.asc&limit=${limit}`;
-  const r = await fetch(`${CONFIG.url}/rest/v1/scores?${q}`, { headers: headers() });
+  const q = (lvl) => `select=name,nights,wave,leaked,finished,created_at${lvl ? ',lvl' : ''}&order=${lvl ? 'lvl.desc,' : ''}nights.desc,wave.desc,leaked.asc,created_at.asc&limit=${limit}`;
+  let r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(true)}`, { headers: headers() });
+  if (!r.ok) r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(false)}`, { headers: headers() });
   if (!r.ok) throw new Error(tr('lbUnreachable'));
   return r.json();
 }
 
-export async function submitScore({ name, nights, wave, killed, leaked }) {
-  const r = await fetch(`${CONFIG.url}/rest/v1/rpc/submit_score`, {
-    method: 'POST', headers: headers(),
-    body: JSON.stringify({ p_name: name, p_nights: nights, p_wave: wave, p_killed: killed, p_leaked: leaked }),
-  });
+export async function submitScore({ name, nights, wave, killed, leaked, lvl = 1 }) {
+  const body = { p_name: name, p_nights: nights, p_wave: wave, p_killed: killed, p_leaked: leaked };
+  const send = (b) => fetch(`${CONFIG.url}/rest/v1/rpc/submit_score`, { method: 'POST', headers: headers(), body: JSON.stringify(b) });
+  let r = await send({ ...body, p_lvl: lvl });
+  // alte Datenbank ohne Stufe: Funktion mit 6 Parametern gibt es nicht (404), dann ohne Stufe
+  if (r.status === 404) r = await send(body);
   if (!r.ok) {
     const t = await r.text();
     throw new Error(/zu schnell/.test(t) ? tr('lbWait') : tr('lbFailed'));

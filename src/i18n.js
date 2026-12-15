@@ -1,7 +1,7 @@
 // Nachtlicht – Sprachen. Deutsch ist die Grundlage: fehlt ein Text in einer Sprache, steht dort der deutsche.
 // Die Inhalte aus core.js (Türme, Geister, Flüstern) werden beim Umstellen direkt in den Objekten ersetzt,
 // damit der übrige Code einfach TOWERS[k].name usw. lesen kann.
-import { TOWERS, GHOSTS, DTYPES, WHISPERS, WEATHER, EVENTS, CHARMS, PHONES } from './core.js';
+import { TOWERS, GHOSTS, DTYPES, WHISPERS, WEATHER, EVENTS, CHARMS, PHONES, DIFFS } from './core.js';
 
 export const LANGS = { de: 'Deutsch', en: 'English', es: 'Español', fr: 'Français' };
 const LOCALES = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR' };
@@ -61,7 +61,7 @@ const S = {
     boardNote: 'Sortiert nach überstandenen Nächten, dann Welle, dann wenig verlorener Ruhe. ☀ = den Morgen erreicht.',
     lbLabel: 'In die Bestenliste eintragen:', lbPh: 'Dein Name', lbSend: 'Eintragen', lbNeedName: 'Gib einen Namen ein.',
     lbSending: 'Wird eingetragen …', lbDone: 'Eingetragen.', lbLoading: 'Bestenliste wird geladen …', lbEmpty: 'Noch niemand eingetragen.',
-    cName: 'Name', cNights: 'Nächte', cWave: 'Welle', cLeaked: 'Ruhe verloren', morning: 'Den Morgen erreicht', back: 'Zurück',
+    cName: 'Name', cDiff: 'Stufe', diffTitle: 'Schwierigkeit', diffNote: 'Eine andere Stufe startet einen neuen Durchlauf ab Nacht 1. Zurück ändert nichts.', menuDiff: 'Schwierigkeit: {d}', cNights: 'Nächte', cWave: 'Welle', cLeaked: 'Ruhe verloren', morning: 'Den Morgen erreicht', back: 'Zurück',
     lbUnreachable: 'Bestenliste nicht erreichbar', lbWait: 'Bitte kurz warten.', lbFailed: 'Eintragen hat nicht geklappt.',
     // Enden
     mTitle: 'Morgen.',
@@ -136,7 +136,7 @@ const S = {
     boardNote: 'Sorted by nights survived, then wave, then least calm lost. ☀ = reached the morning.',
     lbLabel: 'Add to the leaderboard:', lbPh: 'Your name', lbSend: 'Submit', lbNeedName: 'Enter a name.',
     lbSending: 'Submitting …', lbDone: 'Submitted.', lbLoading: 'Loading leaderboard …', lbEmpty: 'Nobody here yet.',
-    cName: 'Name', cNights: 'Nights', cWave: 'Wave', cLeaked: 'Calm lost', morning: 'Reached the morning', back: 'Back',
+    cName: 'Name', cDiff: 'Level', diffTitle: 'Difficulty', diffNote: 'Picking a difficulty starts a new run from night 1. Back changes nothing.', menuDiff: 'Difficulty: {d}', cNights: 'Nights', cWave: 'Wave', cLeaked: 'Calm lost', morning: 'Reached the morning', back: 'Back',
     lbUnreachable: 'Leaderboard unreachable', lbWait: 'Please wait a moment.', lbFailed: 'Submitting didn’t work.',
     mTitle: 'Morning.',
     mText1: 'The sun comes through the window. The ghosts aren’t gone forever, they never are. But now you know how to keep the light on.',
@@ -210,7 +210,7 @@ const S = {
     boardNote: 'Ordenado por noches superadas, luego oleada, luego menos calma perdida. ☀ = llegó al amanecer.',
     lbLabel: 'Apuntarse en la clasificación:', lbPh: 'Tu nombre', lbSend: 'Apuntar', lbNeedName: 'Escribe un nombre.',
     lbSending: 'Apuntando …', lbDone: 'Listo.', lbLoading: 'Cargando clasificación …', lbEmpty: 'Todavía no hay nadie.',
-    cName: 'Nombre', cNights: 'Noches', cWave: 'Oleada', cLeaked: 'Calma perdida', morning: 'Llegó al amanecer', back: 'Volver',
+    cName: 'Nombre', cDiff: 'Nivel', diffTitle: 'Dificultad', diffNote: 'Elegir una dificultad empieza una partida nueva desde la noche 1. Volver no cambia nada.', menuDiff: 'Dificultad: {d}', cNights: 'Noches', cWave: 'Oleada', cLeaked: 'Calma perdida', morning: 'Llegó al amanecer', back: 'Volver',
     lbUnreachable: 'No se puede acceder a la clasificación', lbWait: 'Espera un momento.', lbFailed: 'No se pudo apuntar.',
     mTitle: 'Amanece.',
     mText1: 'El sol entra por la ventana. Los fantasmas no se han ido para siempre, nunca se van. Pero ahora sabes cómo dejar la luz encendida.',
@@ -284,7 +284,7 @@ const S = {
     boardNote: 'Trié par nuits tenues, puis vague, puis le moins de calme perdu. ☀ = a atteint le matin.',
     lbLabel: 'S’inscrire au classement :', lbPh: 'Ton nom', lbSend: 'Inscrire', lbNeedName: 'Entre un nom.',
     lbSending: 'Inscription …', lbDone: 'C’est fait.', lbLoading: 'Chargement du classement …', lbEmpty: 'Personne pour l’instant.',
-    cName: 'Nom', cNights: 'Nuits', cWave: 'Vague', cLeaked: 'Calme perdu', morning: 'A atteint le matin', back: 'Retour',
+    cName: 'Nom', cDiff: 'Niveau', diffTitle: 'Difficulté', diffNote: 'Choisir une difficulté lance une nouvelle partie depuis la nuit 1. Retour ne change rien.', menuDiff: 'Difficulté : {d}', cNights: 'Nuits', cWave: 'Vague', cLeaked: 'Calme perdu', morning: 'A atteint le matin', back: 'Retour',
     lbUnreachable: 'Classement inaccessible', lbWait: 'Attends un instant.', lbFailed: 'L’inscription n’a pas marché.',
     mTitle: 'Le matin.',
     mText1: 'Le soleil entre par la fenêtre. Les fantômes ne sont pas partis pour toujours, ils ne le sont jamais. Mais maintenant tu sais comment laisser la lumière allumée.',
@@ -368,6 +368,12 @@ const C = {
       news: ['Push news', 'Heals nearby ghosts by 20 % and makes them take 30 % less damage for 6 s.', '+20 % heal, −30 % damage'],
       alarm: ['Alarm clock', 'Rings loudly: all ghosts on the board get 25 % faster for 12 s.', 'all +25 % speed'],
     },
+    diffs: {
+      easy: ['Easy', 'Fewer ghosts, no growing waves, weaker and shorter phone buffs, 25 calm.'],
+      normal: ['Normal', 'Waves grow up to 1.8×. Phone buffs as usual, 20 calm.'],
+      hard: ['Hard', '25 % more ghosts, waves grow up to 2.5×, phone buffs 30 % stronger, 20 calm.'],
+      nightmare: ['Nightmare', '50 % more ghosts, waves grow up to 3× and never shrink, phone buffs 30 % stronger and permanent, 15 calm.'],
+    },
     events: {
       klopf: ['A thought knocks', 'Let it in: +{mut} courage, but every wave until the end of the night brings 2 more shadows.'],
       tee: ['Make tea', 'Get up briefly and make tea: +2 calm for {cost} courage.'],
@@ -440,6 +446,12 @@ const C = {
       feed: ['Feed', 'Los fantasmas cercanos se vuelven invisibles durante 8 s. El diario los descubre.', 'invisibles'],
       news: ['Noticia', 'Cura un 20 % a los fantasmas cercanos y reciben un 30 % menos de daño durante 6 s.', '+20 % curación, −30 % daño'],
       alarm: ['Despertador', 'Suena fuerte: todos los fantasmas del tablero van un 25 % más rápido durante 12 s.', 'todos +25 % velocidad'],
+    },
+    diffs: {
+      easy: ['Fácil', 'Menos fantasmas, sin oleadas crecientes, mejoras de móvil más débiles y cortas, 25 de calma.'],
+      normal: ['Normal', 'Las oleadas crecen hasta 1,8×. Mejoras de móvil como siempre, 20 de calma.'],
+      hard: ['Difícil', '25 % más fantasmas, las oleadas crecen hasta 2,5×, mejoras de móvil un 30 % más fuertes, 20 de calma.'],
+      nightmare: ['Pesadilla', '50 % más fantasmas, las oleadas crecen hasta 3× y nunca bajan, mejoras de móvil un 30 % más fuertes y permanentes, 15 de calma.'],
     },
     events: {
       klopf: ['Un pensamiento llama', 'Déjalo entrar: +{mut} de valor, pero hasta el final de la noche cada oleada trae 2 sombras más.'],
@@ -514,6 +526,12 @@ const C = {
       news: ['Alerte info', 'Soigne les fantômes proches de 20 % et réduit leurs dégâts subis de 30 % pendant 6 s.', '+20 % soin, −30 % dégâts'],
       alarm: ['Réveil', 'Sonne fort : tous les fantômes du plateau vont 25 % plus vite pendant 12 s.', 'tous +25 % vitesse'],
     },
+    diffs: {
+      easy: ['Facile', 'Moins de fantômes, pas de vagues qui grandissent, bonus de téléphone plus faibles et plus courts, 25 de calme.'],
+      normal: ['Normal', 'Les vagues grandissent jusqu’à 1,8×. Bonus de téléphone habituels, 20 de calme.'],
+      hard: ['Difficile', '25 % de fantômes en plus, vagues jusqu’à 2,5×, bonus de téléphone 30 % plus forts, 20 de calme.'],
+      nightmare: ['Cauchemar', '50 % de fantômes en plus, vagues jusqu’à 3× qui ne diminuent jamais, bonus de téléphone 30 % plus forts et permanents, 15 de calme.'],
+    },
     events: {
       klopf: ['Une pensée frappe', 'Laisse-la entrer : +{mut} courage, mais jusqu’à la fin de la nuit chaque vague amène 2 ombres de plus.'],
       tee: ['Faire du thé', 'Se lever un instant pour faire du thé : +2 calme pour {cost} courage.'],
@@ -558,6 +576,7 @@ export const ach = (id) => { const a = (C[cur].ach || {})[id] || ACH_DE[id]; ret
 C.de = {
   weather: Object.fromEntries(Object.entries(WEATHER).map(([k, d]) => [k, [d.name, d.info]])),
   phones: Object.fromEntries(Object.entries(PHONES).map(([k, d]) => [k, [d.name, d.info, d.fx]])),
+  diffs: Object.fromEntries(Object.entries(DIFFS).map(([k, d]) => [k, [d.name, d.info]])),
   events: Object.fromEntries(Object.entries(EVENTS).map(([k, d]) => [k, [d.name, d.info]])),
   charms: Object.fromEntries(Object.entries(CHARMS).map(([k, d]) => [k, [d.name, d.info]])),
   dtypes: Object.fromEntries(Object.entries(DTYPES).map(([k, d]) => [k, d.name])),
@@ -579,7 +598,7 @@ export function setLang(l) {
     d.paths.a.name = a[0]; d.paths.a.desc = a[1]; d.paths.b.name = b[0]; d.paths.b.desc = b[1];
   }
   for (const k in GHOSTS) { const [name, info] = (k === 'gold' ? c.gold : c.ghosts[k]) || base.ghosts[k]; GHOSTS[k].name = name; GHOSTS[k].info = info; }
-  for (const [obj, key] of [[WEATHER, 'weather'], [PHONES, 'phones'], [EVENTS, 'events'], [CHARMS, 'charms']]) {
+  for (const [obj, key] of [[WEATHER, 'weather'], [PHONES, 'phones'], [DIFFS, 'diffs'], [EVENTS, 'events'], [CHARMS, 'charms']]) {
     for (const k in obj) { const [name, info, fx] = (c[key] || {})[k] || base[key][k]; obj[k].name = name; obj[k].info = info; if (fx) obj[k].fx = fx; }
   }
   WHISPERS.splice(0, WHISPERS.length, ...c.whispers);
@@ -606,7 +625,7 @@ export const _check = () => {
     for (const k of Object.keys(S.de)) if (!(k in S[l])) miss.push(l + ':' + k);
     for (const k in TOWERS) if (!C[l].towers[k]) miss.push(l + ':tower:' + k);
     for (const k in GHOSTS) if (!(k === 'gold' ? C[l].gold || C[l].ghosts.gold : C[l].ghosts[k])) miss.push(l + ':ghost:' + k);
-    for (const key of ['weather', 'phones', 'events', 'charms']) for (const k in { weather: WEATHER, phones: PHONES, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
+    for (const key of ['weather', 'phones', 'diffs', 'events', 'charms']) for (const k in { weather: WEATHER, phones: PHONES, diffs: DIFFS, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
     if (l !== 'de') for (const k of ACH_ORDER) if (!C[l].ach[k]) miss.push(l + ':ach:' + k);
     if (C[l].whispers.length !== C.de.whispers.length) miss.push(l + ':whispers');
   }

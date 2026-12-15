@@ -9,7 +9,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   Game, FINAL_NIGHT, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
-  WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
+  WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, DIFFS, DIFF_ORDER, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
 import { enabled as lbEnabled, topScores, submitScore, topDaily, submitDaily, CONFIG as LB, newCode, cleanCode, showCode, cloudSave, cloudLoad } from './leaderboard.js';
@@ -1051,7 +1051,7 @@ function scaleTag(g) {
 function buffSummary(g) {
   const b = g.activeBuffs(), ks = Object.keys(PHONES).filter((k) => b[k]);
   if (!ks.length) return '';
-  return `<br><b>${tr('buffsLbl')}</b> ` + ks.map((k) => `<span class="gh" style="--c:#${PHONES[k].color.toString(16).padStart(6, '0')}" title="${PHONES[k].info}">📱 ${PHONES[k].name} <i>${PHONES[k].fx}</i> ${b[k].n}× · ${Math.ceil(b[k].t)} s</span>`).join(' ');
+  return `<br><b>${tr('buffsLbl')}</b> ` + ks.map((k) => `<span class="gh" style="--c:#${PHONES[k].color.toString(16).padStart(6, '0')}" title="${PHONES[k].info}">📱 ${PHONES[k].name} <i>${PHONES[k].fx}</i> ${b[k].n}× · ${isFinite(b[k].t) ? Math.ceil(b[k].t) + ' s' : '∞'}</span>`).join(' ');
 }
 function waveSummary(list) {
   if (!list) return tr('lastWaveDone');
@@ -1077,6 +1077,8 @@ function renderHud() {
     requestAnimationFrame(() => st.setProperty('--tl', Math.round($('topleft').getBoundingClientRect().bottom) + 'px'));
   });
   $('hNight').textContent = g.night > FINAL_NIGHT ? `${g.night} ∞` : `${g.night}/${FINAL_NIGHT}`;
+  $('hDiff').textContent = g.diffId === 'normal' ? '' : '· ' + g.diff.name;
+  $('hDiff').className = 'diff d' + g.diff.lvl; $('hDiff').title = g.diff.info;
   $('hWave').textContent = `${g.wave}/${g.waves}`;
   $('hRuhe').textContent = g.ruhe;
   $('hMut').textContent = fmt(g.mut);
@@ -1143,7 +1145,21 @@ function menuLabels() {
   $('menuBoard').hidden = !lbEnabled();
   $('menuCode').hidden = !lbEnabled();
   $('menuCharms').hidden = !game || game.daily;
+  $('menuDiff').textContent = tr('menuDiff', { d: DIFFS[save.diff || 'normal'].name });
+  $('menuDiff').hidden = !!(game && game.daily);
 }
+// Schwierigkeit wählen: startet immer einen neuen Durchlauf (Zurück ändert nichts)
+function diffScreen(back) {
+  const was = paused; paused = true;
+  const cur = save.diff || 'normal', running = save.night > 1 || !!save.run;
+  overlay(`<h2>${tr('diffTitle')}</h2>
+    ${running ? `<p class="note">${tr('diffNote')}</p>` : ''}
+    <div class="diffs">${DIFF_ORDER.map((k) => `<button data-diff="${k}" class="${k === cur ? 'cur' : ''}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].info}</small></button>`).join('')}</div>
+    <div class="acts"><button id="diffBack">${tr('back')}</button></div>`);
+  document.querySelectorAll('[data-diff]').forEach((b) => (b.onclick = () => { paused = false; sfx('start'); newRun(b.dataset.diff); }));
+  $('diffBack').onclick = () => { paused = was; back(); };
+}
+$('menuDiff').onclick = () => { setOpen(false); diffScreen(() => overlay(null)); };
 // Bestenliste mitten im Spiel: Spiel pausiert, Zurück schließt und spielt weiter
 // Talismane: Zahl oben (oder Menüpunkt) öffnet die Liste, das Spiel pausiert solange
 function charmScreen() {
@@ -1264,7 +1280,7 @@ function overlay(html) {
 function startNight(night, bonus, seed = null, run = null) {
   overlay(null);
   if (seed == null) seed = (Math.random() * 2 ** 31) | 0;
-  game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1 });
+  game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1, diff: save.diff || 'normal' });
   if (run && run.night === night && run.seed === seed) restoreRun(run);
   save.night = night; save.bonus = bonus; save.seed = seed;
   if (!run) save.run = null;
@@ -1353,7 +1369,7 @@ function titleScreen() {
     ${save.charms && save.charms.length && cont ? `<p class="note">${tr('sCharms')}: ${save.charms.map((k) => CHARMS[k].name).join(', ')}</p>` : ''}
     ${save.best ? `<p class="note">${tr('best', { n: save.best })}${save.finished ? tr('bestDone') : ''}</p>` : ''}`);
   onTitle = true;
-  $('newBtn').onclick = () => { sfx('start'); newRun(); };
+  $('newBtn').onclick = () => diffScreen(titleScreen);
   if ($('boardBtn')) $('boardBtn').onclick = () => boardScreen('all');
   $('dailyBtn').onclick = () => { sfx('start'); startDaily(); };
   $('achBtn').onclick = achScreen;
@@ -1394,7 +1410,7 @@ function restoreRun(run) {
   }
   if (run.scale) game.scale = run.scale;
   game.extraShadows = run.shadows || 0;
-  game.preview = run.preview !== undefined ? run.preview : game.wave < game.waves ? makeWave(game.night, game.wave + 1, game.r, game.scale) : null;
+  game.preview = run.preview !== undefined ? run.preview : game.wave < game.waves ? game.makeWave(game.wave + 1) : null;
 }
 const seedName = (seed) => (seed >>> 0).toString(36).toUpperCase();
 
@@ -1413,7 +1429,7 @@ function wireLbForm(entry) {
     if (!name) { $('lbStatus').textContent = tr('lbNeedName'); return; }
     save.name = name; store();
     $('lbSend').disabled = true; $('lbStatus').textContent = tr('lbSending');
-    try { await submitScore({ name, ...entry }); $('lbStatus').textContent = tr('lbDone'); showBoard(); }
+    try { await submitScore({ name, lvl: DIFFS[save.diff || 'normal'].lvl, ...entry }); $('lbStatus').textContent = tr('lbDone'); showBoard(); }
     catch (e) { $('lbStatus').textContent = e.message; $('lbSend').disabled = false; }
   };
 }
@@ -1422,8 +1438,8 @@ async function showBoard(back) {
   host.innerHTML = `<p class="note">${tr('lbLoading')}</p>`;
   try {
     const rows = await topScores(20);
-    host.innerHTML = rows.length ? `<table class="lb"><thead><tr><th>#</th><th>${tr('cName')}</th><th>${tr('cNights')}</th><th>${tr('cWave')}</th><th>${tr('cLeaked')}</th></tr></thead><tbody>${
-      rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}${r.finished ? ` <span title="${tr('morning')}">☀</span>` : ''}</td><td>${r.nights | 0}</td><td>${r.wave | 0}</td><td>${r.leaked | 0}</td></tr>`).join('')
+    host.innerHTML = rows.length ? `<table class="lb"><thead><tr><th>#</th><th>${tr('cName')}</th><th>${tr('cDiff')}</th><th>${tr('cNights')}</th><th>${tr('cWave')}</th><th>${tr('cLeaked')}</th></tr></thead><tbody>${
+      rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}${r.finished ? ` <span title="${tr('morning')}">☀</span>` : ''}</td><td>${DIFFS[DIFF_ORDER[r.lvl ?? 1]] ? DIFFS[DIFF_ORDER[r.lvl ?? 1]].name : ''}</td><td>${r.nights | 0}</td><td>${r.wave | 0}</td><td>${r.leaked | 0}</td></tr>`).join('')
     }</tbody></table>` : `<p class="note">${tr('lbEmpty')}</p>`;
   } catch (e) { host.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
   if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = `<button id="lbBack">${tr('back')}</button>`; host.appendChild(b); $('lbBack').onclick = () => boardReturn(); }
@@ -1529,7 +1545,8 @@ function boardScreen(which) {
 
 const runEntry = (nights, wave) => ({ nights, wave, killed: save.total.killed + (game?.stats.killed || 0), leaked: save.total.leaked + (game?.stats.leaked || 0) });
 
-function newRun() {
+function newRun(diff) {
+  if (diff) save.diff = diff;
   save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.scale = 1; store();
   startNight(1, 0);
 }

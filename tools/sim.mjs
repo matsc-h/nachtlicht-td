@@ -54,7 +54,7 @@ const res = [];
 for (let s = 0; s < SEEDS; s++) {
   let bonus = 0, scale = 1, line = [], scales = [];
   for (let n = 1; n <= N; n++) {
-    const g = new Game(n, 1234 + s * 977 + n * 31, bonus, { scale: process.env.NOADAPT ? 1 : scale });
+    const g = new Game(n, 1234 + s * 977 + n * 31, bonus, { scale: process.env.NOADAPT ? 1 : scale, diff: process.env.DIFF || 'normal' });
     const k = { i: 0 };
     while (g.state !== 'won' && g.state !== 'lost') {
       botBuild(g, k);

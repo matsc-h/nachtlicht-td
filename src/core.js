@@ -414,10 +414,11 @@ export const BALANCE = { hpNight: 1.12, hpWave: 0.2 };
 
 // Eine Welle als Liste [Zeitpunkt, Geisterart, hp-Faktor]
 // scale: dynamische Geisterzahl (siehe Game.adapt). Geister über der normalen Zahl geben keinen Mut.
-export function makeWave(night, wave, r, scale = 1) {
+// countMul: Schwierigkeitsstufe (zählt zur Grundzahl, diese Geister geben normal Mut).
+export function makeWave(night, wave, r, scale = 1, countMul = 1) {
   const total = nightWaves(night);
   const hpMul = Math.pow(BALANCE.hpNight, night - 1) * (1 + BALANCE.hpWave * (wave - 1));
-  const base = 6 + 2 * wave + Math.floor(night * 0.8);
+  const base = Math.max(3, Math.round((6 + 2 * wave + Math.floor(night * 0.8)) * countMul));
   const count = Math.max(3, Math.round(base * scale));
   const pool = POOL.filter(([, n, w]) => night > n || (night === n && wave >= w)).map(([k, , , wt]) => [k, wt]);
   const sum = pool.reduce((s, p) => s + p[1], 0);
@@ -440,6 +441,16 @@ export function makeWave(night, wave, r, scale = 1) {
   return out;
 }
 
+// Schwierigkeitsstufen: Geister pro Welle, mitwachsende Wellen (bis max, nightmare nie weniger),
+// Stärke und Dauer der Handy-Buffs (perm = bleiben, bis der Geist stirbt), Start-Ruhe.
+export const DIFFS = {
+  easy: { name: 'Einfach', info: 'Weniger Geister, keine mitwachsenden Wellen, schwächere und kürzere Handy-Buffs, 25 Ruhe.', lvl: 0, count: 0.75, adapt: false, max: 1, buff: 0.7, dur: 0.5, ruhe: 25 },
+  normal: { name: 'Normal', info: 'Wellen wachsen mit, bis 1,8-fach. Handy-Buffs wie gewohnt, 20 Ruhe.', lvl: 1, count: 1, adapt: true, max: 1.8, buff: 1, dur: 1, ruhe: 20 },
+  hard: { name: 'Hart', info: '25 % mehr Geister, Wellen wachsen bis 2,5-fach, Handy-Buffs 30 % stärker, 20 Ruhe.', lvl: 2, count: 1.25, adapt: true, max: 2.5, buff: 1.3, dur: 1, ruhe: 20 },
+  nightmare: { name: 'Nightmare', info: '50 % mehr Geister, Wellen wachsen bis 3-fach und werden nie kleiner, Handy-Buffs 30 % stärker und dauerhaft, 15 Ruhe.', lvl: 3, count: 1.5, adapt: true, max: 3, noDown: true, buff: 1.3, dur: 1, perm: true, ruhe: 15 },
+};
+export const DIFF_ORDER = ['easy', 'normal', 'hard', 'nightmare'];
+
 // Zusätzliche Schatten (Angebot „Ein Gedanke klopft an“) gleichmäßig in die Welle mischen
 export function addShadows(wave, n, scale = 1) {
   if (!wave || !wave.length) return;
@@ -458,6 +469,8 @@ export class Game {
     this.night = night;
     this.seed = seed;
     this.daily = !!opts.daily;
+    this.diffId = this.daily || !DIFFS[opts.diff] ? 'normal' : opts.diff;
+    this.diff = DIFFS[this.diffId];
     this.charms = opts.charms || [];
     // Gleiche Talismane stapeln abnehmend: 1 → 1, 2 → 1,5, 3 → 1,75 (jeder weitere halb so stark)
     this.cc = charmStacks(this.charms);
@@ -465,7 +478,7 @@ export class Game {
     this.level = makeLevel(night, seed);
     this.r = rng(seed ^ 0x9e3779b9);
     this.mut = startMut(night) + bonus + 30 * (this.cc.spardose || 0);
-    this.maxRuhe = START_RUHE + Math.round(2 * (this.cc.kakao || 0));
+    this.maxRuhe = this.diff.ruhe + Math.round(2 * (this.cc.kakao || 0));
     this.ruhe = this.maxRuhe;
     this.light = { used: false, t: 0 }; // Lichtschalter: einmal pro Nacht, ab Welle 3
     this.phones = [];
@@ -486,9 +499,9 @@ export class Game {
     this.routesBySpawn = this.level.spawns.map((_, s) => this.level.routes.filter((ro) => ro.spawn === s));
     this.occupied = new Set();
     this.seen = new Set();
-    this.scale = Math.min(ADAPT.max, Math.max(ADAPT.min, opts.scale || 1));
+    this.scale = this.diff.adapt ? Math.min(this.diff.max, Math.max(ADAPT.min, opts.scale || 1)) : 1;
     this.prog = []; this.lastProg = null; this.extraShadows = 0;
-    this.preview = makeWave(night, 1, this.r, this.scale);
+    this.preview = this.makeWave(1);
   }
 
   tileAt(x, y) {
@@ -665,7 +678,7 @@ export class Game {
     let d = dmg * (dtype ? def.res[dtype] ?? 1 : 1) * (1 + g.mark);
     if (!opt.dot) g.lastHit = this.waveTime;
     if (def.boss && opt.bossMul) d *= opt.bossMul;
-    if (g.bf && g.bf.news > 0) d *= 0.7;
+    if (g.bf && g.bf.news > 0) d *= 1 - Math.min(0.6, 0.3 * this.diff.buff);
     if (g.tsh > 0) {
       const into = Math.min(g.tsh, d);
       g.tsh -= into; d -= into;
@@ -844,7 +857,7 @@ export class Game {
       this.phones = []; this.phonePlan = []; this.light.t = 0;
       this.waveMods = { slow: 0, dmg: 0 };
       this.adapt();
-      this.preview = this.wave < this.waves ? makeWave(this.night, this.wave + 1, this.r, this.scale) : null;
+      this.preview = this.wave < this.waves ? this.makeWave(this.wave + 1) : null;
       if (this.preview && this.extraShadows) addShadows(this.preview, this.extraShadows, this.scale);
       if (this.wave >= this.waves) this.state = 'won';
       else { this.state = 'build'; this.rollOffer(); }
@@ -858,7 +871,7 @@ export class Game {
     if (this.light.t > 0) m *= 0.5;
     if (this.weather === 'regen') m *= 0.92;
     if (this.waveMods.slow) m *= 1 - this.waveMods.slow;
-    if (g.bf) { if (g.bf.msg > 0) m *= 1.4; if (g.bf.alarm > 0) m *= 1.25; }
+    if (g.bf) { const b = this.diff.buff; if (g.bf.msg > 0) m *= 1 + 0.4 * b; if (g.bf.alarm > 0) m *= 1 + 0.25 * b; }
     return m;
   }
   // Wie weit kamen die Geister dieser Welle im Schnitt (0 = am Schrank, 1 = am Bett)?
@@ -866,9 +879,12 @@ export class Game {
     if (!this.prog.length) return;
     const p = this.prog.reduce((a, b) => a + b, 0) / this.prog.length;
     this.lastProg = p;
-    const ch = Math.max(-ADAPT.step, Math.min(ADAPT.step, (ADAPT.target - p) * ADAPT.gain));
-    this.scale = Math.min(ADAPT.max, Math.max(ADAPT.min, this.scale + ch));
+    if (!this.diff.adapt) return;
+    let ch = Math.max(-ADAPT.step, Math.min(ADAPT.step, (ADAPT.target - p) * ADAPT.gain));
+    if (this.diff.noDown) ch = Math.max(0, ch);
+    this.scale = Math.min(this.diff.max, Math.max(ADAPT.min, this.scale + ch));
   }
+  makeWave(w) { return makeWave(this.night, w, this.r, this.scale, this.diff.count); }
   pickPhone(r) {
     const opts = Object.entries(PHONES).filter(([, d]) => this.night >= d.from);
     // später in der Nacht werden die stärkeren Handys häufiger
@@ -901,9 +917,10 @@ export class Game {
   buff(g, kind) {
     const d = PHONES[kind], bf = (g.bf ||= {});
     // Bosse bekommen die Buffs nur halb so lang
-    bf[kind] = Math.max(bf[kind] || 0, d.dur * (GHOSTS[g.type].boss ? 0.5 : 1));
-    if (kind === 'call') { g.tshMax = Math.round(g.max * 0.3); g.tsh = Math.max(g.tsh || 0, g.tshMax); }
-    if (kind === 'news') g.hp = Math.min(g.max, g.hp + g.max * 0.2);
+    const D = this.diff;
+    bf[kind] = D.perm ? Infinity : Math.max(bf[kind] || 0, d.dur * D.dur * (GHOSTS[g.type].boss ? 0.5 : 1));
+    if (kind === 'call') { g.tshMax = Math.round(g.max * 0.3 * D.buff); g.tsh = Math.max(g.tsh || 0, g.tshMax); }
+    if (kind === 'news') g.hp = Math.min(g.max, g.hp + g.max * 0.2 * D.buff);
   }
   // Wie viele Geister haben gerade welchen Buff, und wie lange noch höchstens
   activeBuffs() {
