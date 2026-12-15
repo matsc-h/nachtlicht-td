@@ -8,7 +8,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
-  Game, TOWERS, GHOSTS, WHISPERS, MAX_LEVEL, GROUND, PATH, towerStats, upgradeCost, sellValue, carryOver, rng,
+  Game, TOWERS, GHOSTS, WHISPERS, makeWave, MAX_LEVEL, GROUND, PATH, towerStats, upgradeCost, sellValue, carryOver, rng,
 } from './core.js';
 import { sfx, setMuted, isMuted } from './sound.js';
 
@@ -568,11 +568,16 @@ function overlay(html) {
   $('ovBox').innerHTML = html;
   o.classList.add('on');
 }
-function startNight(night, bonus) {
+// Das Zimmer (Seed) bleibt gleich, bis die Nacht geschafft ist: nach Neuladen und beim Wiederholen.
+function startNight(night, bonus, seed = null, run = null) {
   overlay(null);
-  const seed = (Math.random() * 2 ** 31) | 0;
+  if (seed == null) seed = (Math.random() * 2 ** 31) | 0;
   game = new Game(night, seed, bonus);
-  save.night = night; save.bonus = bonus; store();
+  if (run && run.night === night && run.seed === seed) restoreRun(run);
+  save.night = night; save.bonus = bonus; save.seed = seed;
+  if (!run) save.run = null;
+  store();
+  snapKey = '';
   buildWorld();
   buildBar();
   select(null); setBuild(null);
@@ -580,10 +585,11 @@ function startNight(night, bonus) {
   const n = game.level.branches, sp = game.level.spawns.length;
   const wegeText = n === 1 ? 'Ein Weg führt zu deinem Bett.' : `${n} Wege führen zu deinem Bett${sp > 1 ? `, aus ${sp} Schränken` : ''}. Du musst entscheiden, was du schützt.`;
   $('hWege').textContent = n;
+  $('hSeed').textContent = seedName(seed);
   banner(`Nacht ${night} · ${wegeText}`, 4200);
 }
 function titleScreen() {
-  const cont = save.night > 1;
+  const cont = save.night > 1 || !!save.run;
   overlay(`
     <h1>Nachtlicht</h1>
     <p>Es ist spät, und du kannst nicht schlafen. Aus dem Schrank kriechen Grübelgeister, Zweifel und Schatten und wollen zu deinem Bett.
@@ -596,19 +602,45 @@ function titleScreen() {
       <li><b>Leertaste</b> startet die nächste Welle, <b>F</b> ändert das Tempo, <b>I</b> blendet die Beschreibungen ein und aus.</li>
     </ul>
     <div class="acts">
-      ${cont ? `<button class="primary" id="contBtn">Weiter bei Nacht ${save.night}</button>` : ''}
+      ${cont ? `<button class="primary" id="contBtn">Weiter bei Nacht ${save.night}${save.run && save.run.wave ? `, Welle ${save.run.wave + 1}` : ''}</button>` : ''}
       <button class="${cont ? '' : 'primary'}" id="newBtn">Nacht 1 beginnen</button>
     </div>
     ${save.best ? `<p class="note">Längste überstandene Nacht: ${save.best}</p>` : ''}`);
   $('newBtn').onclick = () => { sfx('start'); startNight(1, 0); };
-  if (cont) $('contBtn').onclick = () => { sfx('start'); startNight(save.night, save.bonus); };
+  if (cont) $('contBtn').onclick = () => { sfx('start'); startNight(save.night, save.bonus, save.seed, save.run); };
 }
+// Spielstand der laufenden Nacht: wird in jeder Bauphase gemerkt. Lädt man mitten in einer Welle neu,
+// geht es am Anfang dieser Welle weiter.
+let snapKey = '';
+function snapshot() {
+  if (!game || game.state !== 'build') return;
+  const key = [game.wave, Math.floor(game.mut), game.ruhe, game.towers.map((t) => t.id + ':' + t.level + t.target).join(',')].join('|');
+  if (key === snapKey) return;
+  snapKey = key;
+  save.run = {
+    night: game.night, seed: game.seed, wave: game.wave, mut: game.mut, ruhe: game.ruhe, stats: game.stats,
+    towers: game.towers.map(({ type, x, y, level, spent, target, userSet }) => ({ type, x, y, level, spent, target, userSet })),
+  };
+  store();
+}
+function restoreRun(run) {
+  game.wave = run.wave; game.mut = run.mut; game.ruhe = run.ruhe;
+  Object.assign(game.stats, run.stats);
+  for (const t of run.towers) {
+    if (!game.canBuild(t.x, t.y) || !TOWERS[t.type]) continue;
+    game.towers.push({ id: game.nextId++, cd: 0, aim: null, ...t });
+    game.occupied.add(t.x + ',' + t.y);
+  }
+  game.preview = game.wave < game.waves ? makeWave(game.night, game.wave + 1, game.r) : null;
+}
+const seedName = (seed) => (seed >>> 0).toString(36).toUpperCase();
+
 function checkEnd() {
   if (game.state === 'won' && !game.ended) {
     game.ended = true;
     const bonus = carryOver(game);
     save.best = Math.max(save.best, game.night);
-    save.night = game.night + 1; save.bonus = bonus; store();
+    save.night = game.night + 1; save.bonus = bonus; save.seed = null; save.run = null; store();
     sfx('win');
     overlay(`
       <h2>Die Nacht ist vorbei.</h2>
@@ -620,12 +652,13 @@ function checkEnd() {
   } else if (game.state === 'lost' && !game.ended) {
     game.ended = true;
     sfx('lose');
+    save.run = null; store();
     overlay(`
       <h2 class="bad">Panikattacke.</h2>
       <p>Zu viele Gedanken auf einmal. Du hast Nacht ${game.night} bis Welle ${game.wave} durchgehalten und ${game.stats.killed} Geister aufgelöst.</p>
-      <p class="note">Das ist okay. Atme. Versuch es nochmal, mit einem neuen Zimmer.</p>
+      <p class="note">Das ist okay. Atme. Versuch es nochmal im gleichen Zimmer, oder fang von vorn an.</p>
       <div class="acts"><button class="primary" id="retryBtn">Nacht ${game.night} nochmal</button><button id="restartBtn">Von vorn</button></div>`);
-    $('retryBtn').onclick = () => startNight(game.night, save.bonus);
+    $('retryBtn').onclick = () => startNight(game.night, save.bonus, game.seed);
     $('restartBtn').onclick = () => startNight(1, 0);
   }
 }
@@ -646,6 +679,7 @@ function frame(now) {
     animate(dt);
     renderHud();
     checkEnd();
+    snapshot();
   }
   updateBubbles(dt);
   controls.update();

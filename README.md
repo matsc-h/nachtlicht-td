@@ -7,7 +7,10 @@ Gleiche Welt wie *Drowning in Pills*: Angst, Ruhe, Gedanken, die einem nachts hi
 ## Spielen
 
 `index.html` im Browser öffnen. Kein Server, keine Installation: `game.js` ist schon gebaut.
-Spielstand (erreichte Nacht, mitgenommener Mut, Ton) liegt im `localStorage`.
+Spielstand liegt im `localStorage`: erreichte Nacht, mitgenommener Mut, Ton und die laufende Nacht selbst.
+Das Zimmer (Seed, oben als „Zimmer“ angezeigt) bleibt gleich, bis die Nacht geschafft ist, auch nach Neuladen und
+beim Wiederholen nach einer Panikattacke. Türme, Mut, Ruhe und Welle werden in jeder Bauphase gemerkt; lädt man
+mitten in einer Welle neu, geht es am Anfang dieser Welle weiter.
 
 **Bedienung:** Licht unten wählen (oder Tasten 1–4), dann auf ein freies Feld klicken (mit Umschalt mehrere hintereinander).
 Turm anklicken zum Verbessern (U), Verkaufen (V) und Ziel wählen. Leertaste startet die nächste Welle, F ändert das Tempo,
