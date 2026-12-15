@@ -19,13 +19,13 @@ P pausiert, I blendet die Beschreibungen unter den Lichtern ein und aus. Kamera:
 ## Mechaniken
 
 - **Nächte** sind die Level. Jede Nacht ist ein neues, zufällig erzeugtes Zimmer mit 5 bis 10 Wellen. Danach nimmt man
-  25 % von übrigem Mut und Turmwert in die nächste Nacht mit.
+  20 % von übrigem Mut und Turmwert in die nächste Nacht mit.
 - **Mehrere Wege:** Am Anfang führt ein Weg zum Bett. Ab Nacht 3 gibt es immer öfter Abzweigungen, ab Nacht 5 auch
   zusätzliche Schränke (Eingänge) oben oder unten, später beides. Geister wählen ihren Weg zufällig, man muss also
   priorisieren, wo das Licht steht. Die Zahl der Wege steht oben, und vor jeder Welle fließen Irrlichter alle Wege entlang.
 - **Ruhe** (20) sind die Leben. Ein Geist am Bett kostet 1, ein Schatten 2, ein Albtraum 5. Bei 0: Panikattacke.
 - **Mut** ist das Geld: pro aufgelöstem Geist und pro geschaffter Welle.
-- **Stärker werdende Gegner:** Leben wachsen pro Nacht um 17 % und pro Welle um 14 %, es kommen mehr Geister,
+- **Stärker werdende Gegner:** Leben wachsen pro Nacht um 24 % und pro Welle um 20 %, es kommen mehr Geister,
   neue Arten kommen dazu, und jede Nacht endet mit einem Albtraum (Boss, in Nacht 1 ein kleiner).
 - **Vorschau:** Oben links steht, was in der nächsten Welle kommt.
 

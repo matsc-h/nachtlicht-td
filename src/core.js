@@ -220,11 +220,11 @@ export const upgradeCost = (type, level) => Math.round(TOWERS[type].cost * (0.75
 export const sellValue = (spent) => Math.round(spent * 0.7);
 
 export const GHOSTS = {
-  gruebel: { name: 'Grübelgeist', hp: 32, speed: 1.0, reward: 5, harm: 1, size: 0.42, color: 0xeef2ff },
-  fluester: { name: 'Flüstern', hp: 17, speed: 1.9, reward: 3, harm: 1, size: 0.3, color: 0xb9d7ff },
-  schatten: { name: 'Schatten', hp: 120, speed: 0.62, reward: 11, harm: 2, size: 0.55, color: 0x3a2d55, slowRes: 0.5 },
-  zweifel: { name: 'Zweifel', hp: 48, speed: 1.05, reward: 6, harm: 1, size: 0.45, color: 0xc9f0b8, splits: 2 },
-  albtraum: { name: 'Albtraum', hp: 650, speed: 0.48, reward: 60, harm: 5, size: 0.85, color: 0x5a1020, slowRes: 0.6, boss: true },
+  gruebel: { name: 'Grübelgeist', hp: 32, speed: 1.0, reward: 4, harm: 1, size: 0.42, color: 0xeef2ff },
+  fluester: { name: 'Flüstern', hp: 17, speed: 1.9, reward: 2, harm: 1, size: 0.3, color: 0xb9d7ff },
+  schatten: { name: 'Schatten', hp: 120, speed: 0.62, reward: 9, harm: 2, size: 0.55, color: 0x3a2d55, slowRes: 0.5 },
+  zweifel: { name: 'Zweifel', hp: 48, speed: 1.05, reward: 5, harm: 1, size: 0.45, color: 0xc9f0b8, splits: 2 },
+  albtraum: { name: 'Albtraum', hp: 650, speed: 0.48, reward: 40, harm: 5, size: 0.85, color: 0x5a1020, slowRes: 0.6, boss: true },
 };
 
 export const WHISPERS = [
@@ -235,16 +235,17 @@ export const WHISPERS = [
 ];
 
 export function nightWaves(night) { return 5 + Math.min(5, Math.floor(night / 2)); }
-export const startMut = (night) => 150 + 30 * Math.min(night - 1, 12);
+export const startMut = (night) => 110 + 20 * Math.min(night - 1, 12);
 // Was man aus der letzten Nacht mitnimmt: 25 % von übrigem Mut und Turmwert
-export const carryOver = (g) => Math.round(0.25 * (g.mut + g.towers.reduce((s, t) => s + t.spent, 0)));
+export const carryOver = (g) => Math.round(0.2 * (g.mut + g.towers.reduce((s, t) => s + t.spent, 0)));
 export const START_RUHE = 20;
+export const waveBonus = (wave) => 10 + 4 * wave;
 
 // Eine Welle als Liste [Zeitpunkt, Geisterart, hp-Faktor]
 export function makeWave(night, wave, r) {
   const total = nightWaves(night);
-  const hpMul = Math.pow(1.17, night - 1) * (1 + 0.14 * (wave - 1));
-  const count = 5 + 2 * wave + Math.floor(night * 0.6);
+  const hpMul = Math.pow(1.24, night - 1) * (1 + 0.2 * (wave - 1));
+  const count = 6 + 2 * wave + night;
   const pool = [['gruebel', 5]];
   if (wave >= 2 || night >= 2) pool.push(['fluester', 3]);
   if (night >= 2 && wave >= 3) pool.push(['schatten', 1.5 + night * 0.15]);
@@ -444,7 +445,7 @@ export class Game {
 
     if (this.ruhe <= 0) { this.state = 'lost'; return; }
     if (!this.queue.length && !this.ghosts.length) {
-      this.mut += 20 + 6 * this.wave;
+      this.mut += waveBonus(this.wave);
       if (this.wave >= this.waves) this.state = 'won';
       else this.state = 'build';
       this.events.push({ t: 'waveEnd', wave: this.wave });

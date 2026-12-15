@@ -8,7 +8,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
-  Game, TOWERS, GHOSTS, WHISPERS, makeWave, MAX_LEVEL, GROUND, PATH, towerStats, upgradeCost, sellValue, carryOver, rng,
+  Game, TOWERS, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, towerStats, upgradeCost, sellValue, carryOver, rng,
 } from './core.js';
 import { sfx, setMuted, isMuted } from './sound.js';
 
@@ -360,7 +360,7 @@ function handleEvents() {
       sfx('leak');
     } else if (e.t === 'waveEnd') {
       sfx('wave');
-      if (game.state === 'build') banner(`Welle ${e.wave} geschafft · +${20 + 6 * e.wave} Mut`, 1800);
+      if (game.state === 'build') banner(`Welle ${e.wave} geschafft · +${waveBonus(e.wave)} Mut`, 1800);
     }
   }
   game.events.length = 0;
