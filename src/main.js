@@ -1135,7 +1135,14 @@ function renderOffer() {
 $('lightBtn').onclick = useLight;
 // Einstellungen hinter dem Zahnrad (am Rechner); Klick daneben schließt
 let menuSure = ''; // welcher Menüpunkt gerade auf Bestätigung wartet
-const setOpen = (on) => { $('ctl').classList.toggle('open', on); $('setBtn').setAttribute('aria-expanded', String(on)); menuSure = ''; menuLabels(); };
+// Offenes Menü pausiert das Spiel; beim Schließen geht es weiter, wenn das Menü pausiert hat.
+// Menüpunkte schließen zuerst das Menü, Unterseiten merken sich danach selbst, ob pausiert war.
+let menuPaused = false;
+const setOpen = (on) => {
+  if (on && !menuPaused && !paused && game) { paused = true; menuPaused = true; }
+  if (!on && menuPaused) { paused = false; menuPaused = false; }
+  $('ctl').classList.toggle('open', on); $('setBtn').setAttribute('aria-expanded', String(on)); menuSure = ''; menuLabels();
+};
 function menuLabels() {
   const d = game && game.daily;
   $('menuMode').textContent = menuSure === 'mode' ? tr('sure') : d ? tr('toRun') : tr('daily');
@@ -1250,7 +1257,7 @@ function continueRun() {
 $('setBtn').onclick = (e) => { e.stopPropagation(); setOpen(!$('ctl').classList.contains('open')); };
 addEventListener('pointerdown', (e) => { if (!e.target.closest('#ctlSet,#setBtn')) setOpen(false); });
 function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }
-function togglePause() { paused = !paused; }
+function togglePause() { paused = !paused; menuPaused = false; }
 $('waveBtn').onclick = startWave;
 // Antippen eines Geists in der Vorschau zeigt Effekt und Resistenzen (Handy hat kein Hover)
 $('next').addEventListener('click', (e) => { const g = e.target.closest('.gh'); if (g) showTip(g.title); });
