@@ -795,6 +795,12 @@ function resText(type) {
   const r = GHOSTS[type].res;
   return Object.entries(r).map(([k, v]) => `${DTYPES[k].name} ${v < 1 ? '−' : '+'}${Math.round(Math.abs(1 - v) * 100)} %`).join(', ');
 }
+function panelKey() {
+  const t = selected;
+  if (!t || !game) return '';
+  if (t.clutter) return `c${t.x},${t.y},${game.mut >= game.clearCost()}`;
+  return [t.id, t.level, t.path, t.target, t.userSet, t.spent, t.level < MAX_LEVEL && game.mut >= game.upCost(t), game.state === 'wave'].join('|');
+}
 function renderClutterPanel(c) {
   const p = $('panel'), kind = (game.level.clutter.find((k) => k.x === c.x && k.y === c.y) || {}).kind || 'socken', cost = game.clearCost();
   p.hidden = false;
@@ -812,7 +818,7 @@ function renderClutterPanel(c) {
     if (game.stats.cleared >= 5) unlock('tidy');
   };
   $('panelClose').onclick = () => select(null);
-  p.dataset.mut = game.mut;
+  p.dataset.key = panelKey();
 }
 function renderPanel() {
   const p = $('panel');
@@ -862,7 +868,7 @@ function renderPanel() {
   if ($('upBtn')) $('upBtn').onclick = () => doUpgrade();
   $('sellBtn').onclick = doSell;
   $('panelClose').onclick = () => select(null);
-  p.dataset.mut = game.mut;
+  p.dataset.key = panelKey();
 }
 function doUpgrade(path) {
   if (selected && game.upgrade(selected, path)) { refreshTower(selected); sfx('build'); if (selected.level >= MAX_LEVEL) unlock('maxed'); renderPanel(); }
@@ -912,7 +918,9 @@ function renderHud() {
   speedLabel();
   pauseLabel();
   document.querySelectorAll('.tbtn').forEach((b) => b.classList.toggle('poor', g.mut < TOWERS[b.dataset.type].cost));
-  if (selected && $('panel').dataset.mut != g.mut) renderPanel();
+  // Nur neu zeichnen, wenn sich etwas Sichtbares ändert (z. B. Verbessern wird bezahlbar). Bei jedem Mut-Punkt
+  // neu zu zeichnen hat Klicks verschluckt, weil der Knopf zwischen Drücken und Loslassen ersetzt wurde.
+  if (selected && $('panel').dataset.key !== panelKey()) renderPanel();
 }
 
 function startWave() {
