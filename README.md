@@ -81,6 +81,17 @@ meisten Weg abdeckt, rüstet gleichmäßig auf und wählt feste Pfade. Ziel: Mit
 aber immer mal ein paar Ruhe. Der Bot kommt meist bis Nacht 5–9 und verliert unterwegs immer wieder Ruhe; ein
 Mensch, der Engstellen und Resistenzen ausnutzt, sollte weiter kommen.
 
+## Bestenliste (Supabase)
+
+Nach einer Panikattacke und nach Nacht 15 kann man sich mit Namen eintragen, im Menü gibt es die Top 20.
+Sortiert wird nach überstandenen Nächten, dann Welle, dann wenig verlorener Ruhe.
+
+Einrichtung: `supabase/schema.sql` im Supabase-SQL-Editor ausführen, dann Project URL und den öffentlichen
+Schlüssel (anon/publishable, **nicht** service_role) in `src/leaderboard.js` eintragen und neu bauen. Ohne Eintrag ist
+die Bestenliste ausgeblendet. Lesen darf jeder, Schreiben geht nur über die Funktion `submit_score`, die grobe
+Unsinnswerte und Spam (gleicher Name innerhalb von 20 s) abfängt. Da das Spiel im Browser rechnet, lässt sich
+Schummeln nicht ganz verhindern. Im Claude-Artefakt ist die Liste nicht erreichbar (fremde Server sind dort gesperrt).
+
 ## Dateien
 
 - `src/core.js` – Regeln ohne DOM und three.js: Kartenerzeugung, Wellen, Türme, Geister (läuft auch in Node)

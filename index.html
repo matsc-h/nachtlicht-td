@@ -92,6 +92,14 @@ header label{font-size:13px;color:var(--mute);display:flex;gap:5px;align-items:c
 .help{padding-left:18px;font-size:14px;color:var(--mute)}
 .help b{color:var(--ink)}
 #hintMobile{display:none}
+.lbform{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.lbform label{display:block;font-size:14px;margin-bottom:6px}
+.lbform .row{display:flex;gap:8px;flex-wrap:wrap}
+.lbform input{flex:1 1 160px;font:inherit;font-size:16px;min-height:40px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink)}
+table.lb{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+table.lb th,table.lb td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+table.lb th{color:var(--mute);font-weight:400}
+table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
 @media(max-width:760px){
   header{padding:6px 10px;gap:6px 12px}header h1{display:none}.stat b{font-size:18px}
   #waveBtn{min-width:0}#next{top:auto;bottom:200px;left:10px}

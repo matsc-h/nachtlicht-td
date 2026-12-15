@@ -11,6 +11,7 @@ import {
   Game, FINAL_NIGHT, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
 } from './core.js';
 import { sfx, setMuted, isMuted } from './sound.js';
+import { enabled as lbEnabled, topScores, submitScore, CONFIG as LB } from './leaderboard.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'nachtlicht-v1';
@@ -852,9 +853,11 @@ function titleScreen() {
     <div class="acts">
       ${cont ? `<button class="primary" id="contBtn">Weiter bei Nacht ${save.night}${save.run && save.run.wave ? `, Welle ${save.run.wave + 1}` : ''}</button>` : ''}
       <button class="${cont ? '' : 'primary'}" id="newBtn">Nacht 1 beginnen</button>
+      ${lbEnabled() ? '<button id="boardBtn">Bestenliste</button>' : ''}
     </div>
     ${save.best ? `<p class="note">Längste überstandene Nacht: ${save.best}${save.finished ? ' · Du hast den Morgen schon einmal erreicht.' : ''}</p>` : ''}`);
   $('newBtn').onclick = () => { sfx('start'); newRun(); };
+  if ($('boardBtn')) $('boardBtn').onclick = () => { overlay('<h2>Bestenliste</h2><p class="note">Sortiert nach überstandenen Nächten, dann Welle, dann wenig verlorener Ruhe. ☀ = den Morgen erreicht.</p>'); showBoard(true); };
   if (cont) $('contBtn').onclick = () => { sfx('start'); startNight(save.night, save.bonus, save.seed, save.run); };
 }
 // Spielstand der laufenden Nacht: wird in jeder Bauphase gemerkt. Lädt man mitten in einer Welle neu,
@@ -883,6 +886,38 @@ function restoreRun(run) {
 }
 const seedName = (seed) => (seed >>> 0).toString(36).toUpperCase();
 
+// ---------------------------------------------------------------- Bestenliste
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function lbFormHtml() {
+  if (!lbEnabled()) return '';
+  return `<div class="lbform"><label for="lbName">In die Bestenliste eintragen:</label>
+    <div class="row"><input id="lbName" maxlength="20" autocomplete="nickname" placeholder="Dein Name" value="${esc(save.name || '')}">
+    <button id="lbSend">Eintragen</button></div><span id="lbStatus" class="note" role="status"></span></div>`;
+}
+function wireLbForm(entry) {
+  if (!lbEnabled() || !$('lbSend')) return;
+  $('lbSend').onclick = async () => {
+    const name = $('lbName').value.trim();
+    if (!name) { $('lbStatus').textContent = 'Gib einen Namen ein.'; return; }
+    save.name = name; store();
+    $('lbSend').disabled = true; $('lbStatus').textContent = 'Wird eingetragen …';
+    try { await submitScore({ name, ...entry }); $('lbStatus').textContent = 'Eingetragen.'; showBoard(); }
+    catch (e) { $('lbStatus').textContent = e.message; $('lbSend').disabled = false; }
+  };
+}
+async function showBoard(back) {
+  const host = $('lbBoard') || (() => { const d = document.createElement('div'); d.id = 'lbBoard'; $('ovBox').appendChild(d); return d; })();
+  host.innerHTML = '<p class="note">Bestenliste wird geladen …</p>';
+  try {
+    const rows = await topScores(20);
+    host.innerHTML = rows.length ? `<table class="lb"><thead><tr><th>#</th><th>Name</th><th>Nächte</th><th>Welle</th><th>Ruhe verloren</th></tr></thead><tbody>${
+      rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}${r.finished ? ' <span title="Den Morgen erreicht">☀</span>' : ''}</td><td>${r.nights | 0}</td><td>${r.wave | 0}</td><td>${r.leaked | 0}</td></tr>`).join('')
+    }</tbody></table>` : '<p class="note">Noch niemand eingetragen.</p>';
+  } catch (e) { host.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+  if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = '<button id="lbBack">Zurück</button>'; host.appendChild(b); $('lbBack').onclick = titleScreen; }
+}
+const runEntry = (nights, wave) => ({ nights, wave, killed: save.total.killed + (game?.stats.killed || 0), leaked: save.total.leaked + (game?.stats.leaked || 0) });
+
 function newRun() {
   save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; store();
   startNight(1, 0);
@@ -903,7 +938,9 @@ function checkEnd() {
       <p>Die Sonne kommt durchs Fenster. Die Geister sind nicht für immer weg, das sind sie nie. Aber du weißt jetzt, wie man das Licht anlässt.</p>
       <p>Fünfzehn Nächte. ${save.total.killed} Geister aufgelöst, ${save.total.leaked} kamen bis zum Bett, und du bist trotzdem aufgestanden.</p>
       <p class="note">Du kannst hier aufhören. Oder weiter wach bleiben: Ab jetzt wird jede Nacht ein bisschen dunkler, ohne Ende.</p>
+      ${lbFormHtml()}
       <div class="acts"><button class="primary" id="nextBtn">Endlos weiterspielen</button><button id="restartBtn">Von vorn</button><button id="menuBtn">Menü</button></div>`);
+      wireLbForm({ nights: FINAL_NIGHT, wave: 0, killed: save.total.killed, leaked: save.total.leaked });
       $('nextBtn').onclick = () => startNight(game.night + 1, bonus);
       $('restartBtn').onclick = newRun;
       $('menuBtn').onclick = titleScreen;
@@ -925,7 +962,9 @@ function checkEnd() {
       <h2 class="bad">Panikattacke.</h2>
       <p>Zu viele Gedanken auf einmal. Du hast Nacht ${game.night} bis Welle ${game.wave} durchgehalten und ${game.stats.killed} Geister aufgelöst.</p>
       <p class="note">Das ist okay. Atme. Versuch es nochmal im gleichen Zimmer, oder fang von vorn an.</p>
+      ${lbFormHtml()}
       <div class="acts"><button class="primary" id="retryBtn">Nacht ${game.night} nochmal</button><button id="restartBtn">Von vorn</button></div>`);
+    wireLbForm(runEntry(game.night - 1, game.wave));
     $('retryBtn').onclick = () => startNight(game.night, save.bonus, game.seed);
     $('restartBtn').onclick = newRun;
   }
@@ -1075,7 +1114,7 @@ function animate(dt) {
 }
 
 // Für Tests: Zugriff von außen
-window.NL = { get game() { return game; }, startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
+window.NL = { get game() { return game; }, lb: LB, titleScreen: () => titleScreen(), startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
 
 titleScreen();
 requestAnimationFrame(frame);
