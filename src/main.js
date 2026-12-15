@@ -283,10 +283,18 @@ function makeGhost(gh) {
   g.scale.setScalar(def.size * 2);
   const bar = new Group();
   const bg = new Mesh(planeGeo, new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, depthTest: false }));
-  const fg = new Mesh(planeGeo, new MeshBasicMaterial({ color: 0xff8aa8, depthTest: false }));
+  const fg = new Mesh(planeGeo, new MeshBasicMaterial({ color: 0xff8aa8, transparent: true, depthTest: false }));
   bg.scale.set(0.7, 0.08, 1); fg.scale.set(0.68, 0.06, 1); fg.position.z = 0.001;
   bg.renderOrder = 10; fg.renderOrder = 11;
-  bar.add(bg, fg); bar.visible = false;
+  bar.add(bg, fg);
+  // Schildbalken (Abwehr) direkt über dem Lebensbalken
+  let sbg = null, sfg = null;
+  if (gh.shieldMax) {
+    sbg = new Mesh(planeGeo, new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, depthTest: false }));
+    sfg = new Mesh(planeGeo, new MeshBasicMaterial({ color: 0x6fc8ff, transparent: true, depthTest: false }));
+    sbg.scale.set(0.7, 0.06, 1); sbg.position.y = 0.075; sfg.scale.set(0.68, 0.04, 1); sfg.position.set(0, 0.075, 0.001);
+    sbg.renderOrder = 10; sfg.renderOrder = 11; bar.add(sbg, sfg);
+  }
   const root = new Group(); root.add(g, bar);
   // Schild (Abwehr) und Markierung (Tagebuch)
   let shield = null;
@@ -294,7 +302,7 @@ function makeGhost(gh) {
   const mark = new Mesh(new RingGeometry(0.32, 0.4, 24), new MeshBasicMaterial({ color: 0xc9a8ff, transparent: true, opacity: 0.8, side: DoubleSide, depthWrite: false }));
   mark.rotation.x = -Math.PI / 2; mark.position.y = 0.03; mark.visible = false; root.add(mark);
   world.add(root);
-  const v = { root, g, body, bar, fg, shield, mark, extra, phase: Math.random() * 6, dying: 0, last: toWorld(gh.x, gh.y) };
+  const v = { root, g, body, bar, bg, fg, sbg, sfg, shield, mark, extra, phase: Math.random() * 6, dying: 0, last: toWorld(gh.x, gh.y) };
   root.position.copy(toWorld(gh.x, gh.y));
   ghostViews.set(gh.id, v);
   return v;
@@ -841,12 +849,26 @@ function animate(dt) {
     v.mark.visible = g.mark > 0 && g.visible;
     if (v.shield) { v.shield.visible = g.shield > 0; v.shield.scale.setScalar(0.7 + 0.3 * g.shield / g.shieldMax); v.shield.material.opacity = 0.15 + 0.1 * Math.sin(clock * 4); }
     if (v.extra) v.extra.rotation.z += fdt * 2;
-    if (g.hp < g.max && g.visible) {
-      v.bar.visible = true;
+    // Lebensbalken immer da: grau beim Laufen, kräftig, solange ein Turm auf den Geist zielt oder ihn trifft
+    v.bar.visible = g.visible;
+    if (g.visible) {
+      const focus = game.towers.some((t) => t.aim === g) || (g.lastHit !== undefined && game.waveTime - g.lastHit < 0.6);
       v.bar.position.y = sc * 1.15 + 0.25;
       v.bar.quaternion.copy(camera.quaternion);
+      v.bar.scale.setScalar(focus ? 1.55 : 1.2);
       const k = Math.max(0, g.hp / g.max);
       v.fg.scale.x = 0.68 * k; v.fg.position.x = -0.34 * (1 - k);
+      v.fg.material.color.setHex(focus ? 0xff3d6e : 0x9aa0ad);
+      v.fg.material.opacity = focus ? 1 : 0.6;
+      v.bg.material.opacity = focus ? 0.8 : 0.35;
+      if (v.sfg) {
+        const ks = Math.max(0, g.shield / g.shieldMax);
+        v.sbg.visible = v.sfg.visible = ks > 0;
+        v.sfg.scale.x = 0.68 * ks; v.sfg.position.x = -0.34 * (1 - ks);
+        v.sfg.material.color.setHex(focus ? 0x3fb8ff : 0x7f9aac);
+        v.sfg.material.opacity = focus ? 1 : 0.6;
+        v.sbg.material.opacity = focus ? 0.8 : 0.35;
+      }
     }
   }
   // gestorbene Geister ausblenden

@@ -67,6 +67,8 @@ verbessert werden kann.
 | Verdrängung | 5 | unsichtbar, nur in Reichweite eines Tagebuchs angreifbar | – |
 | Albtraum | 1 | Boss am Ende jeder Nacht, nicht zu bremsen, ruft bei 50 % und 25 % Leben Geister, kostet 5 Ruhe | Licht −20 % |
 
+Über jedem Geist steht immer ein Lebensbalken: grau, solange er nur läuft, kräftig rot, wenn ein Turm auf ihn zielt oder ihn trifft. Die Abwehr hat darüber einen blauen Schildbalken.
+
 Manche Geister flüstern beim Auftauchen einen Gedanken („Hab ich den Herd ausgemacht?“).
 
 ## Balancing

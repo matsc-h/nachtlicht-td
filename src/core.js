@@ -461,6 +461,7 @@ export class Game {
     if (!g.alive || dmg <= 0) return 0;
     const def = GHOSTS[g.type];
     let d = dmg * (dtype ? def.res[dtype] ?? 1 : 1) * (1 + g.mark);
+    if (!opt.dot) g.lastHit = this.waveTime;
     if (def.boss && opt.bossMul) d *= opt.bossMul;
     if (g.shield > 0) {
       const sm = opt.shieldMul || 1;
@@ -583,7 +584,7 @@ export class Game {
     for (const g of this.ghosts) {
       if (!g.alive) continue;
       const def = GHOSTS[g.type];
-      if (g.burn > 0) { g.burn -= dt; this.hurt(g, g.burnDps * dt, 'licht'); if (!g.alive) continue; if (g.burn <= 0) g.burnDps = 0; }
+      if (g.burn > 0) { g.burn -= dt; this.hurt(g, g.burnDps * dt, 'licht', { dot: true }); if (!g.alive) continue; if (g.burn <= 0) g.burnDps = 0; }
       if (def.heal) {
         g.healCd = (g.healCd || 0) - dt;
         if (g.healCd <= 0) {
