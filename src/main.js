@@ -260,26 +260,132 @@ const ghostGeo = (() => {
 const eyeGeo = new SphereGeometry(0.075, 10, 8);
 const mouthGeo = new SphereGeometry(0.06, 10, 8);
 
+// Jede Geisterart hat ihre eigene Form und Bewegung. Alle Teile des Körpers teilen sich ein Material,
+// damit Färbungen (gebremst, brennend, betäubt) überall greifen. Blickrichtung ist +x.
+function buildGhostLook(type, def, g) {
+  const glow = type === 'schatten' || def.boss ? 0.15 : 0.35;
+  const opacity = { schatten: 0.95, verdraengt: 0.55, wolke: 0.88, abwehr: 0.95, albtraum: 0.95 }[type] ?? 0.82;
+  const mat = std(def.color, { emissive: def.color, emissiveIntensity: glow, transparent: true, opacity, roughness: 0.5 });
+  const part = (geo, x = 0, y = 0, z = 0, parent = g) => { const m = new Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const dark = new MeshBasicMaterial({ color: 0x111118 });
+  const eyes = (x, y, spread, sc, color = 0x111118, parent = g) => {
+    const em = color === 0x111118 ? dark : new MeshBasicMaterial({ color });
+    for (const s of [-1, 1]) { const e = new Mesh(eyeGeo, em); e.position.set(x, y, s * spread); e.scale.set(0.6 * sc, 1.3 * sc, sc); parent.add(e); }
+  };
+  const shadowDisc = (r, color = 0x000000, op = 0.45) => {
+    const d = new Mesh(planeGeo, new MeshBasicMaterial({ map: glowTex, color, transparent: true, opacity: op, depthWrite: false }));
+    d.rotation.x = -Math.PI / 2; d.scale.setScalar(r); d.position.y = 0.02; return d;
+  };
+  let body, anim = null, extra = null, hover = 0.12;
+
+  if (type === 'fluester') {
+    // Irrlicht: Kopf mit langem Schweif, schlängelt sich schnell
+    body = part(new SphereGeometry(0.34, 18, 14), 0.1, 0.55, 0);
+    const tail = new Mesh(new ConeGeometry(0.3, 0.95, 16), mat); tail.rotation.z = Math.PI / 2; tail.position.set(-0.45, 0.55, 0); g.add(tail);
+    eyes(0.38, 0.6, 0.1, 0.7);
+    hover = 0.25;
+    anim = (v, dt) => { v.g.position.z = Math.sin(v.phase * 3) * 0.14; tail.scale.set(1 + Math.sin(v.phase * 6) * 0.15, 1, 1); tail.rotation.y = Math.sin(v.phase * 3) * 0.4; };
+  } else if (type === 'zweifel') {
+    // Zwei zusammengewachsene Köpfe, die ständig auseinander wollen
+    const left = new Group(), right = new Group(); g.add(left, right);
+    body = part(new SphereGeometry(0.34, 18, 14), 0, 0.5, 0, left);
+    part(new SphereGeometry(0.34, 18, 14), 0, 0.5, 0, right);
+    for (const [grp, s] of [[left, -1], [right, 1]]) {
+      const e = new Mesh(eyeGeo, dark); e.position.set(0.3, 0.6, s * 0.05); e.scale.set(0.8, 1.6, 1.2); grp.add(e);
+      const brow = new Mesh(new BoxGeometry(0.03, 0.03, 0.16), dark); brow.position.set(0.32, 0.76, s * 0.04); brow.rotation.x = s * 0.5; grp.add(brow);
+    }
+    anim = (v) => { const k = 0.17 + Math.sin(v.phase * 1.3) * 0.07; left.position.set(0, Math.sin(v.phase) * 0.06, -k); right.position.set(0, -Math.sin(v.phase) * 0.06, k); left.rotation.x = -0.15; right.rotation.x = 0.15; };
+  } else if (type === 'schatten') {
+    // Hohe, gebückte Gestalt mit langen Armen, gleitet am Boden
+    const fig = new Group(); fig.rotation.z = -0.18; g.add(fig);
+    body = part(new CylinderGeometry(0.16, 0.34, 1.25, 14), 0, 0.62, 0, fig);
+    part(new SphereGeometry(0.2, 14, 12), 0.05, 1.38, 0, fig);
+    const arms = [];
+    for (const s of [-1, 1]) {
+      const arm = new Group(); arm.position.set(0.02, 1.15, s * 0.22); fig.add(arm);
+      const a = new Mesh(new CylinderGeometry(0.035, 0.05, 0.95, 8), mat); a.position.y = -0.47; arm.add(a);
+      arms.push(arm);
+    }
+    eyes(0.2, 1.42, 0.08, 0.6, 0xc79bff, fig);
+    g.add(shadowDisc(1.6, 0x000000, 0.6));
+    hover = 0;
+    anim = (v) => { v.g.position.y = 0; arms.forEach((a, i) => { a.rotation.z = Math.sin(v.phase * 1.2 + i * Math.PI) * 0.35 + 0.2; }); fig.rotation.x = Math.sin(v.phase * 0.6) * 0.06; };
+  } else if (type === 'wolke') {
+    // Dunkle Sorgenwolke, schwebt hoch, es regnet heraus
+    body = part(new SphereGeometry(0.42, 16, 12), 0, 0.95, 0);
+    for (const [x, y, z, r] of [[-0.35, 0.88, 0.25, 0.3], [0.3, 0.9, -0.28, 0.32], [-0.2, 1.15, -0.2, 0.3], [0.25, 1.1, 0.22, 0.28], [0.05, 0.82, 0.42, 0.25]]) part(new SphereGeometry(r, 14, 10), x, y, z);
+    eyes(0.4, 1.0, 0.13, 0.9);
+    const browL = new Mesh(new BoxGeometry(0.03, 0.03, 0.18), dark); browL.position.set(0.42, 1.16, 0.12); browL.rotation.x = 0.4; g.add(browL);
+    const browR = browL.clone(); browR.position.z = -0.12; browR.rotation.x = -0.4; g.add(browR);
+    const dropMat = new MeshBasicMaterial({ color: 0x9fc8ff, transparent: true, opacity: 0.8 });
+    const drops = [];
+    for (let i = 0; i < 9; i++) { const d = new Mesh(new CylinderGeometry(0.015, 0.015, 0.14, 4), dropMat); d.position.set((Math.random() - 0.5) * 0.7, Math.random() * 0.6, (Math.random() - 0.5) * 0.7); g.add(d); drops.push(d); }
+    hover = 0.35;
+    anim = (v, dt) => { for (const d of drops) { d.position.y -= dt * 2.2; if (d.position.y < -0.3) d.position.y = 0.6; } };
+  } else if (type === 'abwehr') {
+    // Stachelkugel, die sich einrollt und rollt
+    const ball = new Group(); ball.position.y = 0.45; g.add(ball);
+    body = part(new SphereGeometry(0.36, 18, 14), 0, 0, 0, ball);
+    const spike = new ConeGeometry(0.08, 0.36, 6);
+    for (let i = 0; i < 26; i++) {
+      const yy = 1 - (i / 25) * 2, rr = Math.sqrt(1 - yy * yy), th = i * 2.39996;
+      const dir = new Vector3(Math.cos(th) * rr, yy, Math.sin(th) * rr);
+      const sp = new Mesh(spike, mat); sp.position.copy(dir.clone().multiplyScalar(0.42)); sp.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), dir); ball.add(sp);
+    }
+    eyes(0.34, 0.5, 0.11, 0.7);
+    hover = 0.02;
+    anim = (v, dt, gh) => { ball.rotation.z -= dt * gh.speed * (1 - gh.slow) * 2.6 * (gh.stun > 0 ? 0 : 1); v.g.position.y = Math.abs(Math.sin(v.phase * 2)) * 0.05; };
+  } else if (type === 'schleife') {
+    // Endlosschleife: ein Ring, der rollt, mit einem großen Auge in der Mitte
+    const ring = new Group(); ring.position.y = 0.55; g.add(ring);
+    body = part(new TorusGeometry(0.36, 0.13, 12, 32), 0, 0, 0, ring);
+    for (let i = 0; i < 4; i++) { const k = new Mesh(new SphereGeometry(0.07, 8, 6), mat); const a = (i / 4) * Math.PI * 2; k.position.set(Math.cos(a) * 0.36, Math.sin(a) * 0.36, 0.13); ring.add(k); }
+    const eyeW = new Mesh(new SphereGeometry(0.17, 14, 12), new MeshBasicMaterial({ color: 0xf4fff8 })); eyeW.position.y = 0.55; g.add(eyeW);
+    const pupil = new Mesh(new SphereGeometry(0.08, 10, 8), dark); pupil.position.set(0.13, 0.55, 0); g.add(pupil);
+    extra = new Mesh(new TorusGeometry(0.42, 0.03, 8, 32), new MeshBasicMaterial({ color: 0x7fe0b0, transparent: true, opacity: 0.8 })); extra.rotation.x = Math.PI / 2; extra.position.y = 1.15; g.add(extra);
+    hover = 0.05;
+    anim = (v, dt, gh) => { ring.rotation.z -= dt * 3 * (gh.stun > 0 ? 0 : 1); pupil.position.z = Math.sin(v.phase * 0.7) * 0.06; };
+  } else if (type === 'verdraengt') {
+    // Ein Schleier ohne Gesicht, nur zwei leere Löcher
+    const veilGeo = new CylinderGeometry(0.22, 0.42, 1.0, 20, 6, true);
+    const pos = veilGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (y < -0.3) { const a = Math.atan2(pos.getZ(i), pos.getX(i)); pos.setY(i, y + Math.sin(a * 5) * 0.08); } }
+    veilGeo.computeVertexNormals();
+    mat.side = DoubleSide;
+    body = part(veilGeo, 0, 0.6, 0);
+    part(new SphereGeometry(0.22, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0, 1.1, 0);
+    eyes(0.2, 0.95, 0.08, 0.8);
+    anim = (v) => { body.scale.set(1 + Math.sin(v.phase * 2) * 0.06, 1, 1 + Math.cos(v.phase * 2) * 0.06); v.g.rotation.x = Math.sin(v.phase * 0.8) * 0.1; };
+  } else if (def.boss) {
+    // Albtraum: dunkles großes Laken mit Hörnern, Krone und Tentakeln
+    body = part(ghostGeo);
+    eyes(0.42, 0.68, 0.17, 1.2, 0xff3344);
+    const mouth = new Mesh(new BoxGeometry(0.05, 0.08, 0.36), new MeshBasicMaterial({ color: 0xff3344 })); mouth.position.set(0.47, 0.42, 0); g.add(mouth);
+    for (const s of [-1, 1]) { const h = new Mesh(new ConeGeometry(0.08, 0.34, 8), std(0x220008)); h.position.set(0, 1.1, s * 0.24); h.rotation.x = s * 0.5; g.add(h); }
+    const tents = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2, t = new Group(); t.position.set(Math.cos(a) * 0.4, 0.05, Math.sin(a) * 0.4); g.add(t);
+      const c = new Mesh(new ConeGeometry(0.07, 0.9, 8), mat); c.rotation.x = Math.PI; c.position.y = -0.2; t.add(c); tents.push([t, a]);
+    }
+    g.add(shadowDisc(2.6, 0xff2040, 0.5));
+    hover = 0.3;
+    anim = (v) => { tents.forEach(([t, a], i) => { t.rotation.set(Math.sin(v.phase + i) * 0.4 * Math.cos(a), 0, Math.sin(v.phase + i) * 0.4 * Math.sin(a)); }); };
+  } else {
+    // Grübelgeist: das klassische Laken, legt grübelnd den Kopf schief
+    body = part(ghostGeo);
+    eyes(0.42, 0.68, 0.15, 1);
+    const mouth = new Mesh(mouthGeo, dark); mouth.position.set(0.44, 0.46, 0); mouth.scale.set(0.5, 1.4, 0.9); g.add(mouth);
+    anim = (v) => { v.g.rotation.x = Math.sin(v.phase * 0.5) * 0.14; };
+  }
+  body.userData.glow = glow;
+  return { body, anim, extra, opacity, hover };
+}
+
 function makeGhost(gh) {
   const def = GHOSTS[gh.type];
   const g = new Group();
-  const body = new Mesh(ghostGeo, std(def.color, {
-    emissive: def.color, emissiveIntensity: gh.type === 'schatten' || def.boss ? 0.15 : 0.35,
-    transparent: true, opacity: gh.type === 'schatten' ? 0.92 : 0.82, roughness: 0.5,
-  }));
-  body.castShadow = true; g.add(body);
-  const eyeCol = def.boss ? 0xff3344 : gh.type === 'schatten' ? 0xc79bff : 0x111118;
-  const eyeMat = eyeCol === 0x111118 ? new MeshBasicMaterial({ color: eyeCol }) : new MeshBasicMaterial({ color: eyeCol });
-  for (const s of [-1, 1]) {
-    const e = new Mesh(eyeGeo, eyeMat); e.position.set(0.42, 0.68, s * 0.15); e.scale.set(0.6, 1.3, 1); g.add(e);
-  }
-  const mouth = new Mesh(mouthGeo, eyeMat); mouth.position.set(0.44, 0.46, 0); mouth.scale.set(0.5, 1.4, 0.9); g.add(mouth);
-  let extra = null;
-  if (gh.type === 'wolke') { body.scale.set(1.35, 0.85, 1.35); for (const [x, z] of [[-0.3, 0.3], [0.2, -0.35], [-0.25, -0.25]]) { const b = new Mesh(new SphereGeometry(0.28, 14, 10), body.material); b.position.set(x, 0.95, z); g.add(b); } }
-  if (gh.type === 'schleife') { extra = new Mesh(new TorusGeometry(0.42, 0.035, 8, 32), new MeshBasicMaterial({ color: 0x7fe0b0, transparent: true, opacity: 0.8 })); extra.rotation.x = Math.PI / 2; extra.position.y = 1.2; g.add(extra); }
-  if (def.boss) { // Albtraum: Hörnchen
-    for (const s of [-1, 1]) { const h = new Mesh(new ConeGeometry(0.08, 0.3, 8), std(0x220008)); h.position.set(0, 1.08, s * 0.22); h.rotation.x = s * 0.5; g.add(h); }
-  }
+  const look = buildGhostLook(gh.type, def, g);
+  const body = look.body, extra = look.extra || null;
   g.scale.setScalar(def.size * 2);
   const bar = new Group();
   const bg = new Mesh(planeGeo, new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.6, depthTest: false }));
@@ -302,7 +408,7 @@ function makeGhost(gh) {
   const mark = new Mesh(new RingGeometry(0.32, 0.4, 24), new MeshBasicMaterial({ color: 0xc9a8ff, transparent: true, opacity: 0.8, side: DoubleSide, depthWrite: false }));
   mark.rotation.x = -Math.PI / 2; mark.position.y = 0.03; mark.visible = false; root.add(mark);
   world.add(root);
-  const v = { root, g, body, bar, bg, fg, sbg, sfg, shield, mark, extra, phase: Math.random() * 6, dying: 0, last: toWorld(gh.x, gh.y) };
+  const v = { root, g, body, bar, bg, fg, sbg, sfg, shield, mark, extra, anim: look.anim, baseOpacity: look.opacity, hover: look.hover ?? 0.12, phase: Math.random() * 6, dying: 0, last: toWorld(gh.x, gh.y) };
   root.position.copy(toWorld(gh.x, gh.y));
   ghostViews.set(gh.id, v);
   return v;
@@ -838,14 +944,15 @@ function animate(dt) {
     if (dx * dx + dz * dz > 1e-6) v.g.rotation.y = MathUtils.lerp(v.g.rotation.y, Math.atan2(-dz, dx), 0.2);
     v.root.position.copy(target);
     v.phase += fdt * 3;
-    v.g.position.y = 0.12 + Math.sin(v.phase) * 0.07;
+    v.g.position.set(0, v.hover + Math.sin(v.phase) * 0.07, 0);
+    if (v.anim) v.anim(v, fdt, g);
     const sc = GHOSTS[g.type].size * 2;
     if (v.g.scale.x < sc) v.g.scale.setScalar(Math.min(sc, v.g.scale.x + dt * 3));
     const base = GHOSTS[g.type].color;
     const tint = g.stun > 0 ? 0xffffff : g.burn > 0 ? 0xffa060 : g.slow > 0 ? 0x9ff0e0 : base;
-    v.body.material.emissiveIntensity = tint !== base ? 0.9 : (GHOSTS[g.type].boss || g.type === 'schatten' ? 0.15 : 0.35);
+    v.body.material.emissiveIntensity = tint !== base ? 0.9 : v.body.userData.glow;
     v.body.material.color.setHex(tint);
-    v.body.material.opacity = g.visible ? (g.type === 'schatten' ? 0.92 : 0.82) : 0.12 + 0.06 * Math.sin(clock * 5 + g.id);
+    v.body.material.opacity = g.visible ? v.baseOpacity : 0.1 + 0.05 * Math.sin(clock * 5 + g.id);
     v.mark.visible = g.mark > 0 && g.visible;
     if (v.shield) { v.shield.visible = g.shield > 0; v.shield.scale.setScalar(0.7 + 0.3 * g.shield / g.shieldMax); v.shield.material.opacity = 0.15 + 0.1 * Math.sin(clock * 4); }
     if (v.extra) v.extra.rotation.z += fdt * 2;
