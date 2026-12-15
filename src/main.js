@@ -940,7 +940,46 @@ function renderOffer() {
 }
 $('lightBtn').onclick = useLight;
 // Einstellungen hinter dem Zahnrad (am Rechner); Klick daneben schließt
-const setOpen = (on) => { $('ctl').classList.toggle('open', on); $('setBtn').setAttribute('aria-expanded', String(on)); };
+let menuSure = false;
+const setOpen = (on) => { $('ctl').classList.toggle('open', on); $('setBtn').setAttribute('aria-expanded', String(on)); menuSure = false; menuLabels(); };
+function menuLabels() {
+  const d = game && game.daily;
+  $('menuMode').textContent = d ? tr('toRun') : tr('daily');
+  $('menuRestart').textContent = menuSure ? tr('sure') : d ? tr('restartDaily') : tr('restartNight');
+  $('menuRestart').classList.toggle('sure', menuSure);
+  $('menuBoard').hidden = !lbEnabled();
+}
+// Bestenliste mitten im Spiel: Spiel pausiert, Zurück schließt und spielt weiter
+$('menuBoard').onclick = () => {
+  setOpen(false);
+  const was = paused; paused = true;
+  boardReturn = () => { overlay(null); paused = was; boardReturn = titleScreen; };
+  boardScreen('all');
+};
+$('menuMode').onclick = () => {
+  setOpen(false);
+  if (game && game.daily) continueRun();
+  else { snapshot(); sfx('start'); startDaily(); }
+};
+$('menuRestart').onclick = () => {
+  if (!game) return;
+  if (!menuSure) { menuSure = true; menuLabels(); return; }
+  setOpen(false); sfx('start');
+  if (game.daily) startDaily();
+  else { save.run = null; startNight(game.night, save.bonus, game.seed); }
+};
+$('menuQuit').onclick = () => {
+  setOpen(false);
+  if (game && !game.daily) snapshot();
+  game = null; paused = false;
+  document.body.classList.remove('anxious', 'panic'); setMuffle(false);
+  titleScreen();
+};
+function continueRun() {
+  sfx('start');
+  if (save.night > 1 || save.run) startNight(save.night, save.bonus, save.seed, save.run);
+  else newRun();
+}
 $('setBtn').onclick = (e) => { e.stopPropagation(); setOpen(!$('ctl').classList.contains('open')); };
 addEventListener('pointerdown', (e) => { if (!e.target.closest('#ctlSet,#setBtn')) setOpen(false); });
 function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }
@@ -1067,6 +1106,7 @@ function titleScreen() {
   $('dailyBtn').onclick = () => { sfx('start'); startDaily(); };
   $('achBtn').onclick = achScreen;
   if (cont) $('contBtn').onclick = () => { sfx('start'); startNight(save.night, save.bonus, save.seed, save.run); };
+  boardReturn = titleScreen;
 }
 // Spielstand der laufenden Nacht: wird in jeder Bauphase gemerkt. Lädt man mitten in einer Welle neu,
 // geht es am Anfang dieser Welle weiter.
@@ -1131,7 +1171,7 @@ async function showBoard(back) {
       rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}${r.finished ? ` <span title="${tr('morning')}">☀</span>` : ''}</td><td>${r.nights | 0}</td><td>${r.wave | 0}</td><td>${r.leaked | 0}</td></tr>`).join('')
     }</tbody></table>` : `<p class="note">${tr('lbEmpty')}</p>`;
   } catch (e) { host.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
-  if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = `<button id="lbBack">${tr('back')}</button>`; host.appendChild(b); $('lbBack').onclick = titleScreen; }
+  if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = `<button id="lbBack">${tr('back')}</button>`; host.appendChild(b); $('lbBack').onclick = () => boardReturn(); }
 }
 // ---------------------------------------------------------------- Talismane
 let charmOffer = null;
@@ -1221,8 +1261,9 @@ async function showDailyBoard(day, back) {
       rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}${r.won ? ` <span title="${tr('dailyWon')}">☀</span>` : ''}</td><td>${r.wave | 0}</td><td>${r.ruhe | 0}</td></tr>`).join('')
     }</tbody></table>` : `<p class="note">${tr('lbEmpty')}</p>`;
   } catch (e) { host.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
-  if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = `<button id="lbBack">${tr('back')}</button>`; host.appendChild(b); $('lbBack').onclick = titleScreen; }
+  if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = `<button id="lbBack">${tr('back')}</button>`; host.appendChild(b); $('lbBack').onclick = () => boardReturn(); }
 }
+let boardReturn = () => titleScreen();
 function boardScreen(which) {
   overlay(`<h2>${tr('board')}</h2>
     <div class="langs"><button class="small" data-board="all" aria-pressed="${which === 'all'}">${tr('boardAll')}</button><button class="small" data-board="day" aria-pressed="${which === 'day'}">${tr('boardToday')} · ${today()}</button></div>

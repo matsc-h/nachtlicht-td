@@ -43,10 +43,14 @@ header h1{font-size:22px;margin:0;letter-spacing:.02em;color:var(--warm)}
 .ctl:not(.open) .ctl-set{display:none}
 #setBtn{min-width:40px;font-size:17px}
 #setBtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}
-header{padding-right:590px;column-gap:14px}
+.ctl-set hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
+#menuRestart.sure{border-color:var(--bad);color:var(--bad)}
+.ctl-main label{white-space:nowrap}
+header{padding-right:640px;column-gap:14px}
+.ctl-main label .long{display:none}.ctl-main label .short{display:inline}
 #hRuheBox{min-width:100px!important}
 @media(max-width:1360px){header .seedstat{display:none}}
-@media(max-width:1200px){header h1{display:none}header{padding-right:480px}#lightBtn .long,#speedBtn .long{display:none}#speedBtn{min-width:48px!important}#waveBtn{width:170px}#pauseBtn{min-width:104px}}
+@media(max-width:1200px){header h1{display:none}header{padding-right:510px;column-gap:10px}#hRuheBox{min-width:80px!important}#lightBtn .long,#speedBtn .long,.ctl-main label .long{display:none}.ctl-main label .short{display:inline}#speedBtn{min-width:48px!important}#waveBtn{width:170px}#pauseBtn{min-width:104px}}
 .ico{display:inline-block;box-sizing:border-box;vertical-align:-1px}
 .ico.pause{width:10px;height:12px;border-left:3px solid currentColor;border-right:3px solid currentColor}
 .ico.play{width:0;height:0;border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent}
@@ -166,16 +170,17 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   .stat b{font-size:17px}.stat span{font-size:11px}
   #hRuheBox{min-width:64px}
   header{padding-right:10px}
-  .ctl-main,#ctl .ctl-set{display:contents!important}
-  #setBtn{display:none}
-  #ctl label{order:0}#pauseBtn{order:1}#speedBtn{order:2}#soundBtn{order:3}#lightBtn{order:4}#waveBtn{order:5}
+  .ctl-main{display:contents}
+  #ctl label{order:0}#pauseBtn{order:1}#speedBtn{order:2}#lightBtn{order:3}#setBtn{order:4}#waveBtn{order:5}
+  .ctl-set{top:auto;bottom:calc(100% + 8px);right:0}
+  #ctlSet button{min-height:40px;font-size:14px}
+  #ctlSet .long{display:inline!important}#ctlSet .short{display:none!important}
+  #langSel{display:block!important}#infoBtn{display:none!important}
   #ctl{position:fixed;top:auto;justify-content:stretch;left:8px;right:8px;bottom:calc(78px + env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
   #ctl label{font-size:12px;flex:none}
   #ctl button{flex:none;padding:4px 8px;font-size:13px;min-height:40px}
   #waveBtn{flex:1 1 auto!important;min-width:0;font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #ctl .long{display:none}#ctl .short{display:inline}
-  #langSel{display:none}
-  #infoBtn{display:none}
   #next{max-width:none;white-space:nowrap;overflow-x:auto;font-size:12px;padding:4px 8px;scrollbar-width:none}
   #towers{left:0;right:0;bottom:0;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(8,11,22,.92);border-top:1px solid var(--line);scroll-snap-type:x proximity;scrollbar-width:none}
   .tbtn{flex:0 0 auto;min-width:0;max-width:none;padding:6px 10px;scroll-snap-align:start;grid-template-rows:auto auto}
@@ -194,8 +199,10 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
 }
 @media(max-height:500px){
   header{padding-right:min(52vw,440px)}
-  #ctl{top:max(6px,env(safe-area-inset-top));bottom:auto;left:auto;right:8px;width:min(52vw,440px)}
-  header{padding-right:calc(min(52vw,440px) + 16px)}
+  #ctl{top:max(6px,env(safe-area-inset-top));bottom:auto;left:auto;right:8px;width:min(56vw,460px)}
+  .ctl-set{top:calc(100% + 8px);bottom:auto}
+  #ctlSet{max-height:calc(100vh - 70px);overflow:auto}
+  header{padding-right:calc(min(56vw,460px) + 16px)}
   #ctl button{min-height:36px}
   #topleft{top:calc(50px + env(safe-area-inset-top))}#next{max-width:60vw}
   #tip{bottom:calc(62px + env(safe-area-inset-bottom))}
@@ -220,6 +227,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   </header>
   <div class="ctl" id="ctl">
     <div class="ctl-main">
+      <label data-i18n-title="tAuto" title="Nächste Welle startet nach 4 s von selbst"><input type="checkbox" id="autoChk"> <span class="long" data-i18n="autoLong">automatisch</span><span class="short" data-i18n="autoShort">auto</span></label>
       <button id="setBtn" class="small" aria-expanded="false" aria-controls="ctlSet" data-i18n-title="settings" title="Einstellungen">⚙</button>
       <button id="lightBtn" class="small" data-i18n-title="tLight" title="" disabled>💡<span class="long"> <span data-i18n="light">Licht</span></span></button>
       <button id="speedBtn" class="small">Tempo ×1</button>
@@ -227,10 +235,14 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
       <button id="waveBtn">Welle 1 starten</button>
     </div>
     <div class="ctl-set" id="ctlSet">
-      <label data-i18n-title="tAuto" title="Nächste Welle startet nach 4 s von selbst"><input type="checkbox" id="autoChk"> <span class="long" data-i18n="autoLong">automatisch</span><span class="short" data-i18n="autoShort">auto</span></label>
       <select id="langSel" class="small" data-i18n-title="lang" title="Sprache" aria-label="Sprache"><option value="de">DE</option><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option></select>
       <button id="infoBtn" class="small" data-i18n-title="tInfo" data-i18n="info" title="Beschreibungen unter den Lichtern ein- und ausblenden (I)">Beschreibungen</button>
       <button id="soundBtn" class="small">Ton an</button>
+      <hr>
+      <button id="menuBoard" class="small" data-i18n="board">Bestenliste</button>
+      <button id="menuMode" class="small">Tägliches Zimmer</button>
+      <button id="menuRestart" class="small">Nacht neu starten</button>
+      <button id="menuQuit" class="small" data-i18n="quit">Beenden</button>
     </div>
   </div>
   <div id="topleft"><div id="next"></div></div>
@@ -243,7 +255,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-i18n-title="tVer" title="Live-Version">v0.11.2 <span id="build">__BUILD__</span></div>
+<div id="ver" data-i18n-title="tVer" title="Live-Version">v0.11.3 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>
