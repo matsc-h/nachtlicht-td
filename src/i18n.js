@@ -369,7 +369,7 @@ const C = {
       alarm: ['Alarm clock', 'Rings loudly: all ghosts on the board get 25 % faster for 12 s.', 'all +25 % speed'],
     },
     events: {
-      klopf: ['A thought knocks', 'Let it in: +{mut} courage, but 2 more shadows come next wave.'],
+      klopf: ['A thought knocks', 'Let it in: +{mut} courage, but every wave until the end of the night brings 2 more shadows.'],
       tee: ['Make tea', 'Get up briefly and make tea: +2 calm for {cost} courage.'],
       fenster: ['Open the window', 'Fresh air: the next wave is 15 % slower. Costs {cost} courage.'],
       fotos: ['Old photos', 'Good memories: all towers deal 20 % more damage next wave. Costs 1 calm.'],
@@ -442,7 +442,7 @@ const C = {
       alarm: ['Despertador', 'Suena fuerte: todos los fantasmas del tablero van un 25 % más rápido durante 12 s.', 'todos +25 % velocidad'],
     },
     events: {
-      klopf: ['Un pensamiento llama', 'Déjalo entrar: +{mut} de valor, pero en la siguiente oleada vienen 2 sombras más.'],
+      klopf: ['Un pensamiento llama', 'Déjalo entrar: +{mut} de valor, pero hasta el final de la noche cada oleada trae 2 sombras más.'],
       tee: ['Preparar té', 'Levantarse un momento a hacer té: +2 de calma por {cost} de valor.'],
       fenster: ['Abrir la ventana', 'Aire fresco: la siguiente oleada es un 15 % más lenta. Cuesta {cost} de valor.'],
       fotos: ['Fotos antiguas', 'Buenos recuerdos: todas las torres hacen un 20 % más de daño en la siguiente oleada. Cuesta 1 de calma.'],
@@ -515,7 +515,7 @@ const C = {
       alarm: ['Réveil', 'Sonne fort : tous les fantômes du plateau vont 25 % plus vite pendant 12 s.', 'tous +25 % vitesse'],
     },
     events: {
-      klopf: ['Une pensée frappe', 'Laisse-la entrer : +{mut} courage, mais 2 ombres de plus à la vague suivante.'],
+      klopf: ['Une pensée frappe', 'Laisse-la entrer : +{mut} courage, mais jusqu’à la fin de la nuit chaque vague amène 2 ombres de plus.'],
       tee: ['Faire du thé', 'Se lever un instant pour faire du thé : +2 calme pour {cost} courage.'],
       fenster: ['Ouvrir la fenêtre', 'De l’air frais : la vague suivante est 15 % plus lente. Coûte {cost} courage.'],
       fotos: ['Vieilles photos', 'De beaux souvenirs : toutes les tours font 20 % de dégâts en plus à la vague suivante. Coûte 1 de calme.'],

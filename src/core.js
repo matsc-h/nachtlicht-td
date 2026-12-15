@@ -349,7 +349,7 @@ export function pickWeather(night, seed) {
 
 // Ereignisse zwischen zwei Wellen: annehmen oder ablehnen. n = Nacht
 export const EVENTS = {
-  klopf: { name: 'Ein Gedanke klopft an', info: 'Lass ihn rein: +{mut} Mut, aber in der nächsten Welle kommen 2 Schatten mehr.', mut: (n) => 30 + 6 * n },
+  klopf: { name: 'Ein Gedanke klopft an', info: 'Lass ihn rein: +{mut} Mut, aber bis zum Ende der Nacht kommen in jeder Welle 2 Schatten mehr.', mut: (n) => 30 + 6 * n },
   tee: { name: 'Tee kochen', info: 'Kurz aufstehen und Tee machen: +2 Ruhe für {cost} Mut.', cost: (n) => 20 + 4 * n },
   fenster: { name: 'Fenster auf', info: 'Frische Luft: Die nächste Welle ist 15 % langsamer. Kostet {cost} Mut.', cost: (n) => 15 + 3 * n },
   fotos: { name: 'Alte Fotos', info: 'Schöne Erinnerungen: Alle Türme machen in der nächsten Welle 20 % mehr Schaden. Kostet 1 Ruhe.' },
@@ -440,6 +440,14 @@ export function makeWave(night, wave, r, scale = 1) {
   return out;
 }
 
+// Zusätzliche Schatten (Angebot „Ein Gedanke klopft an“) gleichmäßig in die Welle mischen
+export function addShadows(wave, n, scale = 1) {
+  if (!wave || !wave.length) return;
+  const k = Math.max(1, Math.round(n * scale)), end = wave[wave.length - 1][0], hp = wave[0][2];
+  for (let i = 0; i < k; i++) wave.push([end * (i + 1) / (k + 1) + 0.2, 'schatten', hp]);
+  wave.sort((a, b) => a[0] - b[0]);
+}
+
 // Dynamische Geisterzahl: Ziel ist, dass Geister im Schnitt die Hälfte des Wegs schaffen.
 // Kommen sie weniger weit, kommen in der nächsten Welle mehr, sonst weniger. Weich und begrenzt.
 export const ADAPT = { target: 0.5, gain: 2, step: 0.5, min: 0.7, max: 2.5 };
@@ -479,7 +487,7 @@ export class Game {
     this.occupied = new Set();
     this.seen = new Set();
     this.scale = Math.min(ADAPT.max, Math.max(ADAPT.min, opts.scale || 1));
-    this.prog = []; this.lastProg = null;
+    this.prog = []; this.lastProg = null; this.extraShadows = 0;
     this.preview = makeWave(night, 1, this.r, this.scale);
   }
 
@@ -558,8 +566,9 @@ export class Game {
     if (!take) return true;
     if (o.id === 'klopf') {
       this.mut += o.mut;
-      const last = this.preview.length ? this.preview[this.preview.length - 1][0] : 0, hp = this.preview[0] ? this.preview[0][2] : 1;
-      this.preview.push([last + 1.5, 'schatten', hp], [last + 3, 'schatten', hp]);
+      // +2 Schatten zur Grundzahl, bis die Nacht vorbei ist (mal Faktor der mitwachsenden Wellen)
+      this.extraShadows += 2;
+      addShadows(this.preview, 2, this.scale);
     } else if (o.id === 'tee') { this.mut -= o.cost; this.ruhe = Math.min(this.maxRuhe, this.ruhe + 2); }
     else if (o.id === 'fenster') { this.mut -= o.cost; this.nextMods.slow = 0.15; }
     else if (o.id === 'fotos') { this.ruhe -= 1; this.nextMods.dmg = 0.2; }
@@ -836,6 +845,7 @@ export class Game {
       this.waveMods = { slow: 0, dmg: 0 };
       this.adapt();
       this.preview = this.wave < this.waves ? makeWave(this.night, this.wave + 1, this.r, this.scale) : null;
+      if (this.preview && this.extraShadows) addShadows(this.preview, this.extraShadows, this.scale);
       if (this.wave >= this.waves) this.state = 'won';
       else { this.state = 'build'; this.rollOffer(); }
       this.events.push({ t: 'waveEnd', wave: this.wave });

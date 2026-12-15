@@ -1372,7 +1372,7 @@ function snapshot() {
   save.run = {
     night: game.night, seed: game.seed, wave: game.wave, mut: game.mut, ruhe: game.ruhe, stats: game.stats,
     towers: game.towers.map(({ type, x, y, level, path, spent, target, userSet }) => ({ type, x, y, level, path, spent, target, userSet })),
-    cleared: game.cleared, lightUsed: game.light.used, offer: game.offer, nextMods: game.nextMods, preview: game.preview, scale: game.scale,
+    cleared: game.cleared, lightUsed: game.light.used, offer: game.offer, nextMods: game.nextMods, preview: game.preview, scale: game.scale, shadows: game.extraShadows,
   };
   store();
 }
@@ -1393,6 +1393,7 @@ function restoreRun(run) {
     game.occupied.add(t.x + ',' + t.y);
   }
   if (run.scale) game.scale = run.scale;
+  game.extraShadows = run.shadows || 0;
   game.preview = run.preview !== undefined ? run.preview : game.wave < game.waves ? makeWave(game.night, game.wave + 1, game.r, game.scale) : null;
 }
 const seedName = (seed) => (seed >>> 0).toString(36).toUpperCase();
