@@ -1154,5 +1154,8 @@ function animate(dt) {
 // Für Tests: Zugriff von außen
 window.NL = { get game() { return game; }, lb: LB, titleScreen: () => titleScreen(), startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
 
+// Beim Veröffentlichen ersetzt der Pages-Workflow __BUILD__ durch Commit und Zeit; lokal steht dort nichts.
+if ($('build').textContent.includes('__BUILD')) $('build').textContent = '(lokal)';
+
 titleScreen();
 requestAnimationFrame(frame);
