@@ -94,6 +94,7 @@ Manche Geister flüstern beim Auftauchen einen Gedanken („Hab ich den Herd aus
 - **Wenig Ruhe** (≤ 6): Rand pocht rot, Ton wird dumpf, Herzschlag, mehr Flüstern.
 - **Tägliches Zimmer:** jeden Tag (UTC) ein Zimmer für alle, Nacht 6 ohne Mitgebrachtes, eigene Tagesbestenliste (`supabase/daily.sql`).
 - **Errungenschaften:** 17 Stück, auf dem Titelbildschirm.
+- **Spielstand-Code:** im Menü (⚙) oder auf dem Titelbildschirm. Fester Code aus 8 Zeichen, der Spielstand wird danach bei jeder Änderung an Supabase geschickt (`supabase/saves.sql`). In einem anderen Browser Code eingeben, und der Spielstand dort wird ersetzt.
 
 ## Balancing
 
@@ -126,6 +127,7 @@ in einer Sprache, erscheint der deutsche.
 - `src/main.js` – 3D-Darstellung, Eingabe, Oberfläche
 - `src/i18n.js` – Übersetzungen, Spracherkennung, Texte der Errungenschaften
 - `supabase/daily.sql` – Tabelle und Funktion für die Tagesbestenliste
+- `supabase/saves.sql` – Spielstand-Codes (nicht direkt lesbar, nur über save_game/load_game)
 - `src/sound.js` – erzeugte Klänge über WebAudio, keine Dateien
 - `index.html` – Layout und Styles
 - `game.js` – gebautes Bundle (nach Änderungen in `src/` neu bauen)

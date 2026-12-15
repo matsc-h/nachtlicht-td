@@ -50,3 +50,21 @@ export async function submitDaily({ day, name, won, wave, ruhe, killed }) {
     throw new Error(/zu schnell/.test(t) ? tr('lbWait') : tr('lbFailed'));
   }
 }
+
+// Spielstand-Codes (siehe supabase/saves.sql)
+const CODE_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+export function newCode() {
+  const a = new Uint32Array(8); crypto.getRandomValues(a);
+  return Array.from(a, (x) => CODE_CHARS[x % 32]).join('');
+}
+export const cleanCode = (c) => String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 8);
+export const showCode = (c) => c.slice(0, 4) + '-' + c.slice(4);
+export async function cloudSave(code, data) {
+  const r = await fetch(`${CONFIG.url}/rest/v1/rpc/save_game`, { method: 'POST', headers: headers(), body: JSON.stringify({ p_code: code, p_data: data }) });
+  if (!r.ok) throw new Error(tr('lbFailed'));
+}
+export async function cloudLoad(code) {
+  const r = await fetch(`${CONFIG.url}/rest/v1/rpc/load_game`, { method: 'POST', headers: headers(), body: JSON.stringify({ p_code: code }) });
+  if (!r.ok) throw new Error(tr('lbUnreachable'));
+  return r.json();
+}

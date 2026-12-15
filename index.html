@@ -43,6 +43,8 @@ header h1{font-size:22px;margin:0;letter-spacing:.02em;color:var(--warm)}
 .ctl:not(.open) .ctl-set{display:none}
 #setBtn{min-width:40px;font-size:17px}
 #setBtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+.codebox{display:flex;gap:12px;align-items:center;margin:12px 0 4px}
+.codebox b{font:700 30px/1.2 ui-monospace,monospace;letter-spacing:.08em;color:var(--warm);user-select:all}
 .ctl-set hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
 #ctlSet .sure{border-color:var(--bad);color:var(--bad);font-weight:700}
 .ctl-main label{white-space:nowrap}
@@ -240,6 +242,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
       <button id="soundBtn" class="small">Ton an</button>
       <hr>
       <button id="menuBoard" class="small" data-i18n="board">Bestenliste</button>
+      <button id="menuCode" class="small" data-i18n="saveCode">Spielstand-Code</button>
       <button id="menuMode" class="small">Tägliches Zimmer</button>
       <button id="menuRestart" class="small">Nacht neu starten</button>
       <button id="menuQuit" class="small" data-i18n="quit">Beenden</button>
@@ -255,7 +258,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-i18n-title="tVer" title="Live-Version">v0.11.5 <span id="build">__BUILD__</span></div>
+<div id="ver" data-i18n-title="tVer" title="Live-Version">v0.12.0 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>

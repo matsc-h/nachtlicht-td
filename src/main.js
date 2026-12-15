@@ -12,7 +12,7 @@ import {
   WEATHER, EVENTS, CHARMS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
-import { enabled as lbEnabled, topScores, submitScore, topDaily, submitDaily, CONFIG as LB } from './leaderboard.js';
+import { enabled as lbEnabled, topScores, submitScore, topDaily, submitDaily, CONFIG as LB, newCode, cleanCode, showCode, cloudSave, cloudLoad } from './leaderboard.js';
 import { t as tr, setLang, lang, locale, detectLang, applyStatic, LANGS, ach, ACH_ORDER } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -21,7 +21,18 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) { /* ohne Speicher spielen */ }
 const save = Object.assign({ best: 0, night: 1, bonus: 0, auto: false, info: true, seenTypes: [], finished: false, total: { killed: 0, leaked: 0 }, charms: [], ach: {}, life: { killed: 0, gold: 0, phones: 0 } }, saved);
 setLang(save.lang || detectLang());
-const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* egal */ } };
+const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* egal */ } scheduleCloud(); };
+// Spielstand-Code: Sobald man sich einen Code geholt hat, geht jede Änderung (gesammelt alle paar Sekunden) an Supabase
+let cloudT = 0, cloudAt = '';
+const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`; };
+function scheduleCloud(now) {
+  if (!save.cloud || !lbEnabled()) return;
+  clearTimeout(cloudT);
+  cloudT = setTimeout(async () => {
+    try { await cloudSave(save.cloud, save); cloudAt = stamp(); } catch (e) { cloudAt = ''; }
+    const el = document.getElementById('cloudStatus'); if (el) el.textContent = cloudAt ? tr('codeSynced', { t: cloudAt }) : tr('lbUnreachable');
+  }, now ? 50 : 3000);
+}
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- three.js Grundgerüst
@@ -957,8 +968,14 @@ function menuLabels() {
   $('menuMode').classList.toggle('sure', menuSure === 'mode');
   $('menuRestart').classList.toggle('sure', menuSure === 'restart');
   $('menuBoard').hidden = !lbEnabled();
+  $('menuCode').hidden = !lbEnabled();
 }
 // Bestenliste mitten im Spiel: Spiel pausiert, Zurück schließt und spielt weiter
+$('menuCode').onclick = () => {
+  setOpen(false);
+  const was = paused; paused = true;
+  codeScreen(() => { overlay(null); paused = was; });
+};
 $('menuBoard').onclick = () => {
   setOpen(false);
   const was = paused; paused = true;
@@ -985,6 +1002,32 @@ $('menuQuit').onclick = () => {
   document.body.classList.remove('anxious', 'panic'); setMuffle(false);
   titleScreen();
 };
+function codeScreen(back) {
+  if (!save.cloud) { save.cloud = newCode(); store(); scheduleCloud(true); }
+  overlay(`<h2>${tr('saveCode')}</h2>
+    <p class="note">${tr('codeInfo')}</p>
+    <div class="codebox"><b id="codeShow">${showCode(save.cloud)}</b><button class="small" id="codeCopy">${tr('copy')}</button></div>
+    <p class="note" id="cloudStatus">${cloudAt ? tr('codeSynced', { t: cloudAt }) : tr('codeSaving')}</p>
+    <div class="lbform"><label for="codeIn">${tr('codeLoadLbl')}</label>
+      <div class="row"><input id="codeIn" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"><button id="codeLoad">${tr('loadBtn')}</button></div>
+      <span id="codeStatus" class="note" role="status"></span></div>
+    <div class="acts"><button id="codeBack">${tr('back')}</button></div>`);
+  $('codeBack').onclick = back;
+  $('codeCopy').onclick = async () => { try { await navigator.clipboard.writeText(showCode(save.cloud)); $('codeCopy').textContent = tr('copied'); } catch (e) { /* manuell markieren */ } };
+  let sure = '';
+  $('codeLoad').onclick = async () => {
+    const code = cleanCode($('codeIn').value);
+    if (code.length !== 8) { $('codeStatus').textContent = tr('codeBad'); return; }
+    if (sure !== code) { sure = code; $('codeLoad').textContent = tr('sure'); $('codeStatus').textContent = tr('codeWarn'); return; }
+    $('codeLoad').disabled = true; $('codeStatus').textContent = tr('lbLoading');
+    try {
+      const data = await cloudLoad(code);
+      if (!data || typeof data !== 'object') { $('codeStatus').textContent = tr('codeNone'); $('codeLoad').disabled = false; return; }
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...data, cloud: code }));
+      location.reload();
+    } catch (e) { $('codeStatus').textContent = e.message; $('codeLoad').disabled = false; }
+  };
+}
 function continueRun() {
   sfx('start');
   if (save.night > 1 || save.run) startNight(save.night, save.bonus, save.seed, save.run);
@@ -1106,6 +1149,7 @@ function titleScreen() {
       <button class="${cont ? '' : 'primary'}" id="newBtn">${tr('newRun')}</button>
       <button id="dailyBtn">${tr('daily')} · ${today()}</button>
       ${lbEnabled() ? `<button id="boardBtn">${tr('board')}</button>` : ''}
+      ${lbEnabled() ? `<button id="codeBtn">${tr('saveCode')}</button>` : ''}
       <button id="achBtn">${tr('achTitle')} ${ACH_ORDER.filter((k) => save.ach[k]).length}/${ACH_ORDER.length}</button>
     </div>
     ${save.charms && save.charms.length && cont ? `<p class="note">${tr('sCharms')}: ${save.charms.map((k) => CHARMS[k].name).join(', ')}</p>` : ''}
@@ -1115,6 +1159,7 @@ function titleScreen() {
   if ($('boardBtn')) $('boardBtn').onclick = () => boardScreen('all');
   $('dailyBtn').onclick = () => { sfx('start'); startDaily(); };
   $('achBtn').onclick = achScreen;
+  if ($('codeBtn')) $('codeBtn').onclick = () => codeScreen(titleScreen);
   if (cont) $('contBtn').onclick = () => { sfx('start'); startNight(save.night, save.bonus, save.seed, save.run); };
   boardReturn = titleScreen;
 }
