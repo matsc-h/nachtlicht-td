@@ -42,6 +42,8 @@ header h1{font-size:22px;margin:0;letter-spacing:.02em;color:var(--warm)}
 #setModal{position:fixed;inset:0;display:none;place-items:center;background:rgba(5,7,14,.72);padding:16px;z-index:6}#setModal.on{display:grid}
 .ctl-set{display:flex;flex-direction:column;align-items:stretch;gap:12px;background:var(--bg);border:2px solid var(--ink);border-radius:14px;padding:20px 22px;width:min(440px,92vw);max-height:92vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 .sethead{display:flex;align-items:center;justify-content:space-between;gap:10px}.sethead h2{margin:0;font-size:26px}
+#menuNews.new::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warm);margin-left:6px;vertical-align:middle}
+.news{max-height:min(60vh,520px);overflow:auto;padding-right:6px}.news h3{margin:14px 0 4px;font-size:16px}.news h3 small{color:var(--mute);font-weight:400;margin-left:6px}.news ul{margin:0;padding-left:20px}.news li{margin:3px 0;line-height:1.4}
 .setrow{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px}.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
 #ctlSet button{min-height:40px}#menuQuit{border-color:var(--bad);color:var(--bad)}
 #setBtn{min-width:40px;font-size:17px;white-space:nowrap}#setBtn span{font-size:14px;font-weight:600}
@@ -91,6 +93,17 @@ header{padding-right:640px;column-gap:14px}
 .tlist{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;scrollbar-width:thin;padding-right:2px}
 .tlist{flex:0 1 auto}
 #sheetBtn,#bpBtn,#bpNote{display:none}
+/* Erste Schritte: Hinweis und großer Start-Knopf in der Mitte, Kaufmenü atmet bis zum ersten Turm */
+#tutBox[hidden],#tutHint[hidden],#startMid[hidden]{display:none!important}
+#tutBox{position:absolute;left:calc((100% - 314px) / 2);top:38%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;width:min(420px,calc(100vw - 32px));pointer-events:none;z-index:6}
+#tutHint{pointer-events:auto;background:var(--card);border:1.5px solid var(--warm,#ffd27a);border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.45);font-size:15px;line-height:1.45;text-align:center;animation:tutIn .25s ease-out}
+#tutHint p{margin:0}#tutHint button{margin-top:10px}
+#startMid{pointer-events:auto;font-size:20px;padding:14px 30px;border-radius:14px;box-shadow:0 0 0 3px rgba(255,210,122,.35),0 10px 30px rgba(0,0,0,.45)}
+@keyframes tutIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes tutBreath{0%,100%{box-shadow:0 0 0 0 rgba(255,210,122,0)}50%{box-shadow:0 0 0 3px rgba(255,210,122,.75),0 0 22px rgba(255,210,122,.55)}}
+#towers.tutGlow .tbtn:not(.poor){animation:tutBreath 1.8s ease-in-out infinite;border-color:#ffd27a}
+@media(prefers-reduced-motion:reduce){#towers.tutGlow .tbtn:not(.poor),#towers.tutGlow #sheetBtn{animation:none;box-shadow:0 0 0 3px rgba(255,210,122,.75)}}
+
 .tcat{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--c);padding:6px 2px 0}
 .tbtn{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:8px;text-align:left;min-width:150px;padding:8px 10px;border-width:1.5px}
 .tbtn .dot{grid-row:1/3;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);align-self:center}
@@ -225,6 +238,8 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   #towers.sheet #bpBtn{display:inline-block;margin-left:auto;flex:none;background:transparent;border-color:var(--line);color:var(--mute)}#towers.sheet #bpBtn[aria-pressed=true]{color:var(--warm);border-color:var(--warm);background:rgba(255,210,122,.1)}
   #towers.sheet #bpNote:not([hidden]){display:block;border:1.5px solid var(--warm);border-radius:10px;padding:8px 10px;font-size:13px}#bpNote p{margin:0 0 6px}#bpNote div{display:flex;gap:6px}#bpNote button{flex:1}
   #sheetBtn,#sheetBtn:hover,#sheetBtn:active{background:var(--card);color:var(--ink)}
+  #towers.tutGlow #sheetBtn{animation:tutBreath 1.8s ease-in-out infinite;border-color:#ffd27a}
+  #tutBox{top:112px;left:12px;right:12px;width:auto;transform:none;gap:8px}#tutHint{font-size:14px;padding:8px 12px;line-height:1.35}#startMid{font-size:16px;padding:9px 22px}
   #towers.sheet .tlist{grid-auto-rows:min-content}#towers.sheet .tbtn{min-height:54px;padding:8px 10px}
   #towers.sheet .tcats{overflow-x:auto;scrollbar-width:none}
   #towers.sheet .tlist{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1 1 auto;min-height:0;align-content:start;padding:0}
@@ -245,6 +260,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   #topleft{right:auto;justify-items:start}#next{max-width:calc(100vw - 150px)}
 }
 @media(max-height:500px){
+  #tutBox{right:auto;width:180px;align-items:stretch;top:122px}#tutHint{font-size:12.5px;text-align:left}#startMid{font-size:15px;padding:8px 12px}
   header{padding-right:min(52vw,440px)}
   #ctl{top:max(6px,env(safe-area-inset-top));bottom:auto;left:auto;right:8px;width:min(56vw,460px)}
   header{padding-right:calc(min(56vw,460px) + 16px)}
@@ -296,6 +312,8 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
         <button id="menuDiff" class="small">Schwierigkeit</button>
         <button id="menuMode" class="small">Tägliches Zimmer</button>
         <button id="menuRestart" class="small">Nacht neu starten</button>
+        <button id="menuNews" class="small" data-i18n="news">Neuigkeiten</button>
+        <button id="menuTips" class="small" data-i18n="tipsReset">Tipps nochmal zeigen</button>
       </div>
       <button id="menuQuit" class="small" data-i18n="quit">Beenden</button>
     </div>
@@ -307,10 +325,11 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="panel" hidden></div>
   <div id="tip" hidden></div>
   <div id="towers"></div>
+  <div id="tutBox"><div id="tutHint" role="status" hidden></div><button id="startMid" class="primary" hidden>Welle 1 starten</button></div>
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.22.1 <span id="build">__BUILD__</span></div>
+<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.23.0 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>

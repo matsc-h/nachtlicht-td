@@ -156,6 +156,15 @@ der eigene Eintrag ist hervorgehoben und erscheint auch unter den Top 20. Die of
 ausführen: jeder Run bekommt eine zufällige Kennung und ein geheimes Token (nicht lesbar), nur damit lässt sich der
 Eintrag über `live_score` ändern. Ohne live.sql trägt das Spiel wie bisher erst am Ende ein.
 
+## Erste Schritte und Neuigkeiten
+
+Die erste Welle eines Durchlaufs startet nur per Klick auf den großen Knopf in der Mitte (auch mit „Auto“). Beim
+allerersten Spiel erklären kurze Hinweise Bauen, Starten, Aufwerten und Ruhe; das Kaufmenü (am Handy das Fach)
+leuchtet, bis der erste Turm steht. „Tipps nochmal zeigen“ im Menü setzt das zurück.
+
+Die Neuigkeiten im Menü stehen in `src/changelog.js` (Deutsch und Englisch, Spieler-Sprache). Bei jeder neuen Version
+dort oben einen Eintrag ergänzen; ein Punkt am Knopf zeigt Spielern, dass es Neues gibt.
+
 ## Sprachen
 
 Deutsch, Englisch, Spanisch und Französisch. Beim ersten Start nimmt das Spiel die erste passende Browsersprache,

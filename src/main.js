@@ -13,6 +13,7 @@ import {
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
 import { enabled as lbEnabled, topScores, submitScore, liveScore, liveReady, ownScore, topDaily, submitDaily, CONFIG as LB, newCode, cleanCode, showCode, cloudSave, cloudLoad } from './leaderboard.js';
+import { CHANGELOG, LATEST } from './changelog.js';
 import { t as tr, setLang, lang, locale, detectLang, applyStatic, LANGS, ach, ACH_ORDER } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -968,7 +969,7 @@ function handleEvents() {
       if (v) dropGhost(e.g.id);
       bedView.shake = 0.5;
       flash();
-      sfx('leak');
+      sfx('leak'); if (!tutSeen('leak')) tutShow('leak', 9);
     } else if (e.t === 'goldGone') {
       const v = ghostViews.get(e.g.id);
       if (v) dropGhost(e.g.id);
@@ -1072,7 +1073,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     if (game.canBuild(t.x, t.y)) {
       const nt = game.build(buildType, t.x, t.y);
       // Mit Bau-Pause am Handy endet das Bauen nach jedem Turm, damit das Spiel weiterläuft
-      if (nt) { makeTower(nt); sfx('build'); if (buildPaused || (!e.shiftKey && game.mut < game.costOf(buildType))) setBuild(null); else if (isTouch) showTip(tr('tapNext', { name: TOWERS[buildType].name })); }
+      if (nt) { makeTower(nt); sfx('build'); tutDone('build'); if (buildPaused || (!e.shiftKey && game.mut < game.costOf(buildType))) setBuild(null); else if (isTouch) showTip(tr('tapNext', { name: TOWERS[buildType].name })); }
       else { sfx('no'); banner(tr('noMut'), 1200); }
     } else sfx('no');
     return;
@@ -1419,8 +1420,45 @@ function renderHud() {
   if (selected && $('panel').dataset.key !== panelKey()) renderPanel();
 }
 
+// ---------------------------------------------------------------- Erste Schritte
+// Die erste Welle eines Durchlaufs startet nur per Klick (großer Knopf in der Mitte, Auto wartet).
+// Hinweise erscheinen nur, bis man sie einmal erledigt hat (save.tut); bis der erste Turm steht, leuchtet das Kaufmenü.
+const tutSeen = (k) => !!(save.tut && save.tut[k]);
+function tutDone(k) { if (tutSeen(k)) return; save.tut = { ...(save.tut || {}), [k]: true }; store(); }
+let tutCur = null, tutTimer = 0;
+function tutShow(k, autoHide = 0) {
+  if (tutSeen(k) || tutCur === k) return;
+  tutCur = k;
+  const el = $('tutHint');
+  const ok = k === 'upgrade' || k === 'leak';
+  el.innerHTML = `<p>${tr('tut_' + k)}</p>${ok ? `<button class="small" id="tutOk">${tr('tutOk')}</button>` : ''}`;
+  el.hidden = false;
+  if (ok) $('tutOk').onclick = () => tutHide(true);
+  clearTimeout(tutTimer);
+  if (autoHide) tutTimer = setTimeout(() => { if (tutCur === k) tutHide(true); }, autoHide * 1000);
+}
+function tutHide(done) { if (tutCur && done) tutDone(tutCur); tutCur = null; $('tutHint').hidden = true; }
+const firstGate = () => !!(game && game.state === 'build' && game.night === 1 && game.wave === 0);
+function updateTut() {
+  const ov = $('overlay').classList.contains('on') || $('setModal').classList.contains('on');
+  const gate = firstGate() && !ov;
+  // Am Handy nichts über das Brett legen, solange das Fach offen ist oder ein Turm platziert wird
+  $('tutBox').hidden = !!(isTouch && $('towers').classList.contains('sheet'));
+  if ($('startMid').hidden === gate) { $('startMid').hidden = !gate; $('startMid').textContent = tr('startWave', { n: 1 }); }
+  $('towers').classList.toggle('tutGlow', gate && !tutSeen('build'));
+  if (ov) { if (tutCur) $('tutHint').hidden = true; return; }
+  if (tutCur) $('tutHint').hidden = false;
+  if (gate) {
+    if (!tutSeen('build')) tutShow('build');
+    else if (!tutSeen('start')) { if (tutCur === 'build') tutHide(false); tutShow('start'); }
+  } else if (tutCur === 'build' || tutCur === 'start') tutHide(false);
+  if (game && game.state === 'build' && game.wave >= 1 && tutSeen('start') && !tutSeen('upgrade') && !tutCur) tutShow('upgrade');
+}
+$('startMid').onclick = () => startWave();
+
 function startWave() {
   if (!game || !game.startWave()) return;
+  tutDone('start'); if (tutCur === 'start') tutHide(false);
   sfx('start');
   flashInfo();
   buildPause();
@@ -1525,6 +1563,19 @@ function weatherScreen() {
 }
 $('hWeatherBox').onclick = weatherScreen;
 $('menuCharms').onclick = () => { setOpen(false); charmScreen(); };
+// Neuigkeiten (Changelog in Spielersprache); ein Punkt am Knopf zeigt, dass es Neues gibt
+const newsDot = () => $('menuNews').classList.toggle('new', save.newsSeen !== LATEST);
+function newsScreen() {
+  const was = paused; paused = true;
+  save.newsSeen = LATEST; store(); newsDot();
+  const L = lang() === 'de' ? 'de' : 'en';
+  overlay(`<h2>${tr('news')}</h2><div class="news">${CHANGELOG.map((e) => `<h3>v${e.v}<small>${e.d}</small></h3><ul>${e[L].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}</div>
+    <div class="acts"><button class="primary" id="newsBack">${tr('back')}</button></div>`);
+  $('newsBack').onclick = () => { if (game) { overlay(null); paused = was; } else titleScreen(); };
+}
+$('menuNews').onclick = () => { setOpen(false); newsScreen(); };
+$('menuTips').onclick = () => { save.tut = {}; store(); tutHide(false); $('menuTips').textContent = tr('tipsDone'); setTimeout(() => ($('menuTips').textContent = tr('tipsReset')), 2500); };
+newsDot();
 $('menuCode').onclick = () => {
   setOpen(false);
   const was = paused; paused = true;
@@ -1611,7 +1662,7 @@ autoLabel();
 let autoP = -1, autoRun = null;
 function autoRing(limit) {
   const run = !!(save.auto && game && game.state === 'wave');
-  const p = save.auto && game && game.state === 'build' ? Math.min(1, autoT / limit) : 0;
+  const p = save.auto && game && game.state === 'build' && !firstGate() ? Math.min(1, autoT / limit) : 0;
   if (run !== autoRun) { autoRun = run; $('autoBtn').classList.toggle('run', run); }
   if (Math.abs(p - autoP) > 0.004 || (p === 0) !== (autoP === 0)) { autoP = p; $('autoBtn').querySelector('.ring').style.setProperty('--p', p.toFixed(3)); }
 }
@@ -2100,10 +2151,11 @@ function frame(now) {
     } else handleEvents();
     // Automatisch: normal nach 4 s, bei offenem Angebot erst nach 15 s ohne Antwort (dann gilt es als abgelehnt)
     const limit = game.offer ? OFFER_WAIT : 4;
-    if (game.state === 'build' && save.auto && !paused) { autoT += dt; if (autoT > limit) { autoT = 0; startWave(); } } else autoT = 0;
+    if (game.state === 'build' && save.auto && !paused && !firstGate()) { autoT += dt; if (autoT > limit) { autoT = 0; startWave(); } } else autoT = 0;
     const oc = $('offerCount');
     autoRing(limit);
     updateInfo(dt);
+    updateTut();
     if (oc) oc.textContent = game.offer && save.auto && game.state === 'build' ? tr('offerAuto', { s: Math.max(0, Math.ceil(limit - autoT)) }) : '';
     animate(dt);
     heartbeat(dt);

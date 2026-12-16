@@ -1,0 +1,172 @@
+// Neuigkeiten für Spieler (im Menü unter „Neuigkeiten“). Neueste Version oben.
+// Bei jeder neuen Version hier einen Eintrag ergänzen: kurz, in Spielersprache, Deutsch und Englisch
+// (Spanisch und Französisch zeigen die englische Fassung).
+export const CHANGELOG = [
+  {
+    v: '0.23.0', d: '2026-12-16',
+    de: [
+      'Erste Schritte: Beim Start eines Durchlaufs wartet die erste Welle, bis du auf den großen Knopf in der Mitte drückst, auch mit „Auto“.',
+      'Kurze Hinweise beim allerersten Spiel: wie man Türme baut, die Welle startet und Türme aufwertet. Das Kaufmenü leuchtet, bis dein erster Turm steht.',
+      'Neu im Menü: diese Neuigkeiten.',
+    ],
+    en: [
+      'First steps: at the start of a run the first wave waits until you press the big button in the middle, even with “Auto”.',
+      'Short tips in your very first game: how to build towers, start the wave and upgrade towers. The shop glows until your first tower stands.',
+      'New in the menu: these news.',
+    ],
+  },
+  {
+    v: '0.22.1', d: '2026-12-16',
+    de: [
+      'Behoben: Das Spiel hing sich beim Aufwerten mancher neuer Türme (z. B. Lavalampe) auf Stufe II auf.',
+      'Talismane: Du kannst nach einer Nacht frei umwählen. Es zählt der, der beim Start der nächsten Nacht ausgewählt ist.',
+    ],
+    en: [
+      'Fixed: the game froze when upgrading some new towers (e.g. Lava Lamp) to level II.',
+      'Charms: after a night you can switch freely. The one selected when the next night starts counts.',
+    ],
+  },
+  {
+    v: '0.22.0', d: '2026-12-16',
+    de: [
+      'Live-Bestenliste: Gib beim Start einen Namen ein und dein Run steht sofort in der Liste, nach jeder Welle aktualisiert. Laufende Runs tragen „● live“.',
+      'Die Bestenliste lässt sich nach Schwierigkeit filtern, „Alle“ bleibt die Standardansicht.',
+    ],
+    en: [
+      'Live leaderboard: enter a name at the start and your run shows up right away, updated after every wave. Running runs carry “● live”.',
+      'The leaderboard can be filtered by difficulty, “All” stays the default view.',
+    ],
+  },
+  {
+    v: '0.21.0', d: '2026-12-16',
+    de: [
+      'Am Handy ist das Kaufmenü ein Fach zum Ausklappen.',
+      'Am Handy pausiert das Spiel, während du baust. Das lässt sich im Fach mit „⏸ beim Bauen“ abschalten.',
+    ],
+    en: [
+      'On phones the shop is a drawer you can pull open.',
+      'On phones the game pauses while you build. Turn it off in the drawer with “⏸ while building”.',
+    ],
+  },
+  {
+    v: '0.20.1 – 0.20.4', d: '2026-12-16',
+    de: [
+      'Kaufmenü immer offen, mit Kategorien und einem Schalter für die Turmtexte.',
+      'Der Auto-Knopf ist dunkel, sein Ring zeigt gut sichtbar, wann die nächste Welle kommt.',
+      'Behoben: Turmliste am iPhone wieder wischbar, Kamera springt nicht mehr beim Umschalten der Texte.',
+    ],
+    en: [
+      'The shop is always open, with categories and a switch for tower texts.',
+      'The Auto button is dark, and its ring clearly shows when the next wave comes.',
+      'Fixed: the tower list scrolls again on iPhone, and the camera no longer jumps when toggling texts.',
+    ],
+  },
+  {
+    v: '0.20.0', d: '2026-12-16',
+    de: [
+      'Acht neue Türme: Kerze, Spieluhr, Lavalampe (legt Wachsblasen als Minen auf den Weg), Sternenprojektor, Kuscheltier, Wecker, Traumfänger und Wärme-Drohne.',
+      'Der Talisman „Spieluhr“ heißt jetzt „Schäfchen zählen“.',
+    ],
+    en: [
+      'Eight new towers: Candle, Music Box, Lava Lamp (lays wax bubbles as mines on the path), Star Projector, Teddy Bear, Alarm Clock, Dreamcatcher and Warm Drone.',
+      'The charm “Music Box” is now called “Counting Sheep”.',
+    ],
+  },
+  {
+    v: '0.19.0', d: '2026-12-16',
+    de: [
+      'Einfache Grafik im Menü für schwächere Geräte, und das Spiel läuft insgesamt flüssiger.',
+      'Das Kaufmenü sitzt rechts, sortiert nach Kategorien.',
+      'Die Liste oben links (Welle, Buffs, Preise) erscheint kurz zum Start und lässt sich ein- und anheften.',
+      'Der Auto-Knopf zeigt mit einem Ring, wann die nächste Welle startet.',
+    ],
+    en: [
+      'Simple graphics in the menu for weaker devices, and the game runs smoother overall.',
+      'The shop sits on the right, sorted by category.',
+      'The list at the top left (wave, buffs, prices) shows briefly at the start and can be toggled and pinned.',
+      'The Auto button shows with a ring when the next wave starts.',
+    ],
+  },
+  {
+    v: '0.18.0 – 0.18.2', d: '2026-12-16',
+    de: [
+      'Jede Nacht können Geister stärker, schneller oder gefährlicher sein. Das steht unter der Wellenliste.',
+      'Kram auf dem Boden versperrt dem Leuchtturm die Sicht, verdeckte Felder werden rot.',
+      'Auf Hart und Nightmare ist manchmal ein Turm für die Nacht gesperrt. Es bleibt aber immer schaffbar.',
+    ],
+    en: [
+      'Each night ghosts may be stronger, faster or more dangerous. It is shown under the wave list.',
+      'Clutter on the floor blocks the Lighthouse’s view, hidden tiles turn red.',
+      'On Hard and Nightmare a tower is sometimes locked for the night. It always stays beatable.',
+    ],
+  },
+  {
+    v: '0.17.0 – 0.17.2', d: '2026-12-16',
+    de: [
+      'Besondere Felder ab Nacht 5 machen Türme darauf stärker oder schwächer.',
+      'Neuer Turm Leuchtturm, der fast das ganze Zimmer sieht, und neuer Geist Gedankensprung, der direkt zum Bett fliegt.',
+      'Einstellungen öffnen sich als Fenster, Turmpreise der Nacht bleiben sichtbar.',
+    ],
+    en: [
+      'Special tiles from night 5 make towers on them stronger or weaker.',
+      'New tower Lighthouse, which sees almost the whole room, and new ghost Leap of Thought, which flies straight to the bed.',
+      'Settings open as a window, tower prices of the night stay visible.',
+    ],
+  },
+  {
+    v: '0.16.0 – 0.16.1', d: '2026-12-15',
+    de: [
+      'Schwierigkeitsstufen Einfach, Normal, Hart und Nightmare. Die Stufe steht auch in der Bestenliste.',
+      'Das Menü pausiert das Spiel.',
+    ],
+    en: [
+      'Difficulty levels Easy, Normal, Hard and Nightmare. The level is also shown on the leaderboard.',
+      'The menu pauses the game.',
+    ],
+  },
+  {
+    v: '0.15.0 – 0.15.4', d: '2026-12-15',
+    de: [
+      'Die Wellen passen sich an: Läuft es gut, kommen mehr Geister. Zusätzliche Geister geben keinen Mut.',
+      'Talismane, die du schon hast, kommen seltener und wirken gestapelt schwächer.',
+      'Upgrade-Wege haben jetzt Namen statt A und B.',
+      'Nach einem Update meldet das Spiel, dass es eine neue Version gibt.',
+    ],
+    en: [
+      'Waves adapt: if things go well, more ghosts come. Extra ghosts give no courage.',
+      'Charms you already have show up less often and stack weaker.',
+      'Upgrade paths now have names instead of A and B.',
+      'After an update the game tells you a new version is available.',
+    ],
+  },
+  {
+    v: '0.14.0', d: '2026-12-15',
+    de: ['Fünf Arten von Handys mit Effekten auf Zeit. Was ein Handy tut, siehst du erst, wenn es klingelt.'],
+    en: ['Five kinds of phones with timed effects. You only see what a phone does once it rings.'],
+  },
+  {
+    v: '0.13.0', d: '2026-12-15',
+    de: ['Neuer Look fürs Zimmer: Dielen, Teppiche und Wände, die zur Kamera hin niedriger werden.'],
+    en: ['New room look: floorboards, rugs and walls that get lower toward the camera.'],
+  },
+  {
+    v: '≤ 0.12', d: '2026-12-15',
+    de: [
+      'Spielstand-Code, um im anderen Browser weiterzuspielen.',
+      'Lichtschalter, Kram wegräumen, Handys, Wetter, Angebote zwischen den Wellen, guter Gedanke, Talismane, Herzschlag bei wenig Ruhe, tägliches Zimmer und Errungenschaften.',
+      'Deutsch, Englisch, Spanisch und Französisch.',
+      'Bestenliste, Handy-Oberfläche, Nacht 15 als großes Finale mit optionalem Endlosmodus.',
+      'Sechs Türme mit drei Schadensarten und Upgrade-Wegen, Geister mit Spezialfähigkeiten und Resistenzen.',
+      'Die erste spielbare Version von Nachtlicht.',
+    ],
+    en: [
+      'Save code to keep playing in another browser.',
+      'Light switch, clearing clutter, phones, weather, offers between waves, good thought, charms, heartbeat at low calm, daily room and achievements.',
+      'German, English, Spanish and French.',
+      'Leaderboard, phone layout, night 15 as the big finale with optional endless mode.',
+      'Six towers with three damage types and upgrade paths, ghosts with special abilities and resistances.',
+      'The first playable version of Nachtlicht.',
+    ],
+  },
+];
+export const LATEST = CHANGELOG[0].v;
