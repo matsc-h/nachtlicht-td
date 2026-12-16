@@ -1555,8 +1555,8 @@ $('speedBtn').onclick = cycleSpeed;
 $('pauseBtn').onclick = togglePause;
 const applyInfo = () => {
   document.body.classList.toggle('noinfo', !save.info); $('infoBtn').setAttribute('aria-pressed', String(save.info));
+  // Leiste bleibt gleich breit, damit Zimmer und Kamera beim Umschalten nicht springen
   const d = document.getElementById('descBtn'); if (d) d.setAttribute('aria-pressed', String(save.info));
-  viewOffset(); if (game) fitCamera();
 };
 $('infoBtn').onclick = () => { save.info = !save.info; store(); applyInfo(); };
 applyInfo();

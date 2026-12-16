@@ -83,7 +83,6 @@ header{padding-right:640px;column-gap:14px}
 .scl{cursor:help;font-weight:700;font-size:.85em;padding:0 5px;border-radius:6px;margin-right:4px}.scl.up{color:#ff9a8a;background:#ff6a5a22}.scl.down{color:#8fe0b0;background:#6fe0a022}
 /* Kaufmenü rechts: zugeklappt schmal (Name, Preis, Taste), aufgeklappt mit Kategorien und Beschreibungen */
 #towers{position:absolute;right:12px;top:calc(var(--hdr,64px) + 10px);bottom:24px;width:290px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
-.noinfo #towers{width:280px}
 #towers>*{pointer-events:auto}
 .thead{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:6px}
 .tcats{display:flex;flex-wrap:nowrap;gap:4px}
@@ -212,7 +211,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   #ctl .long{display:none}#ctl .short{display:inline}
   #next{max-width:none;white-space:nowrap;overflow-x:auto;font-size:12px;padding:4px 8px;scrollbar-width:none}
   /* Handy: die Liste selbst scrollt waagrecht (iOS scrollt nicht in Containern mit pointer-events:none oder display:contents) */
-  .thead,.tcat{display:none!important}.noinfo #towers{width:auto}
+  .thead,.tcat{display:none!important}
   #towers{top:auto;width:auto;display:block;left:0;right:0;bottom:0;pointer-events:auto;padding:0;background:rgba(8,11,22,.92);border-top:1px solid var(--line)}
   .tlist{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain;justify-content:flex-start;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));scroll-snap-type:x proximity;scrollbar-width:none}
   .tlist::-webkit-scrollbar{display:none}
@@ -297,7 +296,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.20.3 <span id="build">__BUILD__</span></div>
+<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.20.4 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>
