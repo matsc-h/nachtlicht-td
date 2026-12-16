@@ -223,10 +223,10 @@ export const TOWERS = {
     },
   },
   kette: {
-    name: 'Lichterkette', cost: 90, dtype: 'funken', dmg: 9, rate: 0.9, range: 2.8, kind: 'chain', chain: 3, color: 0xff9ad5,
+    name: 'Lichterkette', cost: 90, dtype: 'funken', dmg: 12, rate: 0.9, range: 2.8, kind: 'chain', chain: 3, color: 0xff9ad5,
     desc: 'Funken springen von Geist zu Geist. Brechen Schilde doppelt so schnell.',
     paths: {
-      a: { name: 'Ganzer Weihnachtsbaum', desc: 'Springt zu 2 Geistern mehr, auf Stufe IV zu 4 mehr.' },
+      a: { name: 'Ganzer Weihnachtsbaum', desc: 'Springt zu 2 Geistern mehr, auf Stufe IV zu 4 mehr, und macht 30 % mehr Schaden.' },
       b: { name: 'Sicherung raus', desc: 'Vierfacher Schaden an Schilden, betäubt kurz.' },
     },
   },
@@ -239,7 +239,7 @@ export const TOWERS = {
     },
   },
   waerme: {
-    name: 'Wärmflasche', cost: 85, dtype: 'waerme', dmg: 13, rate: 0.8, range: 1.6, kind: 'splash', color: 0xff8a4c,
+    name: 'Wärmflasche', cost: 85, dtype: 'waerme', dmg: 11, rate: 0.8, range: 1.6, kind: 'splash', color: 0xff8a4c,
     desc: 'Kurze Reichweite, wärmt alle Geister rundherum. Gut gegen Gruppen.',
     paths: {
       a: { name: 'Kuschelhöhle', desc: 'Größerer Bereich.' },
@@ -264,7 +264,7 @@ export const TOWERS = {
   },
   // ---- v0.20: acht neue Türme
   spieluhr: {
-    name: 'Spieluhr', cost: 95, dtype: null, dmg: 0, rate: 0.2, range: 2.2, kind: 'sleep', color: 0xb8c8ff,
+    name: 'Spieluhr', cost: 80, dtype: null, dmg: 0, rate: 0.2, range: 2.2, kind: 'sleep', color: 0xb8c8ff,
     desc: 'Spielt alle 5 s eine Melodie: Geister in Reichweite schlafen kurz ein und bleiben stehen. Bosse schlafen nicht.',
     paths: {
       a: { name: 'Schlaflied', desc: 'Geister schlafen 60 % länger, etwas größere Reichweite.' },
@@ -280,7 +280,7 @@ export const TOWERS = {
     },
   },
   lavalampe: {
-    name: 'Lavalampe', cost: 100, dtype: 'waerme', dmg: 32, rate: 0.3, range: 2.5, kind: 'mine', color: 0xff5a7a,
+    name: 'Lavalampe', cost: 100, dtype: 'waerme', dmg: 40, rate: 0.3, range: 2.5, kind: 'mine', color: 0xff5a7a,
     desc: 'Schießt nicht. Legt Wachsblasen auf den Weg, die platzen, wenn ein Geist drüberläuft. Fliegende Geister lösen sie nicht aus.',
     paths: {
       a: { name: 'Klebewachs', desc: 'Blasen machen weniger Schaden, kleben aber: 3 s lang 50 % langsamer und 20 % mehr Schaden nehmen.' },
@@ -288,7 +288,7 @@ export const TOWERS = {
     },
   },
   projektor: {
-    name: 'Sternenprojektor', cost: 110, dtype: 'licht', dmg: 8, rate: 1, range: 2, kind: 'zone', slow: 0.12, mark: 0.1, color: 0x9fb8ff,
+    name: 'Sternenprojektor', cost: 110, dtype: 'licht', dmg: 5, rate: 1, range: 2, kind: 'zone', slow: 0.12, mark: 0.1, color: 0x9fb8ff,
     desc: 'Wirft Sterne auf den Boden: Geister darin werden langsamer, nehmen mehr Schaden und leichte Licht-Schäden. Fliegende Geister stürzen kurz ab.',
     paths: {
       a: { name: 'Milchstraße', desc: 'Viel größerer Sternenhimmel.' },
@@ -320,7 +320,7 @@ export const TOWERS = {
     },
   },
   drohne: {
-    name: 'Wärme-Drohne', cost: 105, dtype: 'waerme', dmg: 22, rate: 2, range: 2.1, kind: 'drone', color: 0xff9a5a,
+    name: 'Wärme-Drohne', cost: 105, dtype: 'waerme', dmg: 16, rate: 2, range: 2.1, kind: 'drone', color: 0xff9a5a,
     desc: 'Eine kleine Drohne kreist um das Licht und wärmt alles, was sie streift. Fliegende Geister trifft sie doppelt.',
     paths: {
       a: { name: 'Schwarm', desc: 'Eine zweite Drohne kreist gegenüber.' },
@@ -351,7 +351,7 @@ export function towerStats(type, level, path = null) {
   if (type === 'nachtlicht' && p === 'b') s.burn = s.dmg * (top ? 0.5 : 0.4);
   if (type === 'lampe' && p === 'a') { s.dmg *= 2; s.bossMul = 1.5; }
   if (type === 'lampe' && p === 'b') { s.pierce = true; s.range *= 1.1; }
-  if (type === 'kette' && p === 'a') s.chain += top ? 4 : 2;
+  if (type === 'kette' && p === 'a') { s.chain += top ? 4 : 2; s.dmg *= 1.3; }
   if (type === 'kette' && p === 'b') { s.shieldMul = 4; s.stun = top ? 0.5 : 0.3; }
   if (type === 'atem' && p === 'a') s.range *= 1.4;
   if (type === 'atem' && p === 'b') s.pause = top ? 1.5 : 1;
@@ -363,7 +363,7 @@ export function towerStats(type, level, path = null) {
   if (type === 'leuchtturm' && p === 'b') { s.execute = top ? 0.45 : 0.35; }
   // ---- neue Türme
   if (type === 'spieluhr') {
-    s.sleep = 1 + 0.15 * m;
+    s.sleep = 1.5 + 0.15 * m;
     if (p === 'a') { s.sleep *= 1.6; s.range *= 1.15; }
     if (p === 'b') { s.rate *= 2; s.sleep *= 0.7; }
   }
@@ -374,13 +374,13 @@ export function towerStats(type, level, path = null) {
   }
   if (type === 'lavalampe') {
     s.mines = 3 + m; s.blast = 0.9;
-    if (p === 'a') { s.dmg *= 0.5; s.glue = top ? 4 : 3; s.blast = 1.1; }
+    if (p === 'a') { s.dmg *= 0.75; s.glue = top ? 4 : 3; s.blast = 1.1; }
     if (p === 'b') { s.dmg *= 1.8; s.blast = top ? 1.5 : 1.3; }
   }
   if (type === 'projektor') {
     s.ground = 1.2;
     if (p === 'a') s.range *= 1.4;
-    if (p === 'b') s.star = s.dmg * (top ? 12 : 9);
+    if (p === 'b') s.star = s.dmg * (top ? 19.2 : 14.4);
   }
   if (type === 'kuscheltier') {
     s.buffDmg = 0.15 + 0.05 * m;

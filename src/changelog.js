@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.25.2', d: '2026-12-16',
+    de: ['Lichter neu abgestimmt: Sternenprojektor (Dauerschaden), Wärme-Drohne und Wärmflasche etwas schwächer. Lichterkette stärker, Weihnachtsbaum-Pfad mit 30 % mehr Schaden. Lavalampe stärker, Klebewachs weniger geschwächt. Spieluhr billiger (80 Mut) und Geister schlafen länger.'],
+    en: ['Lights rebalanced: Star Projector (lasting damage), Warmth Drone and Hot-Water Bottle a bit weaker. Fairy Lights stronger, Christmas Tree path with 30 % more damage. Lava Lamp stronger, Sticky Wax weakened less. Music Box cheaper (80 courage) and ghosts sleep longer.'],
+  },
+  {
     v: '0.25.1', d: '2026-12-16',
     de: ['Klarere Worte bei den Geistern: statt „hält aus“ steht jetzt „wirkt kaum“ oder „wirkt etwas schwächer“.'],
     en: ['Clearer words on ghosts: instead of “shrugs off” it now says “barely works” or “works a bit less”.'],
