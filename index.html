@@ -39,8 +39,11 @@ header h1{font-size:22px;margin:0;letter-spacing:.02em;color:var(--warm)}
 .spacer{flex:1}
 .ctl{position:absolute;top:12px;right:16px}
 .ctl-main{display:flex;gap:8px;align-items:center;justify-content:flex-end}
-.ctl-set{position:absolute;top:calc(100% + 10px);right:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-.ctl:not(.open) .ctl-set{display:none}
+#setModal{position:fixed;inset:0;display:none;place-items:center;background:rgba(5,7,14,.72);padding:16px;z-index:6}#setModal.on{display:grid}
+.ctl-set{display:flex;flex-direction:column;align-items:stretch;gap:12px;background:var(--bg);border:2px solid var(--ink);border-radius:14px;padding:20px 22px;width:min(440px,92vw);max-height:92vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.sethead{display:flex;align-items:center;justify-content:space-between;gap:10px}.sethead h2{margin:0;font-size:26px}
+.setrow{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px}.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+#ctlSet button{min-height:40px}#menuQuit{border-color:var(--bad);color:var(--bad)}
 #setBtn{min-width:40px;font-size:17px}
 #setBtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}
 #hCharmBox,#hWeatherBox{cursor:pointer;border-radius:8px;padding:0 4px;margin:0 -4px}#hCharmBox:hover,#hWeatherBox:hover{background:rgba(255,255,255,.08)}#hCharmBox b,#hWeatherBox span{text-decoration:underline dotted 1px;text-underline-offset:3px}
@@ -179,10 +182,9 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   header{padding-right:10px}
   .ctl-main{display:contents}
   #ctl label{order:0}#pauseBtn{order:1}#speedBtn{order:2}#lightBtn{order:3}#setBtn{order:4}#waveBtn{order:5}
-  .ctl-set{top:auto;bottom:calc(100% + 8px);right:0}
   #ctlSet button{min-height:40px;font-size:14px}
   #ctlSet .long{display:inline!important}#ctlSet .short{display:none!important}
-  #langSel{display:block!important}#infoBtn{display:none!important}
+  #langSel{display:block!important}#infoBtn{display:none!important}.setrow{grid-template-columns:auto 1fr}
   #ctl{position:fixed;top:auto;justify-content:stretch;left:8px;right:8px;bottom:calc(78px + env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
   #ctl label{font-size:12px;flex:none}
   #ctl button{flex:none;padding:4px 8px;font-size:13px;min-height:40px}
@@ -207,8 +209,6 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
 @media(max-height:500px){
   header{padding-right:min(52vw,440px)}
   #ctl{top:max(6px,env(safe-area-inset-top));bottom:auto;left:auto;right:8px;width:min(56vw,460px)}
-  .ctl-set{top:calc(100% + 8px);bottom:auto}
-  #ctlSet{max-height:calc(100vh - 70px);overflow:auto}
   header{padding-right:calc(min(56vw,460px) + 16px)}
   #ctl button{min-height:36px}
   #topleft{top:calc(50px + env(safe-area-inset-top))}#next{max-width:60vw}
@@ -241,17 +241,23 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
       <button id="pauseBtn">Pause</button>
       <button id="waveBtn">Welle 1 starten</button>
     </div>
+  </div>
+  <div id="setModal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <div class="ctl-set" id="ctlSet">
-      <select id="langSel" class="small" data-i18n-title="lang" title="Sprache" aria-label="Sprache"><option value="de">DE</option><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option></select>
-      <button id="infoBtn" class="small" data-i18n-title="tInfo" data-i18n="info" title="Beschreibungen unter den Lichtern ein- und ausblenden (I)">Beschreibungen</button>
-      <button id="soundBtn" class="small">Ton an</button>
-      <hr>
-      <button id="menuCharms" class="small" data-i18n="sCharms">Talismane</button>
-      <button id="menuBoard" class="small" data-i18n="board">Bestenliste</button>
-      <button id="menuCode" class="small" data-i18n="saveCode">Spielstand-Code</button>
-      <button id="menuDiff" class="small">Schwierigkeit</button>
-      <button id="menuMode" class="small">Tägliches Zimmer</button>
-      <button id="menuRestart" class="small">Nacht neu starten</button>
+      <div class="sethead"><h2 id="setTitle" data-i18n="settings">Einstellungen</h2><button id="setClose" class="small close" aria-label="Schließen" data-i18n-title="close" title="Schließen">✕</button></div>
+      <div class="setrow">
+        <select id="langSel" class="small" data-i18n-title="lang" title="Sprache" aria-label="Sprache"><option value="de">DE</option><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option></select>
+        <button id="soundBtn" class="small">Ton an</button>
+        <button id="infoBtn" class="small" data-i18n-title="tInfo" data-i18n="info" title="Beschreibungen unter den Lichtern ein- und ausblenden (I)">Beschreibungen</button>
+      </div>
+      <div class="setgrid">
+        <button id="menuCharms" class="small" data-i18n="sCharms">Talismane</button>
+        <button id="menuBoard" class="small" data-i18n="board">Bestenliste</button>
+        <button id="menuCode" class="small" data-i18n="saveCode">Spielstand-Code</button>
+        <button id="menuDiff" class="small">Schwierigkeit</button>
+        <button id="menuMode" class="small">Tägliches Zimmer</button>
+        <button id="menuRestart" class="small">Nacht neu starten</button>
+      </div>
       <button id="menuQuit" class="small" data-i18n="quit">Beenden</button>
     </div>
   </div>
@@ -265,7 +271,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.17.0 <span id="build">__BUILD__</span></div>
+<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.17.1 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>

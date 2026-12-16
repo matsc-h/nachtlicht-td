@@ -959,7 +959,7 @@ addEventListener('keydown', (e) => {
   // Leertaste pausiert (auch wenn gerade ein Knopf den Fokus hat, sonst würde der zusätzlich ausgelöst), Enter startet die Welle
   else if (e.key === ' ') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); togglePause(); }
   else if (e.key === 'Enter' || e.key === 'n') { if (e.target.closest('button,select')) return; e.preventDefault(); startWave(); }
-  else if (e.key === 'Escape') { setBuild(null); select(null); }
+  else if (e.key === 'Escape') { if ($('ctl').classList.contains('open')) setOpen(false); else { setBuild(null); select(null); } }
   else if (e.key === 'u' && selected && !selected.clutter) doUpgrade();
   else if (e.key === 'v' && selected) doSell();
   else if (e.key === 'p') togglePause();
@@ -1180,7 +1180,7 @@ let menuPaused = false;
 const setOpen = (on) => {
   if (on && !menuPaused && !paused && game) { paused = true; menuPaused = true; }
   if (!on && menuPaused) { paused = false; menuPaused = false; }
-  $('ctl').classList.toggle('open', on); $('setBtn').setAttribute('aria-expanded', String(on)); menuSure = ''; menuLabels();
+  $('ctl').classList.toggle('open', on); $('setModal').classList.toggle('on', on); $('setBtn').setAttribute('aria-expanded', String(on)); menuSure = ''; menuLabels();
 };
 function menuLabels() {
   const d = game && game.daily;
@@ -1294,6 +1294,7 @@ function continueRun() {
   else newRun();
 }
 $('setBtn').onclick = (e) => { e.stopPropagation(); setOpen(!$('ctl').classList.contains('open')); };
+$('setClose').onclick = () => setOpen(false);
 addEventListener('pointerdown', (e) => { if (!e.target.closest('#ctlSet,#setBtn')) setOpen(false); });
 function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }
 function togglePause() { paused = !paused; menuPaused = false; }
