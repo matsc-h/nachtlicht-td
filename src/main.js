@@ -1272,6 +1272,7 @@ function renderClutterPanel(c) {
   $('panelClose').onclick = () => select(null);
   p.dataset.key = panelKey();
 }
+let pathHover = null; // { id, p }: Pfad, über dem die Maus bei der Pfadwahl steht
 function renderPanel() {
   const p = $('panel');
   if (selected && selected.clutter) { if (game.tileAt(selected.x, selected.y) === CLUTTER) return renderClutterPanel(selected); selected = null; }
@@ -1279,8 +1280,11 @@ function renderPanel() {
   const t = selected, d = TOWERS[t.type], s = game.stats_(t);
   const choose = game.needsPath(t);
   const uc = t.level < MAX_LEVEL ? game.upCost(t) : 0;
-  const next = t.level < MAX_LEVEL && !choose ? game.statsFor(t.type, t.level + 1, t.path, t.x, t.y) : null;
-  const line = (label, a, b, f = (x) => x.toFixed(1)) => `<div><span>${label}</span> ${f(a)}${b != null && f(b) !== f(a) ? ` <i>→ ${f(b)}</i>` : ''}</div>`;
+  // Bei der Pfadwahl zeigt Hovern über einen Pfad schon die Werte von Stufe III mit diesem Pfad
+  const hp = choose && pathHover && pathHover.id === t.id ? pathHover.p : null;
+  const next = t.level < MAX_LEVEL && !choose ? game.statsFor(t.type, t.level + 1, t.path, t.x, t.y) : hp ? game.statsFor(t.type, t.level + 1, hp, t.x, t.y) : null;
+  // Verbesserungen grün, Verschlechterungen rot (low: kleiner ist besser, z. B. Sekunden bis zum nächsten Mal)
+  const line = (label, a, b, f = (x) => x.toFixed(1), low = false) => `<div><span>${label}</span> ${f(a)}${b != null && f(b) !== f(a) ? ` <i class="${(b < a) !== low ? 'worse' : ''}">→ ${f(b)}</i>` : ''}</div>`;
   const pct = (x) => Math.round(x * 100) + ' %';
   const mode = t.type === 'lampe' && !t.userSet ? 'strong' : t.target;
   const aims = d.kind === 'bolt' || d.kind === 'beam' || d.kind === 'chain' || d.kind === 'snipe' || d.kind === 'ignite' || d.kind === 'charge';
@@ -1288,7 +1292,7 @@ function renderPanel() {
   const pathBtns = choose ? `
     <p class="note">${tr('pathHint')}</p>
     <div class="paths">${['a', 'b'].map((k) => `
-      <button class="pathbtn" data-p="${k}" ${game.mut < uc ? 'disabled' : ''}>
+      <button class="pathbtn${hp === k ? ' hov' : ''}" data-p="${k}" ${game.mut < uc ? 'disabled' : ''}>
         <b>${d.paths[k].name}</b><small>${d.paths[k].desc}</small><em>${uc} ${tr('sMut')}</em>
       </button>`).join('')}</div>` : '';
   p.hidden = false;
@@ -1300,30 +1304,36 @@ function renderPanel() {
     ${game.tileModAt(t.x, t.y) ? `<p class="tilemod">${tileModHtml(game.tileModAt(t.x, t.y))}</p>` : ''}
     <div class="facts">
       ${d.dtype ? `<div><span>${tr('fDtype')}</span> <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i></div>` : ''}
-      ${s.dmg ? line(tr('fDmg'), s.dmg, next?.dmg) : ''}
-      ${s.rate && s.dmg ? line(tr('fRate'), s.rate, next?.rate, (x) => x.toFixed(2)) : ''}
+      ${s.dmg || next?.dmg ? line(tr('fDmg'), s.dmg, next?.dmg) : ''}
+      ${s.rate && (s.dmg || next?.dmg) ? line(tr('fRate'), s.rate, next?.rate, (x) => x.toFixed(2)) : ''}
       ${line(tr('fRange'), s.range, next?.range, (x) => (x >= 50 ? '∞' : x.toFixed(1)))}
       ${d.kind === 'snipe' ? `<div><span>${tr('fSight')}</span> ${Math.round(game.sightShare(t.x, t.y, s.minRange) * 100)} %</div>` : ''}
-      ${s.slow ? line(tr('fSlow'), s.slow, next?.slow, pct) : ''}
-      ${s.chain ? line(tr('fChain'), s.chain, next?.chain, (x) => String(x)) : ''}
-      ${s.targets > 1 ? line(tr('fTargets'), s.targets, next?.targets, (x) => String(x)) : ''}
-      ${s.burn ? line(tr('fBurn'), s.burn, next?.burn) : ''}
-      ${s.mark ? line(tr('fMark'), s.mark, next?.mark, pct) : ''}
-      ${s.pause ? line(tr('fPause'), s.pause, next?.pause, (x) => x.toFixed(1) + ' s') : ''}
-      ${s.sleep ? line(tr('fSleep'), s.sleep, next?.sleep, (x) => x.toFixed(1) + ' s') : ''}
-      ${s.sleep || d.kind === 'mine' || d.kind === 'charge' ? line(tr('fEvery'), 1 / s.rate, next && 1 / next.rate, (x) => x.toFixed(1) + ' s') : ''}
-      ${s.heat ? line(tr('fHeat'), s.heat, next?.heat) : ''}
-      ${s.stacks ? line(tr('fStacks'), s.stacks, next?.stacks, (x) => String(x)) : ''}
-      ${s.spread ? line(tr('fSpread'), s.spread, next?.spread, (x) => String(x)) : ''}
-      ${s.mines ? line(tr('fMines'), s.mines, next?.mines, (x) => String(x)) : ''}
-      ${s.blast ? line(tr('fBlast'), s.blast, next?.blast) : ''}
-      ${s.glue ? line(tr('fGlue'), s.glue, next?.glue, (x) => x.toFixed(0) + ' s') : ''}
-      ${s.star ? line(tr('fStar'), s.star, next?.star) : ''}
-      ${s.buffDmg ? line(tr('fBuffDmg'), s.buffDmg, next?.buffDmg, pct) : ''}
-      ${s.buffRate ? line(tr('fBuffRate'), s.buffRate, next?.buffRate, pct) : ''}
-      ${s.charges ? line(tr('fCharges'), s.charges, next?.charges, (x) => String(x)) : ''}
-      ${s.heal ? line(tr('fHeal'), s.heal, next?.heal, (x) => '+' + x) : ''}
-      ${s.drones ? line(tr('fDrones'), s.drones, next?.drones, (x) => String(x)) : ''}
+      ${s.slow || next?.slow ? line(tr('fSlow'), s.slow, next?.slow, pct) : ''}
+      ${s.chain || next?.chain ? line(tr('fChain'), s.chain, next?.chain, (x) => String(x)) : ''}
+      ${s.targets > 1 || next?.targets > 1 ? line(tr('fTargets'), s.targets, next?.targets, (x) => String(x)) : ''}
+      ${s.stun || next?.stun ? line(tr('fStun'), s.stun, next?.stun, (x) => x.toFixed(1) + ' s') : ''}
+      ${s.splash || next?.splash ? line(tr('fSplash'), s.splash, next?.splash, pct) : ''}
+      ${s.execute || next?.execute ? line(tr('fExecute'), s.execute, next?.execute, pct) : ''}
+      ${s.shieldMul > 1 || next?.shieldMul > 1 ? line(tr('fShield'), s.shieldMul, next?.shieldMul, (x) => '×' + x) : ''}
+      ${s.bossMul > 1 || next?.bossMul > 1 ? line(tr('fBoss'), s.bossMul, next?.bossMul, (x) => '×' + x) : ''}
+      ${s.pierce || next?.pierce ? line(tr('fPierce'), +s.pierce, next && +next.pierce, (x) => (x ? tr('yes') : tr('no'))) : ''}
+      ${s.burn || next?.burn ? line(tr('fBurn'), s.burn, next?.burn) : ''}
+      ${s.mark || next?.mark ? line(tr('fMark'), s.mark, next?.mark, pct) : ''}
+      ${s.pause || next?.pause ? line(tr('fPause'), s.pause, next?.pause, (x) => x.toFixed(1) + ' s') : ''}
+      ${s.sleep || next?.sleep ? line(tr('fSleep'), s.sleep, next?.sleep, (x) => x.toFixed(1) + ' s') : ''}
+      ${s.sleep || d.kind === 'mine' || d.kind === 'charge' ? line(tr('fEvery'), 1 / s.rate, next && 1 / next.rate, (x) => x.toFixed(1) + ' s', true) : ''}
+      ${s.heat || next?.heat ? line(tr('fHeat'), s.heat, next?.heat) : ''}
+      ${s.stacks || next?.stacks ? line(tr('fStacks'), s.stacks, next?.stacks, (x) => String(x)) : ''}
+      ${s.spread || next?.spread ? line(tr('fSpread'), s.spread, next?.spread, (x) => String(x)) : ''}
+      ${s.mines || next?.mines ? line(tr('fMines'), s.mines, next?.mines, (x) => String(x)) : ''}
+      ${s.blast || next?.blast ? line(tr('fBlast'), s.blast, next?.blast) : ''}
+      ${s.glue || next?.glue ? line(tr('fGlue'), s.glue, next?.glue, (x) => x.toFixed(0) + ' s') : ''}
+      ${s.star || next?.star ? line(tr('fStar'), s.star, next?.star) : ''}
+      ${s.buffDmg || next?.buffDmg ? line(tr('fBuffDmg'), s.buffDmg, next?.buffDmg, pct) : ''}
+      ${s.buffRate || next?.buffRate ? line(tr('fBuffRate'), s.buffRate, next?.buffRate, pct) : ''}
+      ${s.charges || next?.charges ? line(tr('fCharges'), s.charges, next?.charges, (x) => String(x)) : ''}
+      ${s.heal || next?.heal ? line(tr('fHeal'), s.heal, next?.heal, (x) => '+' + x) : ''}
+      ${s.drones || next?.drones ? line(tr('fDrones'), s.drones, next?.drones, (x) => String(x)) : ''}
     </div>
     ${aims ? `<div class="target"><span>${tr('aim')}</span>${Object.entries(targetNames()).map(([k, n]) => `<button class="small" data-t="${k}" aria-pressed="${mode === k}">${n}</button>`).join('')}</div>` : ''}
     ${pathBtns}
@@ -1332,7 +1342,12 @@ function renderPanel() {
       <button id="sellBtn">${tr('sell')} <b>+${sellValue(t.spent)}</b></button>
     </div>`;
   p.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { t.target = b.dataset.t; t.userSet = true; renderPanel(); }));
-  p.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => doUpgrade(b.dataset.p)));
+  p.querySelectorAll('[data-p]').forEach((b) => {
+    b.onclick = () => { pathHover = null; doUpgrade(b.dataset.p); };
+    const on = () => { if (!pathHover || pathHover.p !== b.dataset.p || pathHover.id !== t.id) { pathHover = { id: t.id, p: b.dataset.p }; renderPanel(); } };
+    const off = () => { if (pathHover && pathHover.p === b.dataset.p) { pathHover = null; renderPanel(); } };
+    b.onmouseenter = on; b.onfocus = on; b.onmouseleave = off; b.onblur = off;
+  });
   if ($('upBtn')) $('upBtn').onclick = () => doUpgrade();
   $('sellBtn').onclick = doSell;
   $('panelClose').onclick = () => select(null);

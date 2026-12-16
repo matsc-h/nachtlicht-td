@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.26.3', d: '2026-12-16',
+    de: ['Bei der Pfadwahl auf Stufe III zeigt das Licht beim Drüberfahren schon, welche Werte sich ändern. Besser in Grün, schlechter in Rot.', 'Im Licht-Fenster stehen jetzt auch Betäubung, Schaden daneben, Auflösen, Schild- und Boss-Schaden und Durchschlag.'],
+    en: ['When choosing a path at level III, hovering a path already shows which stats change. Better in green, worse in red.', 'The light panel now also lists stun, splash damage, dissolving, shield and boss damage and piercing.'],
+  },
+  {
     v: '0.26.2', d: '2026-12-16',
     de: ['Die Bilder der Lichter im Tooltip sind jetzt groß und nah statt winzig und weit weg.'],
     en: ['Light pictures in the tooltip are now big and close instead of tiny and far away.'],
