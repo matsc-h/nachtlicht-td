@@ -1150,25 +1150,16 @@ const catName = (c) => (c === 'hilfe' ? tr('catHelp') : DTYPES[c].name);
 const catColor = (c) => (c === 'hilfe' ? '#9fd8c8' : DTYPES[c].color);
 // Reihenfolge der Liste = Reihenfolge der Zifferntasten
 const barOrder = () => CATS.flatMap((c) => TOWER_ORDER.filter((k) => catOf(k) === c));
-function setShop(open) {
-  save.shopOpen = !!open; store();
-  $('towers').classList.toggle('open', save.shopOpen);
-  $('shopToggle').setAttribute('aria-expanded', String(save.shopOpen));
-  viewOffset();
-  if (game) fitCamera();
-}
 function buildBar() {
   const bar = $('towers');
-  bar.innerHTML = `<div class="thead"><button id="shopToggle" class="small" aria-expanded="false" title="${tr('tShop')}"><span class="chev" aria-hidden="true">◂</span> ${tr('shop')}</button>
-    <div class="tcats">${CATS.filter((c) => TOWER_ORDER.some((k) => catOf(k) === c)).map((c) => `<button class="small" data-cat="${c}" style="--c:${catColor(c)}">${catName(c)}</button>`).join('')}</div></div><div class="tlist" id="tlist"></div>`;
+  // Kopf: Kategorien zum Springen und ein Schalter für die Beschreibungen (gleich wie im Menü)
+  bar.innerHTML = `<div class="thead"><div class="tcats">${CATS.filter((c) => TOWER_ORDER.some((k) => catOf(k) === c)).map((c) => `<button class="small" data-cat="${c}" style="--c:${catColor(c)}">${catName(c)}</button>`).join('')}<button class="small" id="descBtn" aria-pressed="${!!save.info}" title="${tr('tInfo')}">${tr('descShort')}</button></div></div><div class="tlist" id="tlist"></div>`;
   const list = $('tlist');
-  $('shopToggle').onclick = () => setShop(!save.shopOpen);
+  $('descBtn').onclick = () => $('infoBtn').click();
   bar.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => {
     const h = list.querySelector(`[data-cath="${b.dataset.cat}"]`);
     if (h) list.scrollTo({ top: h.offsetTop - list.offsetTop, behavior: reduceMotion ? 'auto' : 'smooth' });
   }));
-  bar.classList.toggle('open', !!save.shopOpen);
-  $('shopToggle').setAttribute('aria-expanded', String(!!save.shopOpen));
   let cat = null;
   barOrder().map((k) => [k, TOWERS[k]]).forEach(([k, d], i) => {
     if (catOf(k) !== cat) {
@@ -1562,7 +1553,11 @@ $('waveBtn').onclick = startWave;
 $('next').addEventListener('click', (e) => { const g = e.target.closest('.gh'); if (g) showTip(g.title); });
 $('speedBtn').onclick = cycleSpeed;
 $('pauseBtn').onclick = togglePause;
-const applyInfo = () => { document.body.classList.toggle('noinfo', !save.info); $('infoBtn').setAttribute('aria-pressed', String(save.info)); };
+const applyInfo = () => {
+  document.body.classList.toggle('noinfo', !save.info); $('infoBtn').setAttribute('aria-pressed', String(save.info));
+  const d = document.getElementById('descBtn'); if (d) d.setAttribute('aria-pressed', String(save.info));
+  viewOffset(); if (game) fitCamera();
+};
 $('infoBtn').onclick = () => { save.info = !save.info; store(); applyInfo(); };
 applyInfo();
 // Auto-Knopf: ein Ring füllt sich bis zum Start der nächsten Welle, während der Welle dreht er sich

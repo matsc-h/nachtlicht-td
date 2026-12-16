@@ -21,8 +21,9 @@ Ein Finger dreht die Kamera, zwei Finger zoomen und schieben. Im Hochformat scha
 die lange Seite des Zimmers das Handy ausfüllt. Geister in der Vorschau antippen zeigt ihre Resistenzen.
 
 **Bedienung (Computer):** Turm im Kaufmenü rechts wählen (oder Tasten 1–9 und 0 für die ersten zehn in Listenreihenfolge), dann auf ein freies Feld klicken (mit Umschalt mehrere hintereinander).
-Das Kaufmenü ist zugeklappt schmal (Name, Preis, Taste); „◂ Lichter“ klappt es auf, mit Kategorien (Licht, Funken, Wärme, Hilfe),
-die in der einen Liste an die passende Stelle springen, und mit Beschreibungen. Neue Türme sortieren sich über ihre Schadensart ein.
+Oben im Kaufmenü stehen immer die Kategorien (Licht, Funken, Wärme, Hilfe), die in der einen Liste an die passende Stelle
+springen, und „Texte“ blendet die Beschreibungen ein und aus (gleich wie „Beschreibungen“ im Menü und Taste I).
+Neue Türme sortieren sich über ihre Schadensart ein.
 Oben links „Welle & Nacht“: was noch kommt, Handy-Buffs, Turmpreise und Geister-Buffs der Nacht. Erscheint zu Beginn jeder Nacht
 und Welle 6 s lang, sonst per Klick; 📌 heftet es an. Der Auto-Knopf füllt einen Ring bis zum Start der nächsten Welle.
 Im Menü (⚙ Menü) gibt es „Grafik: einfach“: ohne Schatten, volle statt Retina-Pixel, weniger Partikel, kein Regen, keine Irrlichter
