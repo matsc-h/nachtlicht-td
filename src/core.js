@@ -404,7 +404,9 @@ export function towerStats(type, level, path = null) {
   }
   return s;
 }
-export const upgradeCost = (type, level) => Math.round(TOWERS[type].cost * (0.75 + 0.35 * level));
+// Preis für den Schritt von Stufe level auf level + 1, als Anteil am Grundpreis: II günstig, IV am teuersten
+export const UP_COST = [0.8, 1.3, 1.9];
+export const upgradeCost = (type, level) => Math.round(TOWERS[type].cost * UP_COST[level - 1]);
 export const sellValue = (spent) => Math.round(spent * 0.7);
 
 // res: Schadens-Faktor je Art. Spezialeffekte stehen bei den Feldern darunter.
@@ -816,7 +818,7 @@ export class Game {
     }
     return out;
   }
-  upCost(t) { return Math.round(upgradeCost(t.type, t.level) * Math.pow(0.9, this.cc.werkzeug || 0)); }
+  upCost(t) { return Math.round(upgradeCost(t.type, t.level) * (this.towerMods.cost[t.type] || 1) * Math.pow(0.9, this.cc.werkzeug || 0)); }
   clearCost() { return 25 + 5 * this.night; }
   // Kram wegräumen: aus dem Feld wird bebaubarer Boden
   clearClutter(x, y) {

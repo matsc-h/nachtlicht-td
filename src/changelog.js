@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.25.3', d: '2026-12-16',
+    de: ['Neue Upgrade-Preise: Stufe II ist günstiger, jede weitere Stufe deutlich teurer als die davor, Stufe IV ist der teuerste Schritt. Insgesamt etwas billiger als vorher.', 'Wird ein Licht in einer Nacht teurer oder billiger (Hart, Nightmare), gilt das jetzt auch für seine Upgrades.'],
+    en: ['New upgrade prices: level II is cheaper, each further level costs clearly more than the one before, level IV is the most expensive step. A bit cheaper overall.', 'When a light costs more or less in a night (Hard, Nightmare), that now applies to its upgrades too.'],
+  },
+  {
     v: '0.25.2', d: '2026-12-16',
     de: ['Lichter neu abgestimmt: Sternenprojektor (Dauerschaden), Wärme-Drohne und Wärmflasche etwas schwächer. Lichterkette stärker, Weihnachtsbaum-Pfad mit 30 % mehr Schaden. Lavalampe stärker, Klebewachs weniger geschwächt. Spieluhr billiger (80 Mut) und Geister schlafen länger.'],
     en: ['Lights rebalanced: Star Projector (lasting damage), Warmth Drone and Hot-Water Bottle a bit weaker. Fairy Lights stronger, Christmas Tree path with 30 % more damage. Lava Lamp stronger, Sticky Wax weakened less. Music Box cheaper (80 courage) and ghosts sleep longer.'],
