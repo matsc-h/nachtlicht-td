@@ -20,7 +20,7 @@ Bei größeren Änderungen die Versionsnummer in `index.html` und `package.json`
 Ein Finger dreht die Kamera, zwei Finger zoomen und schieben. Im Hochformat schaut die Kamera von der Seite, damit
 die lange Seite des Zimmers das Handy ausfüllt. Geister in der Vorschau antippen zeigt ihre Resistenzen.
 
-**Bedienung (Computer):** Turm im Kaufmenü rechts wählen (oder Tasten 1–7 in Listenreihenfolge), dann auf ein freies Feld klicken (mit Umschalt mehrere hintereinander).
+**Bedienung (Computer):** Turm im Kaufmenü rechts wählen (oder Tasten 1–9 und 0 für die ersten zehn in Listenreihenfolge), dann auf ein freies Feld klicken (mit Umschalt mehrere hintereinander).
 Das Kaufmenü ist zugeklappt schmal (Name, Preis, Taste); „◂ Lichter“ klappt es auf, mit Kategorien (Licht, Funken, Wärme, Hilfe),
 die in der einen Liste an die passende Stelle springen, und mit Beschreibungen. Neue Türme sortieren sich über ihre Schadensart ein.
 Oben links „Welle & Nacht“: was noch kommt, Handy-Buffs, Turmpreise und Geister-Buffs der Nacht. Erscheint zu Beginn jeder Nacht
@@ -71,6 +71,14 @@ verbessert werden kann.
 | Taschenlampe | 120 | Licht | großer Strahl, große Reichweite, langsam | Unterm Bett nachsehen: doppelter Schaden, gegen Bosse dreifach | Röntgenblick: trifft alles auf der Linie |
 | Tagebuch | 75 | – | deckt Unsichtbare auf, +25 % Schaden in Reichweite | Gedankenkarte: größere Reichweite | Schwarz auf Weiß: +20 % mehr Schaden |
 | Leuchtturm | 140 | Licht | ganzes Zimmer außer 2 Feldern davor, Kram blockiert die Sicht, sehr langsam, sehr harter Treffer | Nebelhorn: betäubt 1 s (IV: 1,5 s), 40 % Schaden daneben | Fresnel-Linse: unter 35 % (IV: 45 %) Leben sofort aufgelöst, außer Bosse |
+| Kerze | 60 | Wärme | 5 Schaden, jeder Treffer legt eine Glut (4 s, 4/s je Glut, stapelt bis 4 + Stufe) | Duftkerze: Glut auch bei 2 (IV: 3) Geistern daneben | Kerzenreihe: 4 Gluten mehr, je 30 % stärker |
+| Spieluhr | 95 | – | alle 5 s schlafen Geister in Reichweite 1 s (+0,15 s je Stufe) ein, danach 2,5 s wach; Bosse nie | Schlaflied: 60 % länger, Reichweite +15 % | Karussell: doppelt so oft, Schlaf ×0,7 |
+| Lavalampe | 100 | Wärme | Minenleger: alle 3,3 s eine Wachsblase auf ein Wegfeld in Reichweite (max. 3 + Stufe), platzt beim Drüberlaufen (Explosion 0,9), Flieger lösen nichts aus; Blasen bleiben die ganze Nacht | Klebewachs: halber Schaden, 3 s (IV: 4 s) 50 % langsamer und +20 % Schaden nehmen | Großer Blubb: +80 % Schaden, Explosion 1,3 (IV: 1,5) |
+| Sternenprojektor | 110 | Licht | Zone: 8 Schaden/s, bremst 12 %, +10 % Schaden, Flieger stürzen einmal 1,2 s ab | Milchstraße: Reichweite ×1,4 | Sternschnuppe: alle 3 s ×9 (IV: ×12) auf den stärksten Geist in der Zone |
+| Kuscheltier | 80 | – | Türme in 1,5 Feldern: +15 % Schaden (+5 % je Stufe), mehrere zählen nicht doppelt | Kuschelbande: +15 % mehr | Gute-Nacht-Kuss: +20 % (IV: 30 %) Feuerrate |
+| Wecker | 130 | Funken | lädt 5 s, dann 38 Schaden an bis zu 5 Geister in Reichweite 3 und 0,3 s betäubt | Schlummertaste: doppelt so oft, 60 % Schaden | Doppelglocke: Rate ×0,6, Schaden ×2,2, 4 Ziele mehr |
+| Traumfänger | 120 | – | fängt pro Welle den stärksten Geist in Reichweite ganz weg (zerfällt nicht, gibt Mut), ab III zwei; nie Bosse oder gute Gedanken | Großes Netz: +1 (IV: +2) Fänge, Reichweite +20 % | Gute Träume: +1 Ruhe je Fang |
+| Wärme-Drohne | 105 | Wärme | Drohne kreist im Abstand 1 um den Turm, 22 Schaden 2× pro Sekunde an allem in 1 Feld, Flieger doppelt | Schwarm: zweite Drohne | Turbo: schneller, +60 % Schaden, Bereich 1,2 |
 
 ### Geister
 

@@ -688,8 +688,68 @@ function makeTower(t) {
     const lock = new Mesh(new BoxGeometry(0.06, 0.06, 0.06), lightMat); lock.position.set(0.24, 0.02, 0); head.add(lock);
     const eye = new Mesh(new TorusGeometry(0.14, 0.02, 8, 24), lightMat); eye.position.y = 0.3; head.add(eye);
     head.rotation.z = 0.2;
+  } else if (t.type === 'spieluhr') {
+    // Holzkästchen mit Kurbel, oben dreht sich ein kleiner Mond
+    const box = new Mesh(new BoxGeometry(0.42, 0.26, 0.32), std(0x8a5a3a)); box.position.y = 0.35; g.add(box);
+    const lid = new Mesh(new BoxGeometry(0.44, 0.04, 0.34), std(0xb07a4a)); lid.position.y = 0.5; g.add(lid);
+    const crank = new Mesh(new TorusGeometry(0.06, 0.015, 6, 14), std(0xd8c080, { metalness: 0.6 })); crank.position.set(0.24, 0.35, 0); crank.rotation.y = Math.PI / 2; g.add(crank);
+    head.position.y = 0.68;
+    const pin = new Mesh(new CylinderGeometry(0.015, 0.015, 0.2, 6), std(0xd8c080)); head.add(pin);
+    const moonM = new Mesh(new TorusGeometry(0.11, 0.045, 8, 20, Math.PI * 1.3), lightMat); moonM.position.set(0.12, 0.1, 0); moonM.rotation.z = 0.6; head.add(moonM);
+    const star = new Mesh(new SphereGeometry(0.04, 8, 6), lightMat); star.position.set(-0.13, 0.12, 0); head.add(star);
+  } else if (t.type === 'kerze') {
+    const plate = new Mesh(new CylinderGeometry(0.2, 0.22, 0.04, 18), std(0xc9c2b4, { metalness: 0.4 })); plate.position.y = 0.24; g.add(plate);
+    const wax = new Mesh(new CylinderGeometry(0.1, 0.1, 0.42, 16), std(0xf2e6cf)); wax.position.y = 0.47; g.add(wax);
+    head.position.y = 0.74;
+    const flame = new Mesh(new SphereGeometry(0.07, 12, 10), lightMat); flame.scale.set(0.8, 1.6, 0.8); head.add(flame);
+    const halo = new Mesh(planeGeo, glowMat(def.color, 0.8)); halo.scale.setScalar(0.6); head.add(halo); head.userData.halo = halo;
+    head.userData.flame = flame;
+  } else if (t.type === 'lavalampe') {
+    const foot = new Mesh(new CylinderGeometry(0.12, 0.2, 0.2, 16), std(0x6a6f86, { metalness: 0.5 })); foot.position.y = 0.32; g.add(foot);
+    const glass = new Mesh(new CylinderGeometry(0.09, 0.14, 0.5, 16), new MeshStandardMaterial({ color: 0x6a1030, emissive: 0x5a0a24, emissiveIntensity: 0.6, transparent: true, opacity: 0.75 }));
+    glass.position.y = 0.67; g.add(glass);
+    const cap = new Mesh(new CylinderGeometry(0.06, 0.09, 0.1, 14), std(0x6a6f86, { metalness: 0.5 })); cap.position.y = 0.97; g.add(cap);
+    head.position.y = 0.6;
+    for (let i = 0; i < 3; i++) { const b = new Mesh(new SphereGeometry(0.05 + i * 0.012, 10, 8), lightMat); b.position.y = i * 0.12; head.add(b); }
+  } else if (t.type === 'projektor') {
+    head.position.y = 0.55;
+    const ball = new Mesh(new SphereGeometry(0.22, 16, 12), new MeshStandardMaterial({ color: 0x1a2040, emissive: def.color, emissiveIntensity: 0.25, roughness: 0.4 })); head.add(ball);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2, el = (i % 3 - 1) * 0.5;
+      const dot = new Mesh(new SphereGeometry(0.025, 6, 5), lightMat); dot.position.set(Math.cos(a) * Math.cos(el) * 0.22, Math.sin(el) * 0.22, Math.sin(a) * Math.cos(el) * 0.22); head.add(dot);
+    }
+  } else if (t.type === 'kuscheltier') {
+    // Teddy: Bauch, Kopf, Ohren, Schnauze
+    const fur = std(0xb07a52), light2 = std(0xe0b890);
+    const belly = new Mesh(new SphereGeometry(0.2, 16, 12), fur); belly.position.y = 0.38; belly.scale.y = 1.1; g.add(belly);
+    const tummy = new Mesh(new SphereGeometry(0.13, 12, 10), light2); tummy.position.set(0, 0.36, 0.1); tummy.scale.z = 0.5; g.add(tummy);
+    head.position.y = 0.66;
+    const skull = new Mesh(new SphereGeometry(0.15, 16, 12), fur); head.add(skull);
+    for (const x of [-0.11, 0.11]) { const ear = new Mesh(new SphereGeometry(0.06, 10, 8), fur); ear.position.set(x, 0.12, 0); head.add(ear); }
+    const snout = new Mesh(new SphereGeometry(0.06, 10, 8), light2); snout.position.set(0, -0.03, 0.13); head.add(snout);
+    const heart = new Mesh(new SphereGeometry(0.04, 8, 6), new MeshStandardMaterial({ color: 0xff7a9a, emissive: 0xff7a9a, emissiveIntensity: 1 })); heart.position.set(0, 0.42, 0.19); g.add(heart);
+  } else if (t.type === 'wecker') {
+    head.position.y = 0.55;
+    const face = new Mesh(new CylinderGeometry(0.22, 0.22, 0.12, 20), std(0xd8463c)); face.rotation.x = Math.PI / 2; head.add(face);
+    const dial = new Mesh(new CircleGeometry(0.18, 20), new MeshBasicMaterial({ color: 0xfff4d8 })); dial.position.z = 0.062; head.add(dial);
+    for (const x of [-0.13, 0.13]) { const bell = new Mesh(new SphereGeometry(0.09, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), lightMat); bell.position.set(x, 0.2, 0); bell.rotation.z = -x * 2.5; head.add(bell); }
+    const hand = new Mesh(new BoxGeometry(0.02, 0.13, 0.01), new MeshBasicMaterial({ color: 0x222222 })); hand.position.set(0, 0.05, 0.07); head.add(hand);
+    for (const x of [-0.14, 0.14]) { const leg = new Mesh(new CylinderGeometry(0.02, 0.02, 0.2, 6), std(0x333333)); leg.position.set(x, 0.33, 0); g.add(leg); }
+    head.userData.hand = hand;
+  } else if (t.type === 'traumfaenger') {
+    const pole = new Mesh(new CylinderGeometry(0.03, 0.04, 0.7, 8), std(0x8a6a4a)); pole.position.y = 0.55; g.add(pole);
+    head.position.y = 0.95;
+    const hoop = new Mesh(new TorusGeometry(0.22, 0.025, 8, 28), std(0xc9a070)); head.add(hoop);
+    const web = new Mesh(new CircleGeometry(0.2, 8), new MeshBasicMaterial({ color: def.color, transparent: true, opacity: 0.35, side: DoubleSide, wireframe: true })); head.add(web);
+    for (const x of [-0.12, 0, 0.12]) { const f = new Mesh(new ConeGeometry(0.035, 0.16, 6), lightMat); f.position.set(x, -0.32 - Math.abs(x) * 0.3, 0); f.rotation.z = Math.PI; head.add(f); }
+  } else if (t.type === 'drohne') {
+    const pad = new Mesh(new CylinderGeometry(0.22, 0.22, 0.04, 18), std(0x2b2f3f)); pad.position.y = 0.24; g.add(pad);
+    const hmark = new Mesh(new RingGeometry(0.1, 0.14, 20), lightMat); hmark.rotation.x = -Math.PI / 2; hmark.position.y = 0.27; g.add(hmark);
   }
   head.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  // Drohnen fliegen frei über dem Zimmer (nicht im Turm-Group, damit sie keine Drehung erben)
+  const drones = [];
+  if (t.type === 'drohne') for (let i = 0; i < 2; i++) drones.push(makeDrone(def.color));
   const pips = new Group(); g.add(pips);
   const glow = new Mesh(planeGeo, glowMat(def.color, 0.35)); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.01; g.add(glow);
   // Grüner Puls am Boden: dieser Turm lässt sich gerade verbessern
@@ -697,10 +757,20 @@ function makeTower(t) {
   up.rotation.x = -Math.PI / 2; up.position.y = 0.015; up.visible = false; g.add(up);
   g.position.copy(toWorld(t.x, t.y));
   world.add(g);
-  const v = { g, head, pips, glow, up, pulse: 0, level: 0, pop: 1 };
+  const v = { g, head, pips, glow, up, pulse: 0, level: 0, pop: 1, drones };
   towerViews.set(t.id, v);
   refreshTower(t);
   return v;
+}
+const droneBody = new BoxGeometry(0.18, 0.05, 0.18), droneRotor = new CylinderGeometry(0.07, 0.07, 0.01, 12);
+function makeDrone(color) {
+  const d = new Group();
+  d.add(new Mesh(droneBody, std(0x3a3f55, { metalness: 0.4 })));
+  for (const [x, z] of [[-0.11, -0.11], [0.11, -0.11], [-0.11, 0.11], [0.11, 0.11]]) { const r = new Mesh(droneRotor, new MeshBasicMaterial({ color: 0xcfd6ff, transparent: true, opacity: 0.5 })); r.position.set(x, 0.04, z); d.add(r); }
+  const core = new Mesh(new SphereGeometry(0.05, 10, 8), new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.6 })); core.position.y = -0.04; d.add(core);
+  const warm = new Mesh(planeGeo, glowMat(color, 0.5)); warm.rotation.x = -Math.PI / 2; warm.position.y = -0.5; warm.scale.setScalar(1.6); d.add(warm);
+  d.visible = false; world.add(d);
+  return d;
 }
 function refreshTower(t) {
   const v = towerViews.get(t.id);
@@ -761,6 +831,21 @@ const ghostPos = (p) => toWorld(p.x, p.y, 0.45);
 
 // Handy auf dem Boden: leuchtender Bildschirm und ein Kreis, in dem Geister schneller werden
 const phoneGeo = new BoxGeometry(0.24, 0.04, 0.42);
+// Wachsblasen der Lavalampe: wackelnde, leuchtende Kugeln auf dem Weg
+const mineViews = new Map(), mineGeo = new SphereGeometry(0.14, 14, 10);
+function syncMines() {
+  for (const m of game.mines) {
+    if (mineViews.has(m)) continue;
+    const o = new Mesh(mineGeo, new MeshStandardMaterial({ color: 0xff5a7a, emissive: 0xff3a6a, emissiveIntensity: 0.9, transparent: true, opacity: 0.85 }));
+    o.position.copy(toWorld(m.x, m.y, 0.12)); o.scale.setScalar(0.01); world.add(o);
+    mineViews.set(m, o);
+  }
+  for (const [m, o] of mineViews) {
+    if (!game.mines.includes(m) || o.parent !== world) { if (o.parent) o.parent.remove(o); o.material.dispose(); mineViews.delete(m); continue; }
+    const k = Math.min(1, o.scale.x + 0.05);
+    o.scale.set(k * (1 + Math.sin(clock * 3 + m.x) * 0.08), k * (1 - Math.sin(clock * 3 + m.x) * 0.08), k);
+  }
+}
 function makePhone(p) {
   const g = new Group();
   const body = new Mesh(phoneGeo, std(0x15161c, { roughness: 0.3 })); body.position.y = 0.04; g.add(body);
@@ -782,6 +867,19 @@ function dropGhost(id) {
   world.remove(v.root); ghostViews.delete(id);
   v.root.traverse((o) => { if (o.material) o.material.dispose(); });
 }
+function groundRing(t, color, range, life) {
+  const ring = new Mesh(fxRing, new MeshBasicMaterial({ color, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+  ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(t.x, t.y, 0.06));
+  addFx(ring, life, (f, k) => { ring.scale.setScalar(0.3 + (1 - k) * range); ring.material.opacity = k * 0.7; });
+}
+// „z“ über schlafenden Geistern
+let zTex = null;
+function zzz(g) {
+  if (!zTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#dfe6ff'; x.font = 'bold 48px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('z', 32, 34); zTex = new CanvasTexture(c); }
+  const m = new Mesh(planeGeo, new MeshBasicMaterial({ map: zTex, transparent: true, depthWrite: false }));
+  const p = ghostPos(g).add(new Vector3(0.2, 0.5, 0)); m.position.copy(p); m.scale.setScalar(0.35); m.quaternion.copy(camera.quaternion);
+  addFx(m, 1.2, (f, k) => { m.position.y = p.y + (1 - k) * 0.6; m.material.opacity = k; });
+}
 function handleEvents() {
   for (const e of game.events) {
     if (e.t === 'spawn' || e.t === 'split') {
@@ -796,7 +894,7 @@ function handleEvents() {
       }
     } else if (e.t === 'shot') {
       const a = towerTop(e.tower), b = ghostPos(e.to);
-      const m = new Mesh(boltGeo, new MeshBasicMaterial({ color: TOWERS.nachtlicht.color }));
+      const m = new Mesh(boltGeo, new MeshBasicMaterial({ color: TOWERS[e.tower.type].color }));
       addFx(m, 0.14, (f, k) => { m.position.copy(a).lerp(b, 1 - k); });
       sfx('shot');
     } else if (e.t === 'snipe') {
@@ -809,8 +907,29 @@ function handleEvents() {
       beamBetween(towerTop(e.tower), ghostPos(e.to), e.wide ? 0xbff6ff : 0xfff6d0, e.wide ? 0.12 : 0.07, 0.22);
       sfx('beam');
     } else if (e.t === 'chain') {
-      zigzag(e.first ? toWorld(e.tower.x, e.tower.y, 0.9) : ghostPos(e.from), ghostPos(e.to), 0xff9ad5);
+      zigzag(e.first || e.tower.type === 'wecker' ? toWorld(e.tower.x, e.tower.y, 0.9) : ghostPos(e.from), ghostPos(e.to), e.tower.type === 'wecker' ? 0xffe066 : 0xff9ad5);
       sfx('chain');
+    } else if (e.t === 'ring') {
+      groundRing(e.tower, 0xffe066, e.range, 0.5); const v = towerViews.get(e.tower.id); if (v) v.pulse = 1; sfx('ring');
+    } else if (e.t === 'sleep') {
+      groundRing(e.tower, 0xb8c8ff, e.range, 1.1); const v = towerViews.get(e.tower.id); if (v) v.pulse = 1; sfx('lullaby');
+      for (const g of game.ghosts) if (g.stun > 0 && (g.x - e.tower.x) ** 2 + (g.y - e.tower.y) ** 2 <= e.range * e.range) zzz(g);
+    } else if (e.t === 'mine') {
+      sfx('blub');
+    } else if (e.t === 'boom') {
+      const ring = new Mesh(fxRing, new MeshBasicMaterial({ color: e.glue ? 0xff7aa0 : 0xff5a3a, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+      ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(e.m.x, e.m.y, 0.08));
+      addFx(ring, 0.45, (f, k) => { ring.scale.setScalar(0.2 + (1 - k) * e.blast); ring.material.opacity = k; });
+      puff(toWorld(e.m.x, e.m.y, 0.2), e.glue ? 0xff7aa0 : 0xff6a4a, 6); sfx('boom');
+    } else if (e.t === 'star') {
+      beamBetween(ghostPos(e.to).add(new Vector3(-1.2, 3.5, -0.6)), ghostPos(e.to), 0xdfe8ff, 0.05, 0.3); puff(ghostPos(e.to), 0xdfe8ff, 5); sfx('star');
+    } else if (e.t === 'ground') {
+      puff(ghostPos(e.g), 0x9fb8ff, 5);
+    } else if (e.t === 'catch') {
+      beamBetween(toWorld(e.tower.x, e.tower.y, 0.95), ghostPos(e.to), 0xe0b0ff, 0.04, 0.4); puff(ghostPos(e.to), 0xe0b0ff, 10); sfx('catch');
+    } else if (e.t === 'drone') {
+      for (const p of e.pos) { const ring = new Mesh(fxRing, new MeshBasicMaterial({ color: 0xff9a5a, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending })); ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(p.x, p.y, 0.1)); const r = game.stats_(e.tower).hitR; addFx(ring, 0.3, (f, k) => { ring.scale.setScalar(r * (0.5 + (1 - k) * 0.5)); ring.material.opacity = k * 0.6; }); }
+      sfx('buzz');
     } else if (e.t === 'ping') {
       const d = PHONES[e.p.kind], R = d.global ? Math.max(game.level.W, game.level.H) * 0.75 : PHONE_R;
       const ring = new Mesh(fxRing, new MeshBasicMaterial({ color: d.color, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
@@ -1007,7 +1126,8 @@ function updateSight() {
 addEventListener('keydown', (e) => {
   if (!game || e.target.closest('input,textarea')) return;
   const keys = barOrder();
-  if (e.key >= '1' && e.key <= String(keys.length)) setBuild(keys[+e.key - 1]);
+  // Tasten 1–9 und 0 (= 10) wählen die ersten zehn Türme der Liste
+  if (/^[0-9]$/.test(e.key) && keys[(+e.key || 10) - 1]) setBuild(keys[(+e.key || 10) - 1]);
   // Leertaste pausiert (auch wenn gerade ein Knopf den Fokus hat, sonst würde der zusätzlich ausgelöst), Enter startet die Welle
   else if (e.key === ' ') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); togglePause(); }
   else if (e.key === 'Enter' || e.key === 'n') { if (e.target.closest('button,select')) return; e.preventDefault(); startWave(); }
@@ -1061,7 +1181,7 @@ function buildBar() {
     b.style.setProperty('--c', '#' + d.color.toString(16).padStart(6, '0'));
     const cost = game ? game.costOf(k) : d.cost, locked = game && game.isLocked(k), cm = cost > d.cost ? 'up' : cost < d.cost ? 'down' : '';
     b.classList.toggle('locked', !!locked); b.disabled = !!locked;
-    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${locked ? `<em class="lock">${tr('locked')}</em>` : `<span class="${cm}">${cost}</span>`} ${tr('sMut')}${d.dtype ? ` · <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i>` : ''}</span><kbd>${i + 1}</kbd><small class="tdesc">${d.desc}</small>`;
+    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${locked ? `<em class="lock">${tr('locked')}</em>` : `<span class="${cm}">${cost}</span>`} ${tr('sMut')}${d.dtype ? ` · <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i>` : ''}</span><kbd>${i < 9 ? i + 1 : i === 9 ? 0 : ''}</kbd><small class="tdesc">${d.desc}</small>`;
     b.title = d.desc;
     b.onclick = () => setBuild(k);
     list.appendChild(b);
@@ -1117,7 +1237,7 @@ function renderPanel() {
   const line = (label, a, b, f = (x) => x.toFixed(1)) => `<div><span>${label}</span> ${f(a)}${b !== undefined && f(b) !== f(a) ? ` <i>→ ${f(b)}</i>` : ''}</div>`;
   const pct = (x) => Math.round(x * 100) + ' %';
   const mode = t.type === 'lampe' && !t.userSet ? 'strong' : t.target;
-  const aims = d.kind === 'bolt' || d.kind === 'beam' || d.kind === 'chain' || d.kind === 'snipe';
+  const aims = d.kind === 'bolt' || d.kind === 'beam' || d.kind === 'chain' || d.kind === 'snipe' || d.kind === 'ignite' || d.kind === 'charge';
   const pathInfo = t.path ? `<p class="pathnow"><b>${d.paths[t.path].name}:</b> ${d.paths[t.path].desc}</p>` : '';
   const pathBtns = choose ? `
     <p class="note">${tr('pathHint')}</p>
@@ -1144,6 +1264,20 @@ function renderPanel() {
       ${s.burn ? line(tr('fBurn'), s.burn, next?.burn) : ''}
       ${s.mark ? line(tr('fMark'), s.mark, next?.mark, pct) : ''}
       ${s.pause ? line(tr('fPause'), s.pause, next?.pause, (x) => x.toFixed(1) + ' s') : ''}
+      ${s.sleep ? line(tr('fSleep'), s.sleep, next?.sleep, (x) => x.toFixed(1) + ' s') : ''}
+      ${s.sleep || d.kind === 'mine' || d.kind === 'charge' ? line(tr('fEvery'), 1 / s.rate, next && 1 / next.rate, (x) => x.toFixed(1) + ' s') : ''}
+      ${s.heat ? line(tr('fHeat'), s.heat, next?.heat) : ''}
+      ${s.stacks ? line(tr('fStacks'), s.stacks, next?.stacks, (x) => String(x)) : ''}
+      ${s.spread ? line(tr('fSpread'), s.spread, next?.spread, (x) => String(x)) : ''}
+      ${s.mines ? line(tr('fMines'), s.mines, next?.mines, (x) => String(x)) : ''}
+      ${s.blast ? line(tr('fBlast'), s.blast, next?.blast) : ''}
+      ${s.glue ? line(tr('fGlue'), s.glue, next?.glue, (x) => x.toFixed(0) + ' s') : ''}
+      ${s.star ? line(tr('fStar'), s.star, next?.star) : ''}
+      ${s.buffDmg ? line(tr('fBuffDmg'), s.buffDmg, next?.buffDmg, pct) : ''}
+      ${s.buffRate ? line(tr('fBuffRate'), s.buffRate, next?.buffRate, pct) : ''}
+      ${s.charges ? line(tr('fCharges'), s.charges, next?.charges, (x) => String(x)) : ''}
+      ${s.heal ? line(tr('fHeal'), s.heal, next?.heal, (x) => '+' + x) : ''}
+      ${s.drones ? line(tr('fDrones'), s.drones, next?.drones, (x) => String(x)) : ''}
     </div>
     ${aims ? `<div class="target"><span>${tr('aim')}</span>${Object.entries(targetNames()).map(([k, n]) => `<button class="small" data-t="${k}" aria-pressed="${mode === k}">${n}</button>`).join('')}</div>` : ''}
     ${pathBtns}
@@ -1164,7 +1298,7 @@ function doUpgrade(path) {
 function doSell() {
   if (!selected || selected.clutter) return;
   const v = towerViews.get(selected.id);
-  if (v) { puff(v.g.position.clone().setY(0.4), 0xffd27a, 10); world.remove(v.g); towerViews.delete(selected.id); }
+  if (v) { puff(v.g.position.clone().setY(0.4), 0xffd27a, 10); world.remove(v.g); v.drones.forEach((d) => world.remove(d)); towerViews.delete(selected.id); }
   game.sell(selected); sfx('sell'); select(null);
 }
 
@@ -1647,7 +1781,7 @@ function snapshot() {
   save.run = {
     night: game.night, seed: game.seed, wave: game.wave, mut: game.mut, ruhe: game.ruhe, stats: game.stats,
     towers: game.towers.map(({ type, x, y, level, path, spent, target, userSet }) => ({ type, x, y, level, path, spent, target, userSet })),
-    cleared: game.cleared, lightUsed: game.light.used, offer: game.offer, nextMods: game.nextMods, preview: game.preview, scale: game.scale, shadows: game.extraShadows,
+    cleared: game.cleared, mines: game.mines, lightUsed: game.light.used, offer: game.offer, nextMods: game.nextMods, preview: game.preview, scale: game.scale, shadows: game.extraShadows,
   };
   store();
 }
@@ -1660,6 +1794,7 @@ function restoreRun(run) {
     game.level.clutter = game.level.clutter.filter((k) => !(k.x === x && k.y === y));
   }
   game.light.used = !!run.lightUsed;
+  game.mines = (run.mines || []).filter((m) => m && typeof m.owner === 'string');
   game.offer = run.offer || null;
   if (run.nextMods) game.nextMods = run.nextMods;
   for (const t of run.towers) {
@@ -1936,7 +2071,7 @@ function animate(dt) {
     const sc = GHOSTS[g.type].size * 2;
     if (v.g.scale.x < sc) v.g.scale.setScalar(Math.min(sc, v.g.scale.x + dt * 3));
     const base = GHOSTS[g.type].color;
-    const tint = g.stun > 0 ? 0xffffff : g.burn > 0 ? 0xffa060 : g.slow > 0 ? 0x9ff0e0 : base;
+    const tint = g.stun > 0 ? 0xffffff : g.burn > 0 || g.heatT > 0 ? 0xffa060 : g.glueT > 0 ? 0xff7aa0 : g.slow > 0 ? 0x9ff0e0 : base;
     v.body.material.emissiveIntensity = tint !== base ? 0.9 : v.body.userData.glow;
     v.body.material.color.setHex(tint);
     v.body.material.opacity = g.visible ? v.baseOpacity : 0.1 + 0.05 * Math.sin(clock * 5 + g.id);
@@ -2013,7 +2148,24 @@ function animate(dt) {
       v.head.position.y = Math.sin(clock * 1.4) * 0.04;
     } else if (t.type === 'nachtlicht') v.glow.material.opacity = 0.3 + Math.sin(clock * 2 + t.id) * 0.05;
     else if (t.type === 'tagebuch') { v.head.rotation.y += dt * 0.6; v.head.position.y = 0.55 + Math.sin(clock * 1.6 + t.id) * 0.05; }
+    else if (t.type === 'spieluhr') v.head.rotation.y += dt * (v.pulse > 0 ? 4 : 0.7);
+    else if (t.type === 'kerze') { const f = 1 + Math.sin(clock * 13 + t.id) * 0.08 + Math.sin(clock * 7.3) * 0.05; v.head.userData.flame.scale.set(0.8 * f, 1.6 * f, 0.8 * f); }
+    else if (t.type === 'lavalampe') v.head.children.forEach((b, i) => { b.position.y = ((clock * 0.12 + i * 0.33) % 1) * 0.42 - 0.12 + 0.05; });
+    else if (t.type === 'projektor') v.head.rotation.y += dt * 0.35;
+    else if (t.type === 'wecker') { v.head.userData.hand.rotation.z = -clock * 1.2; v.head.rotation.z = v.pulse > 0 ? Math.sin(clock * 50) * 0.12 * v.pulse : 0; }
+    else if (t.type === 'traumfaenger') v.head.rotation.y = Math.sin(clock * 0.8 + t.id) * 0.4;
+    if (v.pulse > 0 && t.type !== 'atem') v.pulse = Math.max(0, v.pulse - dt * 2);
+    if (v.drones.length) {
+      const st = game.stats_(t), pos = game.dronePos(t, st);
+      v.drones.forEach((d, i) => {
+        d.visible = i < pos.length;
+        if (!d.visible) return;
+        d.position.copy(toWorld(pos[i].x, pos[i].y, 0.75 + Math.sin(clock * 3 + i) * 0.05));
+        d.rotation.y += dt * 9;
+      });
+    }
   }
+  syncMines();
   // Effekte
   for (let i = fx.length - 1; i >= 0; i--) {
     const f = fx[i];

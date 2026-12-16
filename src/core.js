@@ -262,8 +262,73 @@ export const TOWERS = {
       b: { name: 'Fresnel-Linse', desc: 'Geister unter 35 % Leben lösen sich nach dem Treffer sofort auf (außer Bosse).' },
     },
   },
+  // ---- v0.20: acht neue Türme
+  spieluhr: {
+    name: 'Spieluhr', cost: 95, dtype: null, dmg: 0, rate: 0.2, range: 2.2, kind: 'sleep', color: 0xb8c8ff,
+    desc: 'Spielt alle 5 s eine Melodie: Geister in Reichweite schlafen kurz ein und bleiben stehen. Bosse schlafen nicht.',
+    paths: {
+      a: { name: 'Schlaflied', desc: 'Geister schlafen 60 % länger, etwas größere Reichweite.' },
+      b: { name: 'Karussell', desc: 'Spielt doppelt so oft, dafür kürzerer Schlaf.' },
+    },
+  },
+  kerze: {
+    name: 'Kerze', cost: 60, dtype: 'waerme', dmg: 5, rate: 0.8, range: 2.3, kind: 'ignite', color: 0xffb35a,
+    desc: 'Billig. Zündet Geister an: jeder Treffer legt eine Glut dazu, die 4 s lang brennt. Gluten stapeln sich.',
+    paths: {
+      a: { name: 'Duftkerze', desc: 'Jeder Treffer legt auch bei 2 Geistern daneben eine Glut, auf Stufe IV bei 3.' },
+      b: { name: 'Kerzenreihe', desc: '4 Gluten mehr pro Geist, jede brennt 30 % stärker.' },
+    },
+  },
+  lavalampe: {
+    name: 'Lavalampe', cost: 100, dtype: 'waerme', dmg: 32, rate: 0.3, range: 2.5, kind: 'mine', color: 0xff5a7a,
+    desc: 'Schießt nicht. Legt Wachsblasen auf den Weg, die platzen, wenn ein Geist drüberläuft. Fliegende Geister lösen sie nicht aus.',
+    paths: {
+      a: { name: 'Klebewachs', desc: 'Blasen machen weniger Schaden, kleben aber: 3 s lang 50 % langsamer und 20 % mehr Schaden nehmen.' },
+      b: { name: 'Großer Blubb', desc: '80 % mehr Schaden und größere Explosion.' },
+    },
+  },
+  projektor: {
+    name: 'Sternenprojektor', cost: 110, dtype: 'licht', dmg: 8, rate: 1, range: 2, kind: 'zone', slow: 0.12, mark: 0.1, color: 0x9fb8ff,
+    desc: 'Wirft Sterne auf den Boden: Geister darin werden langsamer, nehmen mehr Schaden und leichte Licht-Schäden. Fliegende Geister stürzen kurz ab.',
+    paths: {
+      a: { name: 'Milchstraße', desc: 'Viel größerer Sternenhimmel.' },
+      b: { name: 'Sternschnuppe', desc: 'Alle 3 s trifft eine Sternschnuppe den stärksten Geist im Himmel hart.' },
+    },
+  },
+  kuscheltier: {
+    name: 'Kuscheltier', cost: 80, dtype: null, dmg: 0, rate: 0, range: 1.5, kind: 'buff', color: 0xd9a27a,
+    desc: 'Macht selbst nichts, aber Türme direkt daneben machen 15 % mehr Schaden.',
+    paths: {
+      a: { name: 'Kuschelbande', desc: 'Türme daneben machen noch einmal 15 % mehr Schaden.' },
+      b: { name: 'Gute-Nacht-Kuss', desc: 'Türme daneben feuern zusätzlich 20 % schneller, auf Stufe IV 30 %.' },
+    },
+  },
+  wecker: {
+    name: 'Wecker', cost: 130, dtype: 'funken', dmg: 38, rate: 0.2, range: 3, kind: 'charge', color: 0xffe066,
+    desc: 'Lädt sich 5 s auf und klingelt dann: Blitze treffen bis zu 5 Geister in Reichweite und betäuben kurz.',
+    paths: {
+      a: { name: 'Schlummertaste', desc: 'Klingelt doppelt so oft, dafür schwächer.' },
+      b: { name: 'Doppelglocke', desc: 'Klingelt seltener, aber mehr als doppelt so stark und trifft 4 Geister mehr.' },
+    },
+  },
+  traumfaenger: {
+    name: 'Traumfänger', cost: 120, dtype: null, dmg: 0, rate: 0, range: 1.8, kind: 'catch', color: 0xe0b0ff,
+    desc: 'Fängt pro Welle den stärksten Geist in Reichweite ganz weg, ohne dass er zerfällt. Ab Stufe III zwei. Bosse nicht.',
+    paths: {
+      a: { name: 'Großes Netz', desc: 'Fängt einen Geist mehr pro Welle (Stufe IV: zwei), etwas größere Reichweite.' },
+      b: { name: 'Gute Träume', desc: 'Jeder gefangene Geist gibt 1 Ruhe zurück.' },
+    },
+  },
+  drohne: {
+    name: 'Wärme-Drohne', cost: 105, dtype: 'waerme', dmg: 22, rate: 2, range: 2.1, kind: 'drone', color: 0xff9a5a,
+    desc: 'Eine kleine Drohne kreist um den Turm und wärmt alles, was sie streift. Fliegende Geister trifft sie doppelt.',
+    paths: {
+      a: { name: 'Schwarm', desc: 'Eine zweite Drohne kreist gegenüber.' },
+      b: { name: 'Turbo', desc: 'Kreist schneller, 60 % mehr Schaden, größerer Wärmebereich.' },
+    },
+  },
 };
-export const TOWER_ORDER = ['nachtlicht', 'atem', 'kette', 'waerme', 'lampe', 'tagebuch', 'leuchtturm'];
+export const TOWER_ORDER = ['nachtlicht', 'atem', 'kette', 'waerme', 'lampe', 'tagebuch', 'leuchtturm', 'kerze', 'spieluhr', 'lavalampe', 'projektor', 'kuscheltier', 'wecker', 'traumfaenger', 'drohne'];
 export const MAX_LEVEL = 4;
 
 export function towerStats(type, level, path = null) {
@@ -278,6 +343,7 @@ export function towerStats(type, level, path = null) {
     mark: b.mark ? b.mark + 0.05 * m : 0,
     targets: 1, burn: 0, bossMul: 1, pierce: false, shieldMul: type === 'kette' ? 2 : 1, stun: 0, pause: 0,
     minRange: b.minRange || 0, splash: 0, execute: 0,
+    sleep: 0, heat: 0, stacks: 0, spread: 0, mines: 0, blast: 0, glue: 0, ground: 0, star: 0, buffDmg: 0, buffRate: 0, charges: 0, heal: 0, drones: 0, hitR: 0, spin: 1, stunAll: 0,
   };
   if (b.range >= 50) s.range = b.range;
   const p = level >= 3 ? path : null, top = level >= 4;
@@ -295,6 +361,47 @@ export function towerStats(type, level, path = null) {
   if (type === 'tagebuch' && p === 'b') s.mark += 0.2;
   if (type === 'leuchtturm' && p === 'a') { s.stun = top ? 1.5 : 1; s.splash = 0.4; }
   if (type === 'leuchtturm' && p === 'b') { s.execute = top ? 0.45 : 0.35; }
+  // ---- neue Türme
+  if (type === 'spieluhr') {
+    s.sleep = 1 + 0.15 * m;
+    if (p === 'a') { s.sleep *= 1.6; s.range *= 1.15; }
+    if (p === 'b') { s.rate *= 2; s.sleep *= 0.7; }
+  }
+  if (type === 'kerze') {
+    s.heat = 4 * Math.pow(1.5, m); s.stacks = 4 + m;
+    if (p === 'a') s.spread = top ? 3 : 2;
+    if (p === 'b') { s.stacks += 4; s.heat *= 1.3; }
+  }
+  if (type === 'lavalampe') {
+    s.mines = 3 + m; s.blast = 0.9;
+    if (p === 'a') { s.dmg *= 0.5; s.glue = top ? 4 : 3; s.blast = 1.1; }
+    if (p === 'b') { s.dmg *= 1.8; s.blast = top ? 1.5 : 1.3; }
+  }
+  if (type === 'projektor') {
+    s.ground = 1.2;
+    if (p === 'a') s.range *= 1.4;
+    if (p === 'b') s.star = s.dmg * (top ? 12 : 9);
+  }
+  if (type === 'kuscheltier') {
+    s.buffDmg = 0.15 + 0.05 * m;
+    if (p === 'a') s.buffDmg += 0.15;
+    if (p === 'b') s.buffRate = top ? 0.3 : 0.2;
+  }
+  if (type === 'wecker') {
+    s.targets = 5; s.stunAll = 0.3;
+    if (p === 'a') { s.rate *= 2; s.dmg *= 0.6; }
+    if (p === 'b') { s.rate *= 0.6; s.dmg *= 2.2; s.targets += 4; }
+  }
+  if (type === 'traumfaenger') {
+    s.charges = m >= 2 ? 2 : 1;
+    if (p === 'a') { s.charges += top ? 2 : 1; s.range *= 1.2; }
+    if (p === 'b') s.heal = 1;
+  }
+  if (type === 'drohne') {
+    s.drones = 1; s.hitR = 1; s.orbit = 1;
+    if (p === 'a') s.drones = 2;
+    if (p === 'b') { s.dmg *= 1.6; s.hitR = 1.2; s.spin = 1.6; }
+  }
   return s;
 }
 export const upgradeCost = (type, level) => Math.round(TOWERS[type].cost * (0.75 + 0.35 * level));
@@ -377,7 +484,7 @@ export const CHARMS = {
   kissen: { name: 'Kuschelkissen', info: 'Nachtlichter reichen 12 % weiter.' },
   sterne: { name: 'Leuchtsterne', info: 'Licht macht 10 % mehr Schaden.' },
   socken: { name: 'Kuschelsocken', info: 'Wärme macht 15 % mehr Schaden.' },
-  spieluhr: { name: 'Spieluhr', info: 'Ruhiger Atem bremst 5 Prozentpunkte mehr.' },
+  spieluhr: { name: 'Schäfchen zählen', info: 'Ruhiger Atem bremst 5 Prozentpunkte mehr.' },
   kerze: { name: 'Teelicht', info: 'Lichterketten springen einmal mehr.' },
   lesezeichen: { name: 'Lesezeichen', info: 'Tagebücher reichen 15 % weiter.' },
   teddy: { name: 'Teddy', info: 'Die erste Welle jeder Nacht ist 20 % langsamer.' },
@@ -581,6 +688,9 @@ export class Game {
     this.wave = 0;
     this.waves = nightWaves(night);
     this.towers = [];
+    // Wachsblasen der Lavalampe: { x, y, owner: 'x,y' des Turms }
+    this.mines = [];
+    this.mineR = rng(seed ^ 0x3a7a);
     this.ghosts = [];
     this.queue = [];
     this.waveTime = 0;
@@ -628,8 +738,24 @@ export class Game {
     if (s.slow && c.spieluhr) s.slow = Math.min(0.45, s.slow + 0.05 * c.spieluhr);
     if (s.chain && c.kerze) s.chain += Math.round(c.kerze);
     if (type === 'tagebuch' && c.lesezeichen) s.range *= Math.pow(1.15, c.lesezeichen);
-    if (this.state === 'wave' && this.waveMods.dmg) { s.dmg *= 1 + this.waveMods.dmg; s.burn *= 1 + this.waveMods.dmg; }
+    // Kuscheltier daneben: mehr Schaden und Tempo (mehrere zählen nicht doppelt, das stärkste gilt)
+    if (x !== undefined && type !== 'kuscheltier') {
+      const b = this.buffAt(x, y);
+      if (b.dmg) { s.dmg *= 1 + b.dmg; s.burn *= 1 + b.dmg; s.heat *= 1 + b.dmg; s.star *= 1 + b.dmg; }
+      if (b.rate) s.rate *= 1 + b.rate;
+    }
+    if (this.state === 'wave' && this.waveMods.dmg) { s.dmg *= 1 + this.waveMods.dmg; s.burn *= 1 + this.waveMods.dmg; s.heat *= 1 + this.waveMods.dmg; s.star *= 1 + this.waveMods.dmg; }
     return s;
+  }
+  buffAt(x, y) {
+    const out = { dmg: 0, rate: 0 };
+    for (const t of this.towers) {
+      if (t.type !== 'kuscheltier' || (t.x === x && t.y === y)) continue;
+      const k = towerStats(t.type, t.level, t.path);
+      if ((t.x - x) ** 2 + (t.y - y) ** 2 > k.range * k.range) continue;
+      out.dmg = Math.max(out.dmg, k.buffDmg); out.rate = Math.max(out.rate, k.buffRate);
+    }
+    return out;
   }
   upCost(t) { return Math.round(upgradeCost(t.type, t.level) * Math.pow(0.9, this.cc.werkzeug || 0)); }
   clearCost() { return 25 + 5 * this.night; }
@@ -718,6 +844,7 @@ export class Game {
     this.mut += sellValue(t.spent);
     this.towers = this.towers.filter((o) => o !== t);
     this.occupied.delete(t.x + ',' + t.y);
+    this.mines = this.mines.filter((m) => m.owner !== t.x + ',' + t.y);
   }
 
   startWave() {
@@ -740,6 +867,7 @@ export class Game {
     this.phoneR = this.waveRng(this.wave, 0xca11);
     this.prog = [];
     this.waveTime = 0;
+    for (const t of this.towers) if (t.type === 'traumfaenger') t.charges = towerStats(t.type, t.level, t.path).charges;
     this.state = 'wave';
     return true;
   }
@@ -779,7 +907,7 @@ export class Game {
   hurt(g, dmg, dtype, opt = {}) {
     if (!g.alive || dmg <= 0) return 0;
     const def = GHOSTS[g.type];
-    let d = dmg * (dtype ? def.res[dtype] ?? 1 : 1) * (1 + g.mark) * (1 + this.gmod(g.type, 'dmg'));
+    let d = dmg * (dtype ? def.res[dtype] ?? 1 : 1) * (1 + g.mark + (g.glueT > 0 ? g.glueMark : 0)) * (1 + this.gmod(g.type, 'dmg'));
     if (!opt.dot) g.lastHit = this.waveTime;
     if (def.boss && opt.bossMul) d *= opt.bossMul;
     if (g.bf && g.bf.news > 0) d *= 1 - Math.min(0.6, 0.3 * this.diff.buff);
@@ -798,7 +926,7 @@ export class Game {
     if (g.hp <= 0) this.kill(g);
     return d;
   }
-  kill(g) {
+  kill(g, noSplit = false) {
     g.alive = false;
     const def = GHOSTS[g.type];
     const base = (def.gold ? 40 + 8 * this.night : def.reward * this.diff.mut) * (g.extra ? 0 : 1);
@@ -807,7 +935,7 @@ export class Game {
     if (def.gold) this.stats.gold++;
     else this.stats.killed++;
     this.events.push({ t: 'die', g });
-    const n = def.splits || def.burst || 0;
+    const n = noSplit ? 0 : def.splits || def.burst || 0;
     for (let i = 0; i < n; i++) this.spawnGhost('fluester', g.hpMul * (def.burst ? 0.5 : 0.8), { route: g.route, d: Math.max(0, g.d - 0.18 * i) }, g.extra);
   }
 
@@ -855,15 +983,78 @@ export class Game {
         if (t.pulseCd <= 0) { t.pulseCd = 2.5; this.events.push({ t: 'pulse', tower: t, range: s.range }); }
       } else if (kind === 'support') {
         for (const g of this.inRange(t, s.range, false)) { g.visible = true; g.mark = Math.max(g.mark, s.mark); }
+      } else if (kind === 'zone') {
+        // Sternenprojektor: bremst, markiert, brennt leicht; Flieger stürzen einmal kurz ab
+        const inside = this.inRange(t, s.range, false);
+        for (const g of inside) {
+          g.slow = Math.max(g.slow, s.slow * (1 - (GHOSTS[g.type].slowRes || 0)));
+          g.mark = Math.max(g.mark, s.mark);
+          this.hurt(g, s.dmg * dt, s.dtype, { dot: true });
+          if (g.alive && GHOSTS[g.type].flies && !g.grounded) { g.grounded = true; g.stun = Math.max(g.stun, s.ground); this.events.push({ t: 'ground', tower: t, g }); }
+        }
+        if (s.star) {
+          t.cd2 -= dt;
+          if (t.cd2 <= 0) {
+            const g = this.sortFor({ type: 'x', target: 'strong' }, inside.filter((h) => h.alive))[0];
+            if (g) { t.cd2 = 3; t.aim = g; this.hurt(g, s.star, s.dtype, {}); this.events.push({ t: 'star', tower: t, to: { x: g.x, y: g.y }, g }); }
+          }
+        }
+      } else if (kind === 'catch' && t.charges > 0) {
+        // Traumfänger: den stärksten Geist in Reichweite ganz wegfangen (zerfällt nicht)
+        const g = this.sortFor({ type: 'x', target: 'strong' }, this.inRange(t, s.range, false).filter((h) => !GHOSTS[h.type].boss && !GHOSTS[h.type].gold))[0];
+        if (g) {
+          t.charges--;
+          this.events.push({ t: 'catch', tower: t, g, to: { x: g.x, y: g.y } });
+          this.kill(g, true);
+          if (s.heal) this.ruhe = Math.min(this.maxRuhe, this.ruhe + s.heal);
+        }
       }
     }
 
     // Angreifende Türme
     for (const t of this.towers) {
       const s = this.stats_(t), def = TOWERS[t.type];
-      if (def.kind === 'aura' || def.kind === 'support') continue;
+      if (def.kind === 'aura' || def.kind === 'support' || def.kind === 'zone' || def.kind === 'catch' || def.kind === 'buff') continue;
       t.cd -= dt;
       if (t.cd > 0) continue;
+      if (def.kind === 'mine') {
+        // Lavalampe: neue Blase auf ein freies Wegfeld in Reichweite, solange noch Platz ist
+        const key = t.x + ',' + t.y, own = this.mines.filter((m) => m.owner === key).length;
+        if (own < s.mines) {
+          const free = this.pathTilesNear(t, s.range).filter(([x, y]) => !this.mines.some((m) => m.x === x && m.y === y));
+          if (free.length) {
+            const [x, y] = free[Math.floor(this.mineR() * free.length)];
+            const m = { x, y, owner: key };
+            this.mines.push(m);
+            this.events.push({ t: 'mine', tower: t, m });
+            t.cd = 1 / s.rate;
+            continue;
+          }
+        }
+        t.cd = 0.3;
+        continue;
+      }
+      if (def.kind === 'sleep') {
+        // Spieluhr: alle wachen Geister in Reichweite schlafen ein (Bosse nicht; danach kurz immun)
+        const list = this.inRange(t, s.range, false).filter((g) => GHOSTS[g.type].slowRes !== 1 && !(g.sleepImm > 0));
+        if (!list.length) { t.cd = 0.2; continue; }
+        t.cd = 1 / s.rate;
+        for (const g of list) { g.stun = Math.max(g.stun, s.sleep); g.sleepImm = s.sleep + 2.5; }
+        this.events.push({ t: 'sleep', tower: t, range: s.range, n: list.length });
+        continue;
+      }
+      if (def.kind === 'drone') {
+        // Drohnen kreisen um den Turm und wärmen alles in ihrer Nähe, Flieger doppelt
+        const pos = this.dronePos(t, s);
+        const hit = new Set();
+        for (const p of pos) for (const g of this.ghosts) if (g.alive && g.visible && !hit.has(g) && (g.x - p.x) ** 2 + (g.y - p.y) ** 2 <= s.hitR * s.hitR) hit.add(g);
+        if (!hit.size) { t.cd = 0.08; t.aim = null; continue; }
+        t.cd = 1 / s.rate;
+        for (const g of hit) this.hurt(g, s.dmg * (GHOSTS[g.type].flies ? 2 : 1), s.dtype, {});
+        t.aim = [...hit][0];
+        this.events.push({ t: 'drone', tower: t, pos });
+        continue;
+      }
       const list = this.inRange(t, s.range);
       if (!list.length) { t.aim = null; continue; }
       t.cd = 1 / s.rate;
@@ -914,6 +1105,25 @@ export class Game {
           this.hurt(g, s.dmg, s.dtype, o);
           this.events.push({ t: 'beam', tower: t, to: { x: g.x, y: g.y }, g });
         }
+      } else if (def.kind === 'ignite') {
+        // Kerze: Treffer plus eine Glut; Duftkerze legt auch Gluten bei Geistern daneben
+        const g = this.sortFor(t, list)[0];
+        t.aim = g;
+        this.hurt(g, s.dmg, s.dtype, o);
+        const glow = (h) => { if (!h.alive) return; h.heatMax = Math.max(h.heatMax || 0, s.stacks); h.heat = Math.min(h.heatMax, (h.heat || 0) + 1); h.heatT = 4; h.heatDps = Math.max(h.heatDps || 0, s.heat); };
+        glow(g);
+        if (s.spread) this.ghosts.filter((h) => h !== g && h.alive && (h.x - g.x) ** 2 + (h.y - g.y) ** 2 < 1.44).slice(0, s.spread).forEach(glow);
+        this.events.push({ t: 'shot', tower: t, to: { x: g.x, y: g.y }, g });
+      } else if (def.kind === 'charge') {
+        // Wecker: klingelt, wenn aufgeladen und jemand in Reichweite ist
+        const targets = this.sortFor(t, list).slice(0, s.targets);
+        t.aim = targets[0];
+        for (const g of targets) {
+          this.hurt(g, s.dmg, s.dtype, o);
+          if (g.alive && GHOSTS[g.type].slowRes !== 1) g.stun = Math.max(g.stun, s.stunAll);
+          this.events.push({ t: 'chain', tower: t, from: { x: t.x, y: t.y }, to: { x: g.x, y: g.y }, first: g === targets[0] });
+        }
+        this.events.push({ t: 'ring', tower: t, range: s.range });
       } else {
         const targets = this.sortFor(t, list).slice(0, s.targets);
         t.aim = targets[0];
@@ -930,6 +1140,9 @@ export class Game {
       if (!g.alive) continue;
       const def = GHOSTS[g.type];
       if (g.burn > 0) { g.burn -= dt; this.hurt(g, g.burnDps * dt, 'licht', { dot: true }); if (!g.alive) continue; if (g.burn <= 0) g.burnDps = 0; }
+      if (g.heatT > 0) { g.heatT -= dt; this.hurt(g, g.heat * g.heatDps * dt, 'waerme', { dot: true }); if (!g.alive) continue; if (g.heatT <= 0) { g.heat = 0; g.heatDps = 0; } }
+      if (g.glueT > 0) g.glueT -= dt;
+      if (g.sleepImm > 0) g.sleepImm -= dt;
       if (def.heal) {
         g.healCd = (g.healCd || 0) - dt;
         if (g.healCd <= 0) {
@@ -963,6 +1176,7 @@ export class Game {
         continue;
       }
       this.place(g);
+      if (this.mines.length && !def.flies) this.checkMines(g);
     }
     this.ghosts = this.ghosts.filter((g) => g.alive);
 
@@ -983,11 +1197,46 @@ export class Game {
   // Tempo eines Geists: Bremsen, Lichtschalter, Wetter, Ereignis, Handy in der Nähe
   speedMul(g) {
     let m = 1 - g.slow;
+    if (g.glueT > 0) m *= 0.5;
     if (this.light.t > 0) m *= 0.5;
     if (this.weather === 'regen') m *= 0.92;
     if (this.waveMods.slow) m *= 1 - this.waveMods.slow;
     if (g.bf) { const b = this.diff.buff; if (g.bf.msg > 0) m *= 1 + 0.4 * b; if (g.bf.alarm > 0) m *= 1 + 0.25 * b; }
     return m;
+  }
+  // Wegfelder in Reichweite eines Turms (für die Wachsblasen)
+  pathTilesNear(t, r) {
+    const out = [], L = this.level, R = Math.ceil(r);
+    for (let y = t.y - R; y <= t.y + R; y++) for (let x = t.x - R; x <= t.x + R; x++) {
+      if ((x - t.x) ** 2 + (y - t.y) ** 2 > r * r) continue;
+      const k = this.tileAt(x, y);
+      if (k === PATH) out.push([x, y]);
+    }
+    return out;
+  }
+  // Läuft ein Geist über eine Wachsblase, platzt sie
+  checkMines(g) {
+    for (let i = 0; i < this.mines.length; i++) {
+      const m = this.mines[i];
+      if ((g.x - m.x) ** 2 + (g.y - m.y) ** 2 > 0.2) continue;
+      const [ox, oy] = m.owner.split(',').map(Number), t = this.towerAt(ox, oy);
+      this.mines.splice(i, 1);
+      if (!t) return;
+      const s = this.stats_(t);
+      for (const h of this.ghosts) {
+        if (!h.alive || GHOSTS[h.type].flies || (h.x - m.x) ** 2 + (h.y - m.y) ** 2 > s.blast * s.blast) continue;
+        this.hurt(h, s.dmg, s.dtype, {});
+        if (s.glue && h.alive) { h.glueT = s.glue; h.glueMark = 0.2; }
+      }
+      this.events.push({ t: 'boom', tower: t, m, blast: s.blast, glue: !!s.glue });
+      return;
+    }
+  }
+  // Wo die Drohnen gerade sind (kreisen um den Turm, gegenüber, wenn es zwei sind)
+  dronePos(t, s) {
+    const out = [], a0 = (this.waveTime || 0) * 1.6 * s.spin + t.id;
+    for (let i = 0; i < s.drones; i++) { const a = a0 + (i * Math.PI * 2) / s.drones; out.push({ x: t.x + Math.cos(a) * s.orbit, y: t.y + Math.sin(a) * s.orbit }); }
+    return out;
   }
   // Sichtlinie: herumliegender Kram blockiert den Leuchtturm (Wegräumen lohnt sich)
   clearSight(a, b) {

@@ -55,6 +55,14 @@ const SOUNDS = {
   charm: () => [659, 784, 1046].forEach((f, i) => tone(f, 0.3, { type: 'sine', vol: 0.08, delay: i * 0.08 })),
   ach: () => [523, 784, 1046, 1318].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.07, delay: i * 0.07 })),
   clear: () => tone(300, 0.2, { type: 'triangle', vol: 0.08, slide: 1.8 }),
+  // neue Türme
+  lullaby: () => [784, 659, 587, 523].forEach((f, i) => tone(f, 0.22, { type: 'sine', vol: 0.05, delay: i * 0.13 })),
+  ring: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 2093 : 2349, 0.05, { type: 'square', vol: 0.025, delay: i * 0.05 }); },
+  boom: () => { tone(90 + Math.random() * 30, 0.25, { type: 'sawtooth', vol: 0.07, slide: 0.4 }); tone(400, 0.08, { vol: 0.05, slide: 0.3 }); },
+  blub: () => tone(240 + Math.random() * 60, 0.12, { vol: 0.05, slide: 1.8 }),
+  catch: () => [523, 698, 880].forEach((f, i) => tone(f, 0.2, { type: 'sine', vol: 0.06, delay: i * 0.06 })),
+  star: () => tone(2600, 0.3, { type: 'sine', vol: 0.04, slide: 0.3 }),
+  buzz: () => tone(180 + Math.random() * 40, 0.08, { type: 'sawtooth', vol: 0.02 }),
   lose: () => [300, 240, 190, 150].forEach((f, i) => tone(f, 0.45, { type: 'sawtooth', vol: 0.06, delay: i * 0.18 })),
 };
 
