@@ -3,6 +3,21 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.26.0', d: '2026-12-16',
+    de: [
+      'Zum Start jeder Nacht zeigt eine Übersicht das Thema und alle Geister der Nacht mit Bild, und was gut und schwach gegen sie ist.',
+      'Geister werden in jedem neuen Durchlauf wieder vorgestellt, nicht nur einmal für immer.',
+      'Im Menü lässt sich die Geister-Übersicht abschalten.',
+      'Die Nacht-Infos oben links (Thema, Preise der Lichter, Geister heute Nacht) sind eigene Blöcke im Stil der Wellenliste. Über Geister und Lichter darin erscheint ihr Tooltip.',
+    ],
+    en: [
+      'At the start of every night an overview shows the theme and all ghosts of the night with pictures, and what works well or poorly against them.',
+      'Ghosts are introduced again in every new run, not just once forever.',
+      'The ghost overview can be turned off in the menu.',
+      'The night info at the top left (theme, light prices, ghosts tonight) are separate blocks in the style of the wave list. Hovering ghosts and lights there shows their tooltip.',
+    ],
+  },
+  {
     v: '0.25.3', d: '2026-12-16',
     de: ['Neue Upgrade-Preise: Stufe II ist günstiger, jede weitere Stufe deutlich teurer als die davor, Stufe IV ist der teuerste Schritt. Insgesamt etwas billiger als vorher.', 'Wird ein Licht in einer Nacht teurer oder billiger (Hart, Nightmare), gilt das jetzt auch für seine Upgrades.'],
     en: ['New upgrade prices: level II is cheaper, each further level costs clearly more than the one before, level IV is the most expensive step. A bit cheaper overall.', 'When a light costs more or less in a night (Hard, Nightmare), that now applies to its upgrades too.'],
