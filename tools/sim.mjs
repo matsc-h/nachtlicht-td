@@ -43,9 +43,9 @@ function botBuild(g, k) {
   };
   for (let guard = 0; guard < 80; guard++) {
     const ty = want();
-    const ups = g.towers.filter((t) => t.level < 4).sort((a, b) => a.level - b.level || upgradeCost(a.type, a.level) - upgradeCost(b.type, b.level));
-    const up = ups.find((t) => g.mut >= upgradeCost(t.type, t.level)) || ups[0];
-    const canUp = up && g.mut >= upgradeCost(up.type, up.level);
+    const ups = g.towers.filter((t) => t.level < 4).sort((a, b) => a.level - b.level || upgradeCost(a.type, a.level, a.path || PATHS[a.type]) - upgradeCost(b.type, b.level, b.path || PATHS[b.type]));
+    const up = ups.find((t) => g.mut >= upgradeCost(t.type, t.level, t.path || PATHS[t.type])) || ups[0];
+    const canUp = up && g.mut >= upgradeCost(up.type, up.level, up.path || PATHS[up.type]);
     const canBuild = g.mut >= TOWERS[ty].cost;
     const wantBuild = g.towers.length < 4 + 2 * g.night || ty === 'tagebuch' || !up;
     if (wantBuild && canBuild && place(ty)) { k.i++; continue; }

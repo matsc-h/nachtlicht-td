@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.26.5', d: '2026-12-16',
+    de: ['Echte Spezialisierungen ab Stufe III: Jeder Pfad macht ein, zwei Werte deutlich besser und dafür einen anderen schlechter, zum Beispiel mehr Schaden, aber langsamer. Beim Drüberfahren siehst du Besseres in Grün und Schlechteres in Rot.', 'Die beiden Pfade kosten jetzt unterschiedlich viel.'],
+    en: ['Real specializations from level III: each path makes one or two stats much better and another one worse, for example more damage but slower. Hovering shows better values in green and worse in red.', 'The two paths now cost different amounts.'],
+  },
+  {
     v: '0.26.4', d: '2026-12-16',
     de: ['Kommt mitten im Spiel eine neue Version, zeigt der Hinweis gleich an, was neu ist.'],
     en: ['When a new version arrives mid-game, the notice shows right away what is new.'],

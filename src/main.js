@@ -1292,8 +1292,8 @@ function renderPanel() {
   const pathBtns = choose ? `
     <p class="note">${tr('pathHint')}</p>
     <div class="paths">${['a', 'b'].map((k) => `
-      <button class="pathbtn${hp === k ? ' hov' : ''}" data-p="${k}" ${game.mut < uc ? 'disabled' : ''}>
-        <b>${d.paths[k].name}</b><small>${d.paths[k].desc}</small><em>${uc} ${tr('sMut')}</em>
+      <button class="pathbtn${hp === k ? ' hov' : ''}" data-p="${k}" ${game.mut < game.upCost(t, k) ? 'disabled' : ''}>
+        <b>${d.paths[k].name}</b><small>${d.paths[k].desc}</small><em>${game.upCost(t, k)} ${tr('sMut')}</em>
       </button>`).join('')}</div>` : '';
   p.hidden = false;
   p.innerHTML = `

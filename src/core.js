@@ -210,56 +210,56 @@ export const TOWERS = {
     name: 'Nachtlicht', cost: 50, dtype: 'licht', dmg: 10, rate: 1.3, range: 2.6, kind: 'bolt', color: 0xffd27a,
     desc: 'Kleines warmes Licht. Schießt schnell auf einen Geist.',
     paths: {
-      a: { name: 'Geschwisterlicht', desc: 'Schießt auf 2 Geister gleichzeitig, auf Stufe IV auf 3.' },
-      b: { name: 'Nachglühen', desc: 'Treffer brennen nach: 3 s lang zusätzlicher Licht-Schaden.' },
+      a: { name: 'Geschwisterlicht', desc: 'Schießt auf 2 Geister gleichzeitig, auf Stufe IV auf 3. Dafür 30 % weniger Schaden pro Treffer.', price: 1.1 },
+      b: { name: 'Nachglühen', desc: 'Treffer brennen 3 s lang stark nach. Dafür schießt es 25 % langsamer.', price: 0.9 },
     },
   },
   lampe: {
     name: 'Taschenlampe', cost: 120, dtype: 'licht', dmg: 46, rate: 0.42, range: 4.6, kind: 'beam', color: 0xfff6d0,
     desc: 'Starker Strahl, große Reichweite, langsam. Zielt auf den stärksten Geist.',
     paths: {
-      a: { name: 'Unterm Bett nachsehen', desc: 'Doppelter Schaden, gegen Albträume dreifach.' },
-      b: { name: 'Röntgenblick', desc: 'Der Strahl geht durch und trifft alles auf seiner Linie.' },
+      a: { name: 'Unterm Bett nachsehen', desc: 'Schaden ×2,5, gegen Albträume noch einmal ×1,5. Dafür 30 % langsamer und 15 % weniger Reichweite.', price: 1.2 },
+      b: { name: 'Röntgenblick', desc: 'Der Strahl geht durch und trifft alles auf seiner Linie, 20 % mehr Reichweite. Dafür 30 % weniger Schaden.', price: 1 },
     },
   },
   kette: {
     name: 'Lichterkette', cost: 90, dtype: 'funken', dmg: 12, rate: 0.9, range: 2.8, kind: 'chain', chain: 3, color: 0xff9ad5,
     desc: 'Funken springen von Geist zu Geist. Brechen Schilde doppelt so schnell.',
     paths: {
-      a: { name: 'Ganzer Weihnachtsbaum', desc: 'Springt zu 2 Geistern mehr, auf Stufe IV zu 4 mehr, und macht 30 % mehr Schaden.' },
-      b: { name: 'Sicherung raus', desc: 'Vierfacher Schaden an Schilden, betäubt kurz.' },
+      a: { name: 'Ganzer Weihnachtsbaum', desc: 'Springt zu 2 Geistern mehr, auf Stufe IV zu 4 mehr, und macht 30 % mehr Schaden. Dafür 15 % weniger Reichweite.', price: 1 },
+      b: { name: 'Sicherung raus', desc: 'Vierfacher Schaden an Schilden, betäubt kurz. Dafür springt sie einmal weniger.', price: 0.9 },
     },
   },
   atem: {
     name: 'Ruhiger Atem', cost: 65, dtype: null, dmg: 0, rate: 0.25, range: 2.1, kind: 'aura', slow: 0.2, color: 0x7fd8c8,
     desc: 'Macht keinen Schaden, bremst aber Geister in der Nähe um 20 %.',
     paths: {
-      a: { name: 'Bauchatmung', desc: 'Deutlich größere Reichweite.' },
-      b: { name: 'Luft anhalten', desc: 'Hält alle 4 s den stärksten Geist in Reichweite kurz ganz an.' },
+      a: { name: 'Bauchatmung', desc: '40 % mehr Reichweite. Dafür bremst er 5 Prozentpunkte weniger.', price: 1 },
+      b: { name: 'Luft anhalten', desc: 'Hält alle 4 s den stärksten Geist in Reichweite kurz ganz an. Dafür 20 % weniger Reichweite.', price: 1.1 },
     },
   },
   waerme: {
     name: 'Wärmflasche', cost: 85, dtype: 'waerme', dmg: 11, rate: 0.8, range: 1.6, kind: 'splash', color: 0xff8a4c,
     desc: 'Kurze Reichweite, wärmt alle Geister rundherum. Gut gegen Gruppen.',
     paths: {
-      a: { name: 'Kuschelhöhle', desc: 'Größerer Bereich.' },
-      b: { name: 'Frisch aufgebrüht', desc: 'Halb so viel mehr Schaden.' },
+      a: { name: 'Kuschelhöhle', desc: '35 % größerer Bereich. Dafür 15 % weniger Schaden.', price: 1 },
+      b: { name: 'Frisch aufgebrüht', desc: '60 % mehr Schaden. Dafür 15 % kleinerer Bereich.', price: 1.1 },
     },
   },
   tagebuch: {
     name: 'Tagebuch', cost: 75, dtype: null, dmg: 0, rate: 0, range: 2.4, kind: 'support', mark: 0.25, color: 0xc9a8ff,
     desc: 'Deckt unsichtbare Geister auf. Geister in Reichweite nehmen 25 % mehr Schaden.',
     paths: {
-      a: { name: 'Gedankenkarte', desc: 'Größere Reichweite.' },
-      b: { name: 'Schwarz auf Weiß', desc: 'Geister nehmen noch mehr Schaden (+20 %).' },
+      a: { name: 'Gedankenkarte', desc: '50 % mehr Reichweite. Dafür wächst der Zusatzschaden nicht mehr mit.', price: 0.9 },
+      b: { name: 'Schwarz auf Weiß', desc: 'Geister nehmen noch mehr Schaden (+20 Punkte). Dafür 20 % weniger Reichweite.', price: 1.1 },
     },
   },
   leuchtturm: {
     name: 'Leuchtturm', cost: 140, dtype: 'licht', dmg: 90, rate: 0.28, range: 99, minRange: 2, kind: 'snipe', color: 0xbfe8ff,
     desc: 'Sieht das ganze Zimmer außer 2 Feldern direkt davor, aber nicht durch herumliegenden Kram. Langsam, trifft sehr hart.',
     paths: {
-      a: { name: 'Nebelhorn', desc: 'Der Treffer betäubt kurz und trifft Geister daneben mit 40 % Schaden.' },
-      b: { name: 'Fresnel-Linse', desc: 'Geister unter 35 % Leben lösen sich nach dem Treffer sofort auf (außer Bosse).' },
+      a: { name: 'Nebelhorn', desc: 'Der Treffer betäubt kurz und trifft Geister daneben mit 40 % Schaden. Dafür 25 % weniger Schaden.', price: 1 },
+      b: { name: 'Fresnel-Linse', desc: 'Geister unter 35 % Leben lösen sich nach dem Treffer sofort auf (außer Bosse). Dafür 20 % langsamer.', price: 1.1 },
     },
   },
   // ---- v0.20: acht neue Türme
@@ -267,64 +267,64 @@ export const TOWERS = {
     name: 'Spieluhr', cost: 80, dtype: null, dmg: 0, rate: 0.2, range: 2.2, kind: 'sleep', color: 0xb8c8ff,
     desc: 'Spielt alle 5 s eine Melodie: Geister in Reichweite schlafen kurz ein und bleiben stehen. Bosse schlafen nicht.',
     paths: {
-      a: { name: 'Schlaflied', desc: 'Geister schlafen 60 % länger, etwas größere Reichweite.' },
-      b: { name: 'Karussell', desc: 'Spielt doppelt so oft, dafür kürzerer Schlaf.' },
+      a: { name: 'Schlaflied', desc: 'Geister schlafen 60 % länger, 15 % mehr Reichweite. Dafür spielt sie 25 % seltener.', price: 1 },
+      b: { name: 'Karussell', desc: 'Spielt doppelt so oft. Dafür 30 % kürzerer Schlaf und 10 % weniger Reichweite.', price: 1 },
     },
   },
   kerze: {
     name: 'Kerze', cost: 60, dtype: 'waerme', dmg: 5, rate: 0.8, range: 2.3, kind: 'ignite', color: 0xffb35a,
     desc: 'Billig. Zündet Geister an: jeder Treffer legt eine Glut dazu, die 4 s lang brennt. Gluten stapeln sich.',
     paths: {
-      a: { name: 'Duftkerze', desc: 'Jeder Treffer legt auch bei 2 Geistern daneben eine Glut, auf Stufe IV bei 3.' },
-      b: { name: 'Kerzenreihe', desc: '4 Gluten mehr pro Geist, jede brennt 30 % stärker.' },
+      a: { name: 'Duftkerze', desc: 'Jeder Treffer legt auch bei 2 Geistern daneben eine Glut, auf Stufe IV bei 3. Dafür brennt jede Glut 20 % schwächer.', price: 1 },
+      b: { name: 'Kerzenreihe', desc: '4 Gluten mehr pro Geist, jede brennt 30 % stärker. Dafür 20 % weniger Reichweite.', price: 0.9 },
     },
   },
   lavalampe: {
     name: 'Lavalampe', cost: 100, dtype: 'waerme', dmg: 40, rate: 0.3, range: 2.5, kind: 'mine', color: 0xff5a7a,
     desc: 'Schießt nicht. Legt Wachsblasen auf den Weg, die platzen, wenn ein Geist drüberläuft. Fliegende Geister lösen sie nicht aus.',
     paths: {
-      a: { name: 'Klebewachs', desc: 'Blasen machen weniger Schaden, kleben aber: 3 s lang 50 % langsamer und 20 % mehr Schaden nehmen.' },
-      b: { name: 'Großer Blubb', desc: '80 % mehr Schaden und größere Explosion.' },
+      a: { name: 'Klebewachs', desc: 'Blasen kleben: 3 s lang 50 % langsamer und 20 % mehr Schaden nehmen. Dafür 25 % weniger Schaden.', price: 0.9 },
+      b: { name: 'Großer Blubb', desc: '80 % mehr Schaden und größere Explosion. Dafür 2 Blasen weniger und legt 25 % langsamer.', price: 1.1 },
     },
   },
   projektor: {
     name: 'Sternenprojektor', cost: 110, dtype: 'licht', dmg: 5, rate: 1, range: 2, kind: 'zone', slow: 0.12, mark: 0.1, color: 0x9fb8ff,
     desc: 'Wirft Sterne auf den Boden: Geister darin werden langsamer, nehmen mehr Schaden und leichte Licht-Schäden. Fliegende Geister stürzen kurz ab.',
     paths: {
-      a: { name: 'Milchstraße', desc: 'Viel größerer Sternenhimmel.' },
-      b: { name: 'Sternschnuppe', desc: 'Alle 3 s trifft eine Sternschnuppe den stärksten Geist im Himmel hart.' },
+      a: { name: 'Milchstraße', desc: '40 % größerer Sternenhimmel. Dafür bremst und markiert er 30 % schwächer.', price: 1 },
+      b: { name: 'Sternschnuppe', desc: 'Alle 3 s trifft eine Sternschnuppe den stärksten Geist im Himmel hart. Dafür 20 % kleinerer Himmel.', price: 1.2 },
     },
   },
   kuscheltier: {
     name: 'Kuscheltier', cost: 80, dtype: null, dmg: 0, rate: 0, range: 1.5, kind: 'buff', color: 0xd9a27a,
     desc: 'Macht selbst nichts, aber Lichter direkt daneben machen 15 % mehr Schaden.',
     paths: {
-      a: { name: 'Kuschelbande', desc: 'Lichter daneben machen noch einmal 15 % mehr Schaden.' },
-      b: { name: 'Gute-Nacht-Kuss', desc: 'Lichter daneben feuern zusätzlich 20 % schneller, auf Stufe IV 30 %.' },
+      a: { name: 'Kuschelbande', desc: 'Lichter daneben machen noch einmal 15 Punkte mehr Schaden. Schneller werden sie nicht.', price: 1 },
+      b: { name: 'Gute-Nacht-Kuss', desc: 'Lichter daneben feuern 20 % schneller, auf Stufe IV 30 %. Dafür 10 Punkte weniger Schaden-Bonus.', price: 1.1 },
     },
   },
   wecker: {
     name: 'Wecker', cost: 130, dtype: 'funken', dmg: 38, rate: 0.2, range: 3, kind: 'charge', color: 0xffe066,
     desc: 'Lädt sich 5 s auf und klingelt dann: Blitze treffen bis zu 5 Geister in Reichweite und betäuben kurz.',
     paths: {
-      a: { name: 'Schlummertaste', desc: 'Klingelt doppelt so oft, dafür schwächer.' },
-      b: { name: 'Doppelglocke', desc: 'Klingelt seltener, aber mehr als doppelt so stark und trifft 4 Geister mehr.' },
+      a: { name: 'Schlummertaste', desc: 'Klingelt doppelt so oft. Dafür 40 % weniger Schaden und halb so lange betäubt.', price: 1 },
+      b: { name: 'Doppelglocke', desc: 'Mehr als doppelt so stark und trifft 4 Geister mehr. Dafür klingelt er 40 % seltener.', price: 1.2 },
     },
   },
   traumfaenger: {
     name: 'Traumfänger', cost: 120, dtype: null, dmg: 0, rate: 0, range: 1.8, kind: 'catch', color: 0xe0b0ff,
     desc: 'Fängt pro Welle den stärksten Geist in Reichweite ganz weg, ohne dass er zerfällt. Ab Stufe III zwei. Bosse nicht.',
     paths: {
-      a: { name: 'Großes Netz', desc: 'Fängt einen Geist mehr pro Welle (Stufe IV: zwei), etwas größere Reichweite.' },
-      b: { name: 'Gute Träume', desc: 'Jeder gefangene Geist gibt 1 Ruhe zurück.' },
+      a: { name: 'Großes Netz', desc: 'Fängt einen Geist mehr pro Welle (Stufe IV: zwei), 20 % mehr Reichweite. Gibt keine Ruhe zurück.', price: 1.1 },
+      b: { name: 'Gute Träume', desc: 'Jeder gefangene Geist gibt 1 Ruhe zurück. Dafür nur 1 Fang pro Welle.', price: 1 },
     },
   },
   drohne: {
     name: 'Wärme-Drohne', cost: 105, dtype: 'waerme', dmg: 16, rate: 2, range: 2.1, kind: 'drone', color: 0xff9a5a,
     desc: 'Eine kleine Drohne kreist um das Licht und wärmt alles, was sie streift. Fliegende Geister trifft sie doppelt.',
     paths: {
-      a: { name: 'Schwarm', desc: 'Eine zweite Drohne kreist gegenüber.' },
-      b: { name: 'Turbo', desc: 'Kreist schneller, 60 % mehr Schaden, größerer Wärmebereich.' },
+      a: { name: 'Schwarm', desc: 'Eine zweite Drohne kreist gegenüber. Dafür macht jede 20 % weniger Schaden.', price: 1.1 },
+      b: { name: 'Turbo', desc: 'Kreist schneller, 35 % mehr Schaden, größerer Wärmebereich. Dafür trifft sie Fliegende nicht mehr doppelt.', price: 1 },
     },
   },
 };
@@ -347,66 +347,68 @@ export function towerStats(type, level, path = null) {
   };
   if (b.range >= 50) s.range = b.range;
   const p = level >= 3 ? path : null, top = level >= 4;
-  if (type === 'nachtlicht' && p === 'a') { s.targets = top ? 3 : 2; s.dmg *= 0.85; }
-  if (type === 'nachtlicht' && p === 'b') s.burn = s.dmg * (top ? 0.5 : 0.4);
-  if (type === 'lampe' && p === 'a') { s.dmg *= 2; s.bossMul = 1.5; }
-  if (type === 'lampe' && p === 'b') { s.pierce = true; s.range *= 1.1; }
-  if (type === 'kette' && p === 'a') { s.chain += top ? 4 : 2; s.dmg *= 1.3; }
-  if (type === 'kette' && p === 'b') { s.shieldMul = 4; s.stun = top ? 0.5 : 0.3; }
-  if (type === 'atem' && p === 'a') s.range *= 1.4;
-  if (type === 'atem' && p === 'b') s.pause = top ? 1.5 : 1;
-  if (type === 'waerme' && p === 'a') s.range *= 1.35;
-  if (type === 'waerme' && p === 'b') s.dmg *= 1.5;
-  if (type === 'tagebuch' && p === 'a') s.range *= 1.4;
-  if (type === 'tagebuch' && p === 'b') s.mark += 0.2;
-  if (type === 'leuchtturm' && p === 'a') { s.stun = top ? 1.5 : 1; s.splash = 0.4; }
-  if (type === 'leuchtturm' && p === 'b') { s.execute = top ? 0.45 : 0.35; }
+  // Spezialisierung: Jeder Pfad macht ein, zwei Werte deutlich besser und dafür einen anderen schlechter.
+  if (type === 'nachtlicht' && p === 'a') { s.targets = top ? 3 : 2; s.dmg *= 0.7; }
+  if (type === 'nachtlicht' && p === 'b') { s.burn = s.dmg * (top ? 0.9 : 0.7); s.rate *= 0.75; }
+  if (type === 'lampe' && p === 'a') { s.dmg *= 2.5; s.bossMul = 1.5; s.rate *= 0.7; s.range *= 0.85; }
+  if (type === 'lampe' && p === 'b') { s.pierce = true; s.range *= 1.2; s.dmg *= 0.7; }
+  if (type === 'kette' && p === 'a') { s.chain += top ? 4 : 2; s.dmg *= 1.3; s.range *= 0.85; }
+  if (type === 'kette' && p === 'b') { s.shieldMul = 4; s.stun = top ? 0.5 : 0.3; s.chain -= 1; }
+  if (type === 'atem' && p === 'a') { s.range *= 1.4; s.slow -= 0.05; }
+  if (type === 'atem' && p === 'b') { s.pause = top ? 1.5 : 1; s.range *= 0.8; }
+  if (type === 'waerme' && p === 'a') { s.range *= 1.35; s.dmg *= 0.85; }
+  if (type === 'waerme' && p === 'b') { s.dmg *= 1.6; s.range *= 0.85; }
+  if (type === 'tagebuch' && p === 'a') { s.range *= 1.5; s.mark = b.mark + 0.05; }
+  if (type === 'tagebuch' && p === 'b') { s.mark += 0.2; s.range *= 0.8; }
+  if (type === 'leuchtturm' && p === 'a') { s.stun = top ? 1.5 : 1; s.splash = 0.4; s.dmg *= 0.75; }
+  if (type === 'leuchtturm' && p === 'b') { s.execute = top ? 0.45 : 0.35; s.rate *= 0.8; }
   // ---- neue Türme
   if (type === 'spieluhr') {
     s.sleep = 1.5 + 0.15 * m;
-    if (p === 'a') { s.sleep *= 1.6; s.range *= 1.15; }
-    if (p === 'b') { s.rate *= 2; s.sleep *= 0.7; }
+    if (p === 'a') { s.sleep *= 1.6; s.range *= 1.15; s.rate *= 0.75; }
+    if (p === 'b') { s.rate *= 2; s.sleep *= 0.7; s.range *= 0.9; }
   }
   if (type === 'kerze') {
     s.heat = 4 * Math.pow(1.5, m); s.stacks = 4 + m;
-    if (p === 'a') s.spread = top ? 3 : 2;
-    if (p === 'b') { s.stacks += 4; s.heat *= 1.3; }
+    if (p === 'a') { s.spread = top ? 3 : 2; s.heat *= 0.8; }
+    if (p === 'b') { s.stacks += 4; s.heat *= 1.3; s.range *= 0.8; }
   }
   if (type === 'lavalampe') {
     s.mines = 3 + m; s.blast = 0.9;
     if (p === 'a') { s.dmg *= 0.75; s.glue = top ? 4 : 3; s.blast = 1.1; }
-    if (p === 'b') { s.dmg *= 1.8; s.blast = top ? 1.5 : 1.3; }
+    if (p === 'b') { s.dmg *= 1.8; s.blast = top ? 1.5 : 1.3; s.mines -= 2; s.rate *= 0.75; }
   }
   if (type === 'projektor') {
     s.ground = 1.2;
-    if (p === 'a') s.range *= 1.4;
-    if (p === 'b') s.star = s.dmg * (top ? 19.2 : 14.4);
+    if (p === 'a') { s.range *= 1.4; s.slow *= 0.7; s.mark *= 0.7; }
+    if (p === 'b') { s.star = s.dmg * (top ? 19.2 : 14.4); s.range *= 0.8; }
   }
   if (type === 'kuscheltier') {
     s.buffDmg = 0.15 + 0.05 * m;
     if (p === 'a') s.buffDmg += 0.15;
-    if (p === 'b') s.buffRate = top ? 0.3 : 0.2;
+    if (p === 'b') { s.buffRate = top ? 0.3 : 0.2; s.buffDmg -= 0.1; }
   }
   if (type === 'wecker') {
     s.targets = 5; s.stunAll = 0.3;
-    if (p === 'a') { s.rate *= 2; s.dmg *= 0.6; }
+    if (p === 'a') { s.rate *= 2; s.dmg *= 0.6; s.stunAll = 0.15; }
     if (p === 'b') { s.rate *= 0.6; s.dmg *= 2.2; s.targets += 4; }
   }
   if (type === 'traumfaenger') {
     s.charges = m >= 2 ? 2 : 1;
     if (p === 'a') { s.charges += top ? 2 : 1; s.range *= 1.2; }
-    if (p === 'b') s.heal = 1;
+    if (p === 'b') { s.heal = 1; s.charges = 1; }
   }
   if (type === 'drohne') {
-    s.drones = 1; s.hitR = 1; s.orbit = 1;
-    if (p === 'a') s.drones = 2;
-    if (p === 'b') { s.dmg *= 1.6; s.hitR = 1.2; s.spin = 1.6; }
+    s.drones = 1; s.hitR = 1; s.orbit = 1; s.flyMul = 2;
+    if (p === 'a') { s.drones = 2; s.dmg *= 0.8; }
+    if (p === 'b') { s.dmg *= 1.35; s.hitR = 1.2; s.spin = 1.6; s.flyMul = 1; }
   }
   return s;
 }
 // Preis für den Schritt von Stufe level auf level + 1, als Anteil am Grundpreis: II günstig, IV am teuersten
 export const UP_COST = [0.8, 1.3, 1.9];
-export const upgradeCost = (type, level) => Math.round(TOWERS[type].cost * UP_COST[level - 1]);
+// Ab Stufe III kostet jeder Pfad unterschiedlich viel (paths.x.price, Anteil am normalen Upgrade-Preis)
+export const upgradeCost = (type, level, path = null) => Math.round(TOWERS[type].cost * UP_COST[level - 1] * (level >= 2 && path ? TOWERS[type].paths[path].price || 1 : 1));
 export const sellValue = (spent) => Math.round(spent * 0.7);
 
 // res: Schadens-Faktor je Art. Spezialeffekte stehen bei den Feldern darunter.
@@ -818,7 +820,12 @@ export class Game {
     }
     return out;
   }
-  upCost(t) { return Math.round(upgradeCost(t.type, t.level) * (this.towerMods.cost[t.type] || 1) * Math.pow(0.9, this.cc.werkzeug || 0)); }
+  // path: gewählter Pfad beim Schritt II → III; ohne Angabe der billigere der beiden (für „kann ich mir das leisten?“)
+  upCost(t, path = null) {
+    const p = path || t.path;
+    if (!p && t.level === 2) return Math.min(this.upCost(t, 'a'), this.upCost(t, 'b'));
+    return Math.round(upgradeCost(t.type, t.level, p) * (this.towerMods.cost[t.type] || 1) * Math.pow(0.9, this.cc.werkzeug || 0));
+  }
   clearCost() { return 25 + 5 * this.night; }
   // Kram wegräumen: aus dem Feld wird bebaubarer Boden
   clearClutter(x, y) {
@@ -895,7 +902,7 @@ export class Game {
   upgrade(t, path) {
     if (t.level >= MAX_LEVEL) return false;
     if (this.needsPath(t)) { if (path !== 'a' && path !== 'b') return false; }
-    const c = this.upCost(t);
+    const c = this.upCost(t, path);
     if (this.mut < c) return false;
     if (this.needsPath(t)) t.path = path;
     this.mut -= c; t.spent += c; t.level++;
@@ -1111,7 +1118,7 @@ export class Game {
         for (const p of pos) for (const g of this.ghosts) if (g.alive && g.visible && !hit.has(g) && (g.x - p.x) ** 2 + (g.y - p.y) ** 2 <= s.hitR * s.hitR) hit.add(g);
         if (!hit.size) { t.cd = 0.08; t.aim = null; continue; }
         t.cd = 1 / s.rate;
-        for (const g of hit) this.hurt(g, s.dmg * (GHOSTS[g.type].flies ? 2 : 1), s.dtype, {});
+        for (const g of hit) this.hurt(g, s.dmg * (GHOSTS[g.type].flies ? s.flyMul : 1), s.dtype, {});
         t.aim = [...hit][0];
         this.events.push({ t: 'drone', tower: t, pos });
         continue;
