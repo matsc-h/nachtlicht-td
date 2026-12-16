@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.25.1', d: '2026-12-16',
+    de: ['Klarere Worte bei den Geistern: statt „hält aus“ steht jetzt „wirkt kaum“ oder „wirkt etwas schwächer“.'],
+    en: ['Clearer words on ghosts: instead of “shrugs off” it now says “barely works” or “works a bit less”.'],
+  },
+  {
     v: '0.25.0', d: '2026-12-16',
     de: [
       'Themen-Nächte: Jede Nacht hat ein Thema (Dunkle Ecken, Gedankenkarussell, Sorgensturm), jede Welle bringt einen weiteren Geist des Themas. Später kommen zwei oder alle Themen gemischt, auf Hart und Nightmare früher.',

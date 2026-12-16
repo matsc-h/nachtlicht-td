@@ -1397,7 +1397,7 @@ function ghostCard(k) {
   const d = GHOSTS[k], r = d.res || {}, good = Object.keys(r).filter((x) => r[x] > 1), bad = Object.keys(r).filter((x) => r[x] < 1);
   const img = ghostThumb(k);
   return `<div class="gcard">${img ? `<img src="${img}" alt="" width="120" height="120">` : ''}<div><b>${d.name}</b><p>${d.info}</p>
-    ${good.length ? `<p class="gvs">${good.map((x) => dtChip(x, 'good')).join(' ')} ${tr('goodVs')}</p>` : ''}${bad.length ? `<p class="gvs">${bad.map((x) => dtChip(x, 'bad')).join(' ')} ${tr('badVs')}</p>` : ''}</div></div>`;
+    ${good.length ? `<p class="gvs">${good.map((x) => dtChip(x, 'good')).join(' ')} ${tr('goodVs')}</p>` : ''}${[[bad.filter((x) => r[x] <= 0.6), 'badVs'], [bad.filter((x) => r[x] > 0.6), 'badVsMild']].filter(([l]) => l.length).map(([l, key]) => `<p class="gvs">${l.map((x) => dtChip(x, 'bad')).join(' ')} ${tr(key)}</p>`).join('')}</div></div>`;
 }
 // Eigener Tooltip im Spiel-Look statt dem des Browsers: für alles mit title, Geister bekommen ihre Karte
 const gtip = document.createElement('div');
