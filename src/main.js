@@ -2568,7 +2568,7 @@ function animate(dt) {
 }
 
 // Für Tests: Zugriff von außen
-window.NL = { setLow, get game() { return game; }, startDaily, unlock, achScreen, boardScreen, get save() { return save; }, lb: LB, titleScreen: () => titleScreen(), startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
+window.NL = { updatePrompt: (sha, notes) => updatePrompt(sha, notes), setLow, get game() { return game; }, startDaily, unlock, achScreen, boardScreen, get save() { return save; }, lb: LB, titleScreen: () => titleScreen(), startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
 
 // Beim Veröffentlichen ersetzt der Pages-Workflow __BUILD__ durch Commit und Zeit; lokal steht dort nichts.
 const isLocal = $('build').textContent.includes('__BUILD');
@@ -2581,13 +2581,23 @@ async function checkUpdate() {
   updBusy = true;
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
-    if (r.ok) { const v = await r.json(); if (v.sha && v.sha !== curSha && v.sha !== updDeclined) updatePrompt(v.sha); }
+    if (r.ok) { const v = await r.json(); if (v.sha && v.sha !== curSha && v.sha !== updDeclined) updatePrompt(v.sha, v.notes); }
   } catch (e) { /* offline: einfach weiterspielen */ } finally { updBusy = false; }
 }
-function updatePrompt(sha) {
+// Versionen vergleichen: '0.26.10' > '0.26.9'
+const verNum = (v) => String(v).split('.').reduce((a, x) => a * 1000 + (+x || 0), 0);
+// Was ist neu? Die Einträge aus version.json, die neuer sind als die laufende Version
+function updNotes(notes) {
+  if (!Array.isArray(notes)) return '';
+  const L = lang() === 'de' ? 'de' : 'en';
+  const fresh = notes.filter((e) => e && verNum(e.v) > verNum(LATEST) && Array.isArray(e[L])).slice(0, 4);
+  if (!fresh.length) return '';
+  return `<div class="news upd">${fresh.map((e) => `<h3>v${esc(e.v)}</h3><ul>${e[L].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}</div>`;
+}
+function updatePrompt(sha, notes) {
   if (!game || game.state !== 'build' || $('overlay').classList.contains('on')) return;
   const was = paused; paused = true;
-  overlay(`<h2>${tr('updTitle')}</h2><p>${tr('updText')}</p>
+  overlay(`<h2>${tr('updTitle')}</h2>${updNotes(notes)}<p>${tr('updText')}</p>
     <div class="acts"><button id="updLater">${tr('updLater')}</button><button class="primary" id="updNow">${tr('updNow')}</button></div>`);
   $('updNow').onclick = () => { snapKey = ''; snapshot(); store(); location.reload(); };
   $('updLater').onclick = () => { updDeclined = sha; overlay(null); paused = was; };

@@ -31,7 +31,8 @@ jobs:
           sed -i "s|__BUILD__|${BUILD}|" _site/index.html
           # Versionscheck im Spiel: laufende Version (data-sha) gegen version.json vergleichen
           sed -i "s|__SHA__|${GITHUB_SHA::7}|" _site/index.html
-          echo "{\"sha\":\"${GITHUB_SHA::7}\"}" > _site/version.json
+          # dazu die neuesten Changelog-Einträge, damit ein laufendes Spiel zeigen kann, was neu ist
+          SHA="${GITHUB_SHA::7}" node -e "import('./src/changelog.js').then((m) => require('fs').writeFileSync('_site/version.json', JSON.stringify({ sha: process.env.SHA, notes: m.CHANGELOG.slice(0, 6) })))"
           # neue Version von game.js erzwingen, sonst passt die gecachte alte nicht zur neuen Seite
           sed -i "s|src=\"game.js\"|src=\"game.js?v=${GITHUB_SHA::7}\"|" _site/index.html
       - uses: actions/configure-pages@v5
