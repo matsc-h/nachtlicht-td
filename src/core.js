@@ -319,6 +319,23 @@ export const TOWERS = {
       b: { name: 'Gute Träume', desc: 'Jeder gefangene Geist gibt 1 Ruhe zurück. Dafür nur 1 Fang pro Welle.', price: 1 },
     },
   },
+  // ---- v0.27: zwei Funken-Lichter
+  plasma: {
+    name: 'Plasmakugel', cost: 115, dtype: 'funken', dmg: 7, rate: 0, range: 2.4, kind: 'plasma', color: 0xd07aff,
+    desc: 'Hält Dauerblitze auf bis zu 3 Geister. Je länger ein Blitz auf demselben Geist bleibt, desto stärker wird er (bis doppelt so stark).',
+    paths: {
+      a: { name: 'Hand auf der Kugel', desc: 'Alle Blitze auf einen Geist: 60 % mehr Schaden, lädt schneller und bis 3,5-fach auf. Dafür nur noch ein Ziel.', price: 1.1 },
+      b: { name: 'Gewitterkugel', desc: 'Blitze auf 5 Geister, auf Stufe IV auf 6. Dafür laden sie sich nicht mehr auf.', price: 0.9 },
+    },
+  },
+  wunderkerze: {
+    name: 'Wunderkerze', cost: 60, dtype: 'funken', dmg: 5, rate: 2.2, range: 1.9, kind: 'cone', cone: 0.8, color: 0xff7ae0,
+    desc: 'Billig, kurze Reichweite. Sprüht schnell Funken in einen Fächer und trifft alle Geister darin.',
+    paths: {
+      a: { name: 'Feuerwerk', desc: 'Von jedem getroffenen Geist springt ein Funke auf einen Geist daneben (halber Schaden). Dafür 15 % weniger Reichweite.', price: 1 },
+      b: { name: 'Bengalisches Feuer', desc: 'Getroffene Geister sprühen 2 s lang weiter Funken (Funken-Schaden über Zeit). Dafür sprüht sie 30 % langsamer.', price: 0.9 },
+    },
+  },
   drohne: {
     name: 'Wärme-Drohne', cost: 105, dtype: 'waerme', dmg: 16, rate: 2, range: 2.1, kind: 'drone', color: 0xff9a5a,
     desc: 'Eine kleine Drohne kreist um das Licht und wärmt alles, was sie streift. Fliegende Geister trifft sie doppelt.',
@@ -328,7 +345,7 @@ export const TOWERS = {
     },
   },
 };
-export const TOWER_ORDER = ['nachtlicht', 'atem', 'kette', 'waerme', 'lampe', 'tagebuch', 'leuchtturm', 'kerze', 'spieluhr', 'lavalampe', 'projektor', 'kuscheltier', 'wecker', 'traumfaenger', 'drohne'];
+export const TOWER_ORDER = ['nachtlicht', 'atem', 'kette', 'waerme', 'lampe', 'tagebuch', 'leuchtturm', 'kerze', 'spieluhr', 'lavalampe', 'projektor', 'kuscheltier', 'wecker', 'plasma', 'wunderkerze', 'traumfaenger', 'drohne'];
 export const MAX_LEVEL = 4;
 
 export function towerStats(type, level, path = null) {
@@ -343,6 +360,7 @@ export function towerStats(type, level, path = null) {
     mark: b.mark ? b.mark + 0.05 * m : 0,
     targets: 1, burn: 0, bossMul: 1, pierce: false, shieldMul: type === 'kette' ? 2 : 1, stun: 0, pause: 0,
     minRange: b.minRange || 0, splash: 0, execute: 0,
+    ramp: 0, rampT: 0, cone: 0, jump: 0, spark: 0,
     sleep: 0, heat: 0, stacks: 0, spread: 0, mines: 0, blast: 0, glue: 0, ground: 0, star: 0, buffDmg: 0, buffRate: 0, charges: 0, heal: 0, drones: 0, hitR: 0, spin: 1, stunAll: 0,
   };
   if (b.range >= 50) s.range = b.range;
@@ -397,6 +415,16 @@ export function towerStats(type, level, path = null) {
     s.charges = m >= 2 ? 2 : 1;
     if (p === 'a') { s.charges += top ? 2 : 1; s.range *= 1.2; }
     if (p === 'b') { s.heal = 1; s.charges = 1; }
+  }
+  if (type === 'plasma') {
+    s.targets = 3; s.ramp = 1; s.rampT = 3;
+    if (p === 'a') { s.targets = 1; s.dmg *= 1.6; s.ramp = 2.5; s.rampT = 2; }
+    if (p === 'b') { s.targets = top ? 6 : 5; s.ramp = 0; }
+  }
+  if (type === 'wunderkerze') {
+    s.cone = b.cone;
+    if (p === 'a') { s.jump = 0.5; s.range *= 0.85; }
+    if (p === 'b') { s.spark = s.dmg * (top ? 1.2 : 1); s.rate *= 0.7; }
   }
   if (type === 'drohne') {
     s.drones = 1; s.hitR = 1; s.orbit = 1; s.flyMul = 2;
@@ -788,7 +816,7 @@ export class Game {
     const tm = x !== undefined && this.tileModAt(x, y);
     if (tm) {
       const k = 1 + tm.v;
-      if (tm.stat === 'power') { s.dmg *= k; s.burn *= k; if (s.slow) s.slow = Math.min(0.5, s.slow * k); if (s.mark) s.mark *= k; }
+      if (tm.stat === 'power') { s.dmg *= k; s.burn *= k; s.spark *= k; if (s.slow) s.slow = Math.min(0.5, s.slow * k); if (s.mark) s.mark *= k; }
       else if (tm.stat === 'range') { if (s.range < 50) s.range *= k; }
       else s.rate *= k;
     }
@@ -804,10 +832,10 @@ export class Game {
     // Kuscheltier daneben: mehr Schaden und Tempo (mehrere zählen nicht doppelt, das stärkste gilt)
     if (x !== undefined && type !== 'kuscheltier') {
       const b = this.buffAt(x, y);
-      if (b.dmg) { s.dmg *= 1 + b.dmg; s.burn *= 1 + b.dmg; s.heat *= 1 + b.dmg; s.star *= 1 + b.dmg; }
+      if (b.dmg) { s.dmg *= 1 + b.dmg; s.burn *= 1 + b.dmg; s.heat *= 1 + b.dmg; s.star *= 1 + b.dmg; s.spark *= 1 + b.dmg; }
       if (b.rate) s.rate *= 1 + b.rate;
     }
-    if (this.state === 'wave' && this.waveMods.dmg) { s.dmg *= 1 + this.waveMods.dmg; s.burn *= 1 + this.waveMods.dmg; s.heat *= 1 + this.waveMods.dmg; s.star *= 1 + this.waveMods.dmg; }
+    if (this.state === 'wave' && this.waveMods.dmg) { s.dmg *= 1 + this.waveMods.dmg; s.burn *= 1 + this.waveMods.dmg; s.heat *= 1 + this.waveMods.dmg; s.star *= 1 + this.waveMods.dmg; s.spark *= 1 + this.waveMods.dmg; }
     return s;
   }
   buffAt(x, y) {
@@ -1083,6 +1111,23 @@ export class Game {
     for (const t of this.towers) {
       const s = this.stats_(t), def = TOWERS[t.type];
       if (def.kind === 'aura' || def.kind === 'support' || def.kind === 'zone' || def.kind === 'catch' || def.kind === 'buff') continue;
+      if (def.kind === 'plasma') {
+        // Plasmakugel: Dauerblitze; bleibt ein Blitz am selben Geist, lädt er sich auf
+        const list = this.inRange(t, s.range);
+        const old = t.beams || [], keep = old.filter((b) => b.g.alive && list.includes(b.g)).slice(0, s.targets);
+        for (const g of this.sortFor(t, list)) { if (keep.length >= s.targets) break; if (!keep.some((b) => b.g === g)) keep.push({ g, time: 0 }); }
+        t.beams = keep;
+        t.aim = keep[0] ? keep[0].g : null;
+        const o = { bossMul: s.bossMul, shieldMul: s.shieldMul, dot: true };
+        for (const b of keep) {
+          b.time += dt;
+          const k = 1 + (s.ramp && s.rampT ? s.ramp * Math.min(1, b.time / s.rampT) : 0);
+          b.k = k;
+          b.g.lastHit = this.waveTime;
+          this.hurt(b.g, s.dmg * k * dt, s.dtype, o);
+        }
+        continue;
+      }
       t.cd -= dt;
       if (t.cd > 0) continue;
       if (def.kind === 'mine') {
@@ -1182,6 +1227,22 @@ export class Game {
         glow(g);
         if (s.spread) this.ghosts.filter((h) => h !== g && h.alive && (h.x - g.x) ** 2 + (h.y - g.y) ** 2 < 1.44).slice(0, s.spread).forEach(glow);
         this.events.push({ t: 'shot', tower: t, to: { x: g.x, y: g.y }, g });
+      } else if (def.kind === 'cone') {
+        // Wunderkerze: Funken-Fächer in Richtung des Ziels, trifft alle darin
+        const g0 = this.sortFor(t, list)[0];
+        const dx = g0.x - t.x, dy = g0.y - t.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+        const hit = list.filter((h) => { const px = h.x - t.x, py = h.y - t.y, d = Math.hypot(px, py); return d < 0.35 || (px * ux + py * uy) / d >= s.cone; });
+        t.aim = g0;
+        for (const g of hit) {
+          this.hurt(g, s.dmg, s.dtype, o);
+          if (s.spark && g.alive) { g.sparkT = 2; g.sparkDps = Math.max(g.sparkDps || 0, s.spark); }
+          if (s.jump) {
+            const n = this.ghosts.filter((h) => h !== g && h.alive && h.visible && !hit.includes(h) && (h.x - g.x) ** 2 + (h.y - g.y) ** 2 < 1.7)
+              .sort((a, b) => (a.x - g.x) ** 2 + (a.y - g.y) ** 2 - ((b.x - g.x) ** 2 + (b.y - g.y) ** 2))[0];
+            if (n) { this.hurt(n, s.dmg * s.jump, s.dtype, o); this.events.push({ t: 'chain', tower: t, from: { x: g.x, y: g.y }, to: { x: n.x, y: n.y }, first: false }); }
+          }
+        }
+        this.events.push({ t: 'cone', tower: t, dir: Math.atan2(uy, ux), range: s.range, cone: s.cone });
       } else if (def.kind === 'charge') {
         // Wecker: klingelt, wenn aufgeladen und jemand in Reichweite ist
         const targets = this.sortFor(t, list).slice(0, s.targets);
@@ -1209,6 +1270,7 @@ export class Game {
       const def = GHOSTS[g.type];
       if (g.burn > 0) { g.burn -= dt; this.hurt(g, g.burnDps * dt, 'licht', { dot: true }); if (!g.alive) continue; if (g.burn <= 0) g.burnDps = 0; }
       if (g.heatT > 0) { g.heatT -= dt; this.hurt(g, g.heat * g.heatDps * dt, 'waerme', { dot: true }); if (!g.alive) continue; if (g.heatT <= 0) { g.heat = 0; g.heatDps = 0; } }
+      if (g.sparkT > 0) { g.sparkT -= dt; this.hurt(g, g.sparkDps * dt, 'funken', { dot: true }); if (!g.alive) continue; if (g.sparkT <= 0) g.sparkDps = 0; }
       if (g.glueT > 0) g.glueT -= dt;
       if (g.sleepImm > 0) g.sleepImm -= dt;
       if (def.heal) {

@@ -743,6 +743,23 @@ function makeTower(t) {
     const hoop = new Mesh(new TorusGeometry(0.22, 0.025, 8, 28), std(0xc9a070)); head.add(hoop);
     const web = new Mesh(new CircleGeometry(0.2, 8), new MeshBasicMaterial({ color: def.color, transparent: true, opacity: 0.35, side: DoubleSide, wireframe: true })); head.add(web);
     for (const x of [-0.12, 0, 0.12]) { const f = new Mesh(new ConeGeometry(0.035, 0.16, 6), lightMat); f.position.set(x, -0.32 - Math.abs(x) * 0.3, 0); f.rotation.z = Math.PI; head.add(f); }
+  } else if (t.type === 'plasma') {
+    // Plasmakugel: Glaskugel auf dunklem Fuß, innen ein leuchtender Kern
+    const foot = new Mesh(new CylinderGeometry(0.14, 0.22, 0.22, 16), std(0x2b2f3f, { metalness: 0.5 })); foot.position.y = 0.33; g.add(foot);
+    head.position.y = 0.66;
+    const glass = new Mesh(new SphereGeometry(0.26, 22, 16), new MeshStandardMaterial({ color: 0x3a2050, emissive: def.color, emissiveIntensity: 0.25, transparent: true, opacity: 0.45, roughness: 0.1 }));
+    head.add(glass);
+    const core = new Mesh(new SphereGeometry(0.07, 12, 10), lightMat); head.add(core);
+    head.userData.core = core;
+  } else if (t.type === 'wunderkerze') {
+    // Wunderkerze: Draht im Glas, oben sprüht ein Funkenball
+    const jar = new Mesh(new CylinderGeometry(0.12, 0.1, 0.24, 14), new MeshStandardMaterial({ color: 0x9fb8c8, transparent: true, opacity: 0.55, roughness: 0.15 })); jar.position.y = 0.34; g.add(jar);
+    const wire = new Mesh(new CylinderGeometry(0.012, 0.012, 0.6, 6), std(0x55505a, { metalness: 0.6 })); wire.position.set(0, 0.6, 0); wire.rotation.z = 0.15; g.add(wire);
+    head.position.set(-0.04, 0.88, 0);
+    const ball = new Mesh(new SphereGeometry(0.06, 10, 8), lightMat); head.add(ball);
+    const halo = new Mesh(planeGeo, glowMat(def.color, 0.9)); halo.scale.setScalar(0.5); head.add(halo);
+    for (let i = 0; i < 6; i++) { const sp = new Mesh(new BoxGeometry(0.012, 0.012, 0.16), lightMat); sp.rotation.set(Math.random() * 3, Math.random() * 3, 0); head.add(sp); }
+    head.userData.halo = halo;
   } else if (t.type === 'drohne') {
     const pad = new Mesh(new CylinderGeometry(0.22, 0.22, 0.04, 18), std(0x2b2f3f)); pad.position.y = 0.24; g.add(pad);
     const hmark = new Mesh(new RingGeometry(0.1, 0.14, 20), lightMat); hmark.rotation.x = -Math.PI / 2; hmark.position.y = 0.27; g.add(hmark);
@@ -910,6 +927,13 @@ function handleEvents() {
     } else if (e.t === 'chain') {
       zigzag(e.first || e.tower.type === 'wecker' ? toWorld(e.tower.x, e.tower.y, 0.9) : ghostPos(e.from), ghostPos(e.to), e.tower.type === 'wecker' ? 0xffe066 : 0xff9ad5);
       sfx('chain');
+    } else if (e.t === 'cone') {
+      const half = Math.acos(e.cone);
+      const fan = new Mesh(new CircleGeometry(e.range, 16, -half, half * 2), new MeshBasicMaterial({ color: 0xff7ae0, transparent: true, opacity: 0.6, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+      fan.rotation.x = -Math.PI / 2; fan.rotation.z = -e.dir; fan.position.copy(toWorld(e.tower.x, e.tower.y, 0.12));
+      addFx(fan, 0.22, (f, k) => { fan.material.opacity = 0.6 * k; });
+      if (!save.low) puff(toWorld(e.tower.x + Math.cos(e.dir) * e.range * 0.6, e.tower.y + Math.sin(e.dir) * e.range * 0.6, 0.3), 0xff9ae8, 3);
+      if (Math.random() < 0.5) sfx('chain');
     } else if (e.t === 'ring') {
       groundRing(e.tower, 0xffe066, e.range, 0.5); const v = towerViews.get(e.tower.id); if (v) v.pulse = 1; sfx('ring');
     } else if (e.t === 'sleep') {
@@ -1317,6 +1341,9 @@ function renderPanel() {
       ${s.shieldMul > 1 || next?.shieldMul > 1 ? line(tr('fShield'), s.shieldMul, next?.shieldMul, (x) => '×' + x) : ''}
       ${s.bossMul > 1 || next?.bossMul > 1 ? line(tr('fBoss'), s.bossMul, next?.bossMul, (x) => '×' + x) : ''}
       ${s.pierce || next?.pierce ? line(tr('fPierce'), +s.pierce, next && +next.pierce, (x) => (x ? tr('yes') : tr('no'))) : ''}
+      ${s.ramp || next?.ramp ? line(tr('fRamp'), 1 + s.ramp, next && 1 + next.ramp, (x) => '×' + x.toFixed(1)) : ''}
+      ${s.jump || next?.jump ? line(tr('fJump'), s.jump, next?.jump, pct) : ''}
+      ${s.spark || next?.spark ? line(tr('fSpark'), s.spark, next?.spark) : ''}
       ${s.burn || next?.burn ? line(tr('fBurn'), s.burn, next?.burn) : ''}
       ${s.mark || next?.mark ? line(tr('fMark'), s.mark, next?.mark, pct) : ''}
       ${s.pause || next?.pause ? line(tr('fPause'), s.pause, next?.pause, (x) => x.toFixed(1) + ' s') : ''}
@@ -2487,6 +2514,17 @@ function animate(dt) {
     else if (t.type === 'projektor') v.head.rotation.y += dt * 0.35;
     else if (t.type === 'wecker') { v.head.userData.hand.rotation.z = -clock * 1.2; v.head.rotation.z = v.pulse > 0 ? Math.sin(clock * 50) * 0.12 * v.pulse : 0; }
     else if (t.type === 'traumfaenger') v.head.rotation.y = Math.sin(clock * 0.8 + t.id) * 0.4;
+    else if (t.type === 'plasma') {
+      const n = (t.beams || []).filter((b) => b.g.alive).length;
+      v.head.userData.core.scale.setScalar(1 + n * 0.25 + Math.sin(clock * 20) * 0.1 * Math.min(1, n));
+      // Dauerblitze: alle paar Hundertstel ein neuer Zickzack zu jedem Ziel
+      v.zap = (v.zap || 0) - dt;
+      if (n && v.zap <= 0 && game.state === 'wave') {
+        v.zap = 0.07;
+        const top = toWorld(t.x, t.y, 0.66);
+        for (const b of t.beams) if (b.g.alive) zigzag(top, ghostPos(b.g), (b.k || 1) > 1.8 ? 0xffffff : 0xd07aff);
+      }
+    } else if (t.type === 'wunderkerze') { v.head.rotation.y += dt * 6; v.head.userData.halo.scale.setScalar(0.45 + Math.random() * 0.15); }
     if (v.pulse > 0 && t.type !== 'atem') v.pulse = Math.max(0, v.pulse - dt * 2);
     if (v.drones.length) {
       const st = game.stats_(t), pos = game.dronePos(t, st);
