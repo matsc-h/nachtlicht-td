@@ -1,7 +1,7 @@
 {
   "name": "nachtlicht-td",
   "private": true,
-  "version": "0.20.4",
+  "version": "0.21.0",
   "type": "module",
   "scripts": {
     "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=game.js",

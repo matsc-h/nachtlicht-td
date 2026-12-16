@@ -16,7 +16,10 @@ mitten in einer Welle neu, geht es am Anfang dieser Welle weiter.
 Unten rechts (am Handy oben rechts) steht die Version, auf GitHub Pages mit Commit und Zeitpunkt der Veröffentlichung.
 Bei größeren Änderungen die Versionsnummer in `index.html` und `package.json` hochzählen.
 
-**Handy:** Turm in der Leiste unten wählen, Feld antippen (zeigt Platz und Reichweite), nochmal tippen baut.
+**Handy:** „▴ Lichter“ unten öffnet das Kaufmenü als Fach (halbe Höhe, Kategorien, zwei Spalten). Turm antippen wählt ihn und schließt das Fach,
+dann Feld antippen (zeigt Platz und Reichweite), nochmal tippen baut. Tippen ins Zimmer schließt das Fach. Während einer Welle pausiert
+das Spiel, solange das Fach offen ist oder ein Turm gesetzt wird; danach läuft es weiter. Beim ersten Öffnen kommt ein Hinweis,
+im Fach schaltet „⏸ beim Bauen“ das ab (`save.sheetPause`).
 Ein Finger dreht die Kamera, zwei Finger zoomen und schieben. Im Hochformat schaut die Kamera von der Seite, damit
 die lange Seite des Zimmers das Handy ausfüllt. Geister in der Vorschau antippen zeigt ihre Resistenzen.
 

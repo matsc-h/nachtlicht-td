@@ -982,6 +982,7 @@ function handleEvents() {
       save.life.phones++; store(); if (save.life.phones >= 10) unlock('phone10');
     } else if (e.t === 'waveEnd') {
       sfx('wave');
+      buildPause();
       if (game.state === 'build') { banner(tr('waveDone', { w: e.wave, b: waveBonus(e.wave) }), 1800); checkUpdate(); }
     }
   }
@@ -1033,7 +1034,7 @@ function tileFromEvent(ev) {
   if (x < 0 || y < 0 || x >= game.level.W || y >= game.level.H) return null;
   return { x, y };
 }
-renderer.domElement.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, b: e.button }; });
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, b: e.button }; setSheet(false); });
 let pending = null;
 let modTipAt = '';
 renderer.domElement.addEventListener('pointermove', (e) => {
@@ -1070,7 +1071,8 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     pending = null;
     if (game.canBuild(t.x, t.y)) {
       const nt = game.build(buildType, t.x, t.y);
-      if (nt) { makeTower(nt); sfx('build'); if (!e.shiftKey && game.mut < game.costOf(buildType)) setBuild(null); else if (isTouch) showTip(tr('tapNext', { name: TOWERS[buildType].name })); }
+      // Mit Bau-Pause am Handy endet das Bauen nach jedem Turm, damit das Spiel weiterläuft
+      if (nt) { makeTower(nt); sfx('build'); if (buildPaused || (!e.shiftKey && game.mut < game.costOf(buildType))) setBuild(null); else if (isTouch) showTip(tr('tapNext', { name: TOWERS[buildType].name })); }
       else { sfx('no'); banner(tr('noMut'), 1200); }
     } else sfx('no');
     return;
@@ -1087,6 +1089,36 @@ function setBuild(type) {
   if (type) select(null);
   showTip(buildType ? `${TOWERS[buildType].name}: ${save.info ? TOWERS[buildType].desc + ' ' : ''}${isTouch ? tr('tapFree') : ''}` : '');
   document.querySelectorAll('.tbtn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type === buildType)));
+  if (type) setSheet(false);
+  sheetLabel();
+  buildPause();
+}
+// Handy: Spiel pausiert, solange das Fach offen ist oder ein Turm zum Bauen gewählt ist (abschaltbar)
+let buildPaused = false;
+const sheetOpen = () => { const b = document.getElementById('towers'); return !!(b && b.classList.contains('sheet')); };
+function buildPause() {
+  const want = !!(game && isSmall() && save.sheetPause !== false && (sheetOpen() || buildType) && game.state === 'wave');
+  if (want && !paused) { paused = true; buildPaused = true; }
+  else if (!want && buildPaused) { paused = false; buildPaused = false; }
+}
+function bpLabel() {
+  const b = document.getElementById('bpBtn'); if (!b) return;
+  b.setAttribute('aria-pressed', String(save.sheetPause !== false)); b.textContent = tr('bpBtn');
+}
+// Handy: Kaufmenü als Fach, das von unten aufklappt. Zu ist nur ein Knopf mit dem gewählten Turm zu sehen.
+function setSheet(open) {
+  const bar = $('towers'); if (!bar) return;
+  bar.classList.toggle('sheet', !!open);
+  const b = document.getElementById('sheetBtn'); if (b) b.setAttribute('aria-expanded', String(!!open));
+  // Einmal beim ersten Öffnen erklären, dass das Spiel jetzt pausiert, und wie man das abschaltet
+  const n = document.getElementById('bpNote');
+  if (n) n.hidden = !(open && !save.sheetPauseSeen);
+  buildPause();
+}
+function sheetLabel() {
+  const b = document.getElementById('sheetBtn'); if (!b) return;
+  const d = buildType && TOWERS[buildType];
+  b.innerHTML = `<span class="chev" aria-hidden="true">▴</span> ${tr('shop')} <small>(${TOWER_ORDER.length})</small>${d ? `<span class="cur" style="--c:#${d.color.toString(16).padStart(6, '0')}"><span class="dot"></span>${d.name} · ${game ? game.costOf(buildType) : d.cost}</span>` : ''}`;
 }
 let tipTimer = 0;
 function showTip(text) {
@@ -1153,9 +1185,16 @@ const barOrder = () => CATS.flatMap((c) => TOWER_ORDER.filter((k) => catOf(k) ==
 function buildBar() {
   const bar = $('towers');
   // Kopf: Kategorien zum Springen und ein Schalter für die Beschreibungen (gleich wie im Menü)
-  bar.innerHTML = `<div class="thead"><div class="tcats">${CATS.filter((c) => TOWER_ORDER.some((k) => catOf(k) === c)).map((c) => `<button class="small" data-cat="${c}" style="--c:${catColor(c)}">${catName(c)}</button>`).join('')}<button class="small" id="descBtn" aria-pressed="${!!save.info}" title="${tr('tInfo')}">${tr('descShort')}</button></div></div><div class="tlist" id="tlist"></div>`;
+  bar.innerHTML = `<button id="sheetBtn" class="small" aria-expanded="false" aria-controls="tlist"></button>
+    <div id="bpNote" hidden><p>${tr('bpNote')}</p><div><button class="small" id="bpKeep">${tr('bpKeep')}</button><button class="small" id="bpOff">${tr('bpOff')}</button></div></div><div class="thead"><div class="tcats">${CATS.filter((c) => TOWER_ORDER.some((k) => catOf(k) === c)).map((c) => `<button class="small" data-cat="${c}" style="--c:${catColor(c)}">${catName(c)}</button>`).join('')}<button class="small" id="descBtn" aria-pressed="${!!save.info}" title="${tr('tInfo')}">${tr('descShort')}</button><button class="small" id="bpBtn" title="${tr('tBp')}"></button></div></div><div class="tlist" id="tlist"></div>`;
   const list = $('tlist');
   $('descBtn').onclick = () => $('infoBtn').click();
+  $('sheetBtn').onclick = () => setSheet(!bar.classList.contains('sheet'));
+  const bpSeen = (on) => { save.sheetPause = on; save.sheetPauseSeen = true; store(); $('bpNote').hidden = true; bpLabel(); buildPause(); };
+  $('bpKeep').onclick = () => bpSeen(true);
+  $('bpOff').onclick = () => bpSeen(false);
+  $('bpBtn').onclick = () => { save.sheetPause = save.sheetPause === false; save.sheetPauseSeen = true; store(); $('bpNote').hidden = true; bpLabel(); buildPause(); };
+  sheetLabel(); bpLabel();
   bar.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => {
     const h = list.querySelector(`[data-cath="${b.dataset.cat}"]`);
     if (h) list.scrollTo({ top: h.offsetTop - list.offsetTop, behavior: reduceMotion ? 'auto' : 'smooth' });
@@ -1384,6 +1423,7 @@ function startWave() {
   if (!game || !game.startWave()) return;
   sfx('start');
   flashInfo();
+  buildPause();
 }
 // Liste oben links (Welle, Buffs, Preise): zum Start kurz zeigen, sonst über den Knopf ein- oder anheften
 let infoT = 0, infoOpen = false, infoShown = null;
@@ -1547,7 +1587,7 @@ $('setBtn').onclick = (e) => { e.stopPropagation(); setOpen(!$('ctl').classList.
 $('setClose').onclick = () => setOpen(false);
 addEventListener('pointerdown', (e) => { if (!e.target.closest('#ctlSet,#setBtn')) setOpen(false); });
 function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }
-function togglePause() { paused = !paused; menuPaused = false; }
+function togglePause() { paused = !paused; menuPaused = false; buildPaused = false; }
 $('waveBtn').onclick = startWave;
 // Antippen eines Geists in der Vorschau zeigt Effekt und Resistenzen (Handy hat kein Hover)
 $('next').addEventListener('click', (e) => { const g = e.target.closest('.gh'); if (g) showTip(g.title); });
