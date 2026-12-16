@@ -256,7 +256,7 @@ export const TOWERS = {
   },
   leuchtturm: {
     name: 'Leuchtturm', cost: 140, dtype: 'licht', dmg: 90, rate: 0.28, range: 99, minRange: 2, kind: 'snipe', color: 0xbfe8ff,
-    desc: 'Sieht das ganze Zimmer außer 2 Feldern direkt davor. Langsam, trifft sehr hart.',
+    desc: 'Sieht das ganze Zimmer außer 2 Feldern direkt davor, aber nicht durch herumliegenden Kram. Langsam, trifft sehr hart.',
     paths: {
       a: { name: 'Nebelhorn', desc: 'Der Treffer betäubt kurz und trifft Geister daneben mit 40 % Schaden.' },
       b: { name: 'Fresnel-Linse', desc: 'Geister unter 35 % Leben lösen sich nach dem Treffer sofort auf (außer Bosse).' },
@@ -459,13 +459,13 @@ export function makeWave(night, wave, r, scale = 1, countMul = 1) {
 // Stärke und Dauer der Handy-Buffs (perm = bleiben, bis der Geist stirbt), Start-Ruhe.
 export const DIFFS = {
   easy: { name: 'Einfach', info: 'Weniger Geister, keine mitwachsenden Wellen, schwächere und kürzere Handy-Buffs, 20 % mehr Mut, besondere Felder meist gut, 25 Ruhe.', lvl: 0, count: 0.75, adapt: false, max: 1, buff: 0.7, dur: 0.5, ruhe: 25,
-    mut: 1.2, tileGood: 0.75, tileBuff: 1.15, tileBad: 0.7 },
+    mut: 1.2, tileGood: 0.75, tileBuff: 1.15, tileBad: 0.7, gUp: 1, gDown: 2, gUpMul: 0.6, gDownMul: 1.3 },
   normal: { name: 'Normal', info: 'Wellen wachsen mit, bis 1,8-fach. Handy-Buffs wie gewohnt, 20 Ruhe.', lvl: 1, count: 1, adapt: true, max: 1.8, buff: 1, dur: 1, ruhe: 20,
-    mut: 1, tileGood: 0.6, tileBuff: 1, tileBad: 1 },
+    mut: 1, tileGood: 0.6, tileBuff: 1, tileBad: 1, gUp: 1, gDown: 1, gUpMul: 1, gDownMul: 1 },
   hard: { name: 'Hart', info: '25 % mehr Geister, Wellen wachsen bis 2,5-fach, Handy-Buffs 30 % stärker, 10 % weniger Mut, mehr schlechte Felder, jede Nacht ein Turm teurer und einer billiger, 20 Ruhe.', lvl: 2, count: 1.25, adapt: true, max: 2.5, buff: 1.3, dur: 1, ruhe: 20,
-    mut: 0.9, tileGood: 0.45, tileBuff: 0.85, tileBad: 1.25, towerUp: 1.3, towerDown: 0.85 },
+    mut: 0.9, tileGood: 0.45, tileBuff: 0.85, tileBad: 1.25, towerUp: 1.3, towerDown: 0.85, gUp: 2, gDown: 1, gUpMul: 1.3, gDownMul: 0.8 },
   nightmare: { name: 'Nightmare', info: '50 % mehr Geister, Wellen wachsen bis 3-fach und werden nie kleiner, Handy-Buffs 30 % stärker und dauerhaft, 20 % weniger Mut, meist schlechte Felder, Türme teurer und manchmal einer gesperrt, 15 Ruhe.', lvl: 3, count: 1.5, adapt: true, max: 3, noDown: true, buff: 1.3, dur: 1, perm: true, ruhe: 15,
-    mut: 0.8, tileGood: 0.3, tileBuff: 0.7, tileBad: 1.5, towerUp: 1.5, towerDown: 0.85, lock: 0.5 },
+    mut: 0.8, tileGood: 0.3, tileBuff: 0.7, tileBad: 1.5, towerUp: 1.5, towerDown: 0.85, lock: 0.5, gUp: 2, gDown: 1, gUpMul: 1.6, gDownMul: 0.6 },
 };
 export const DIFF_ORDER = ['easy', 'normal', 'hard', 'nightmare'];
 
@@ -507,6 +507,28 @@ export function rollTileMods(level, night, seed, diff) {
   }
   return out;
 }
+// Geister-Buffs und -Debuffs je Nacht (ab Nacht 2): eine Geisterart (oder alle, dann halb so stark)
+// bekommt mehr/weniger Leben, Tempo oder nimmt weniger/mehr Schaden. Anzahl und Stärke je Schwierigkeit.
+export const GHOST_MOD_BASE = { hp: 0.25, speed: 0.15, dmg: 0.2 };
+export function rollGhostMods(night, seed, diff) {
+  if (night < 2) return [];
+  const r = rng(seed ^ 0x6057 ^ night * 6151);
+  const types = POOL.filter(([, n]) => night >= n).map(([k]) => k), out = [], used = new Set();
+  const one = (up) => {
+    let type = r() < 0.25 ? '*' : types[Math.floor(r() * types.length)];
+    const stats = Object.keys(GHOST_MOD_BASE), stat = stats[Math.floor(r() * stats.length)];
+    if (used.has(type + stat)) type = '*';
+    used.add(type + stat);
+    let v = GHOST_MOD_BASE[stat] * (up ? diff.gUpMul : diff.gDownMul) * (type === '*' ? 0.5 : 1);
+    // „Schaden“ heißt eingesteckter Schaden: ein Buff für Geister ist weniger Schaden
+    const sign = (up ? 1 : -1) * (stat === 'dmg' ? -1 : 1);
+    out.push({ type, stat, v: Math.round(sign * Math.min(0.6, v) * 100) / 100, up });
+  };
+  for (let i = 0; i < (diff.gUp || 0); i++) one(true);
+  for (let i = 0; i < (diff.gDown || 0); i++) one(false);
+  return out;
+}
+
 // Hart/Nightmare: jede Nacht wird ein Turm teurer, einer billiger, auf Nightmare manchmal einer gesperrt
 export function rollTowerMods(night, seed, diff) {
   const out = { cost: {}, locked: null };
@@ -540,6 +562,7 @@ export class Game {
     this.diffId = this.daily || !DIFFS[opts.diff] ? 'normal' : opts.diff;
     this.diff = DIFFS[this.diffId];
     this.towerMods = rollTowerMods(night, seed, this.diff);
+    this.ghostMods = rollGhostMods(night, seed, this.diff);
     this.charms = opts.charms || [];
     // Gleiche Talismane stapeln abnehmend: 1 → 1, 2 → 1,5, 3 → 1,75 (jeder weitere halb so stark)
     this.cc = charmStacks(this.charms);
@@ -576,6 +599,7 @@ export class Game {
   tileModAt(x, y) { return this.tileMods.find((m) => m.x === x && m.y === y); }
   costOf(type) { return Math.round(TOWERS[type].cost * (this.towerMods.cost[type] || 1)); }
   isLocked(type) { return this.towerMods.locked === type; }
+  gmod(type, stat) { let v = 0; for (const m of this.ghostMods) if (m.stat === stat && (m.type === '*' || m.type === type) && !GHOSTS[type].gold) v += m.v; return v; }
 
   tileAt(x, y) {
     const L = this.level;
@@ -728,11 +752,11 @@ export class Game {
       const opts = this.routesBySpawn[s];
       route = g.flies ? this.flyRoute(s) : opts[Math.floor(this.r() * opts.length)];
     }
-    const hp = Math.round(g.hp * hpMul);
+    const hp = Math.round(g.hp * hpMul * (1 + this.gmod(type, 'hp')));
     const gh = {
       id: this.nextId++, type, hp, max: hp, route, d, extra: !!extra, slow: 0, stun: 0, burn: 0, burnDps: 0, mark: 0, visible: !g.invisible,
       shield: g.shield ? Math.round(hp * g.shield) : 0, shieldMax: g.shield ? Math.round(hp * g.shield) : 0,
-      speed: g.speed * (0.92 + this.r() * 0.16) * (1 + Math.min(0.2, 0.01 * (this.night - 1))), hpMul, x: 0, y: 0, alive: true, summoned: 0,
+      speed: g.speed * (0.92 + this.r() * 0.16) * (1 + Math.min(0.2, 0.01 * (this.night - 1))) * (1 + this.gmod(type, 'speed')), hpMul, x: 0, y: 0, alive: true, summoned: 0,
     };
     this.place(gh);
     this.ghosts.push(gh);
@@ -755,7 +779,7 @@ export class Game {
   hurt(g, dmg, dtype, opt = {}) {
     if (!g.alive || dmg <= 0) return 0;
     const def = GHOSTS[g.type];
-    let d = dmg * (dtype ? def.res[dtype] ?? 1 : 1) * (1 + g.mark);
+    let d = dmg * (dtype ? def.res[dtype] ?? 1 : 1) * (1 + g.mark) * (1 + this.gmod(g.type, 'dmg'));
     if (!opt.dot) g.lastHit = this.waveTime;
     if (def.boss && opt.bossMul) d *= opt.bossMul;
     if (g.bf && g.bf.news > 0) d *= 1 - Math.min(0.6, 0.3 * this.diff.buff);
@@ -864,7 +888,7 @@ export class Game {
         t.aim = hit[0];
       } else if (def.kind === 'snipe') {
         // Leuchtturm: ganzes Zimmer, aber nichts in den 2 Feldern direkt davor
-        const far = list.filter((g) => (g.x - t.x) ** 2 + (g.y - t.y) ** 2 >= s.minRange * s.minRange);
+        const far = list.filter((g) => (g.x - t.x) ** 2 + (g.y - t.y) ** 2 >= s.minRange * s.minRange && this.clearSight(t, g));
         if (!far.length) { t.aim = null; t.cd = 0.2; continue; }
         const g = this.sortFor(t, far)[0];
         t.aim = g;
@@ -964,6 +988,24 @@ export class Game {
     if (this.waveMods.slow) m *= 1 - this.waveMods.slow;
     if (g.bf) { const b = this.diff.buff; if (g.bf.msg > 0) m *= 1 + 0.4 * b; if (g.bf.alarm > 0) m *= 1 + 0.25 * b; }
     return m;
+  }
+  // Sichtlinie: herumliegender Kram blockiert den Leuchtturm (Wegräumen lohnt sich)
+  clearSight(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, n = Math.ceil(Math.hypot(dx, dy) * 4);
+    for (let i = 1; i < n; i++) {
+      const x = Math.round(a.x + dx * i / n), y = Math.round(a.y + dy * i / n);
+      if ((x !== a.x || y !== a.y) && this.tileAt(x, y) === CLUTTER) return false;
+    }
+    return true;
+  }
+  // Anteil des Wegs, den ein Turm an (x, y) sehen kann (für den Leuchtturm im Turmfenster)
+  sightShare(x, y, minR = 0) {
+    let n = 0, v = 0;
+    for (const ro of this.level.routes) for (const [px, py] of ro.tiles) {
+      if ((px - x) ** 2 + (py - y) ** 2 < minR * minR) continue;
+      n++; if (this.clearSight({ x, y }, { x: px, y: py })) v++;
+    }
+    return n ? v / n : 0;
   }
   // Luftlinie vom Schrank zum Bett, in halben Feldern wie die normalen Wege
   flyRoute(s) {

@@ -17,7 +17,7 @@ export function detectLang() {
 const S = {
   de: {
     // Kopfleiste und Steuerung
-    sNight: 'Nacht', sWave: 'Welle', sRuhe: 'Ruhe', sMut: 'Mut', locked: 'gesperrt', nightMods: 'Turmpreise heute Nacht:', lockedTip: '{name} ist heute Nacht gesperrt.', tileGood: 'Buff', tileBad: 'Debuff', tileTip: 'Besonderes Feld · {k} ({r}): {v} {s} für den Turm hier.', tileHere: '{v} {s} auf diesem Feld.', tilesBanner: '{n} besondere Felder leuchten heute Nacht.', towerUpBanner: '{name} kostet heute {p} % mehr.', towerDownBanner: '{name} kostet heute {p} % weniger.', towerLockBanner: '{name} ist heute gesperrt.', sWege: 'Wege', sRoom: 'Zimmer',
+    sNight: 'Nacht', sWave: 'Welle', sRuhe: 'Ruhe', sMut: 'Mut', locked: 'gesperrt', nightMods: 'Turmpreise heute Nacht:', ghostMods: 'Geister heute Nacht:', fSight: 'Sieht vom Weg', allGhosts: 'Alle Geister', gHp: 'Leben', gSpeed: 'Tempo', gDmgLess: 'nehmen {p} % weniger Schaden', gDmgMore: 'nehmen {p} % mehr Schaden', ghostModsBanner: 'Die Geister haben heute eigene Stärken und Schwächen, siehe oben links.', lockedTip: '{name} ist heute Nacht gesperrt.', tileGood: 'Buff', tileBad: 'Debuff', tileTip: 'Besonderes Feld · {k} ({r}): {v} {s} für den Turm hier.', tileHere: '{v} {s} auf diesem Feld.', tilesBanner: '{n} besondere Felder leuchten heute Nacht.', towerUpBanner: '{name} kostet heute {p} % mehr.', towerDownBanner: '{name} kostet heute {p} % weniger.', towerLockBanner: '{name} ist heute gesperrt.', sWege: 'Wege', sRoom: 'Zimmer',
     tRuhe: 'Kommt ein Geist bis zum Bett, verlierst du Ruhe. Bei 0: Panikattacke.',
     tMut: 'Mut bekommst du für jeden aufgelösten Geist und jede geschaffte Welle.',
     tWege: 'Wie viele verschiedene Wege zum Bett führen',
@@ -96,7 +96,7 @@ const S = {
     hNew: '<b>Nachts:</b> Lichtschalter (L) einmal pro Nacht, Kram anklicken zum Wegräumen, leuchtende Handys antippen. Zwischen den Wellen gibt es manchmal Angebote, nach jeder Nacht einen Talisman.',
   },
   en: {
-    sNight: 'Night', sWave: 'Wave', sRuhe: 'Calm', sMut: 'Courage', locked: 'locked', nightMods: 'Tower prices tonight:', lockedTip: '{name} is locked tonight.', tileGood: 'buff', tileBad: 'debuff', tileTip: 'Special tile · {k} ({r}): {v} {s} for the tower here.', tileHere: '{v} {s} on this tile.', tilesBanner: '{n} special tiles glow tonight.', towerUpBanner: '{name} costs {p} % more tonight.', towerDownBanner: '{name} costs {p} % less tonight.', towerLockBanner: '{name} is locked tonight.', sWege: 'Paths', sRoom: 'Room',
+    sNight: 'Night', sWave: 'Wave', sRuhe: 'Calm', sMut: 'Courage', locked: 'locked', nightMods: 'Tower prices tonight:', ghostMods: 'Ghosts tonight:', fSight: 'Path in sight', allGhosts: 'All ghosts', gHp: 'life', gSpeed: 'speed', gDmgLess: 'take {p} % less damage', gDmgMore: 'take {p} % more damage', ghostModsBanner: 'Tonight the ghosts have their own strengths and weaknesses, see top left.', lockedTip: '{name} is locked tonight.', tileGood: 'buff', tileBad: 'debuff', tileTip: 'Special tile · {k} ({r}): {v} {s} for the tower here.', tileHere: '{v} {s} on this tile.', tilesBanner: '{n} special tiles glow tonight.', towerUpBanner: '{name} costs {p} % more tonight.', towerDownBanner: '{name} costs {p} % less tonight.', towerLockBanner: '{name} is locked tonight.', sWege: 'Paths', sRoom: 'Room',
     tRuhe: 'When a ghost reaches your bed, you lose calm. At 0: panic attack.',
     tMut: 'You earn courage for every ghost you dissolve and every wave you survive.',
     tWege: 'How many different paths lead to the bed',
@@ -170,7 +170,7 @@ const S = {
     hNew: '<b>At night:</b> light switch (L) once per night, click clutter to tidy it up, tap glowing phones. Between waves there are sometimes offers, after each night a charm.',
   },
   es: {
-    sNight: 'Noche', sWave: 'Oleada', sRuhe: 'Calma', sMut: 'Valor', locked: 'bloqueada', nightMods: 'Precios de torres esta noche:', lockedTip: '{name} está bloqueada esta noche.', tileGood: 'mejora', tileBad: 'penalización', tileTip: 'Casilla especial · {k} ({r}): {v} {s} para la torre de aquí.', tileHere: '{v} {s} en esta casilla.', tilesBanner: '{n} casillas especiales brillan esta noche.', towerUpBanner: '{name} cuesta un {p} % más esta noche.', towerDownBanner: '{name} cuesta un {p} % menos esta noche.', towerLockBanner: '{name} está bloqueada esta noche.', sWege: 'Caminos', sRoom: 'Cuarto',
+    sNight: 'Noche', sWave: 'Oleada', sRuhe: 'Calma', sMut: 'Valor', locked: 'bloqueada', nightMods: 'Precios de torres esta noche:', ghostMods: 'Fantasmas esta noche:', fSight: 'Camino a la vista', allGhosts: 'Todos los fantasmas', gHp: 'de vida', gSpeed: 'de velocidad', gDmgLess: 'reciben un {p} % menos de daño', gDmgMore: 'reciben un {p} % más de daño', ghostModsBanner: 'Esta noche los fantasmas tienen sus propias fuerzas y debilidades, mira arriba a la izquierda.', lockedTip: '{name} está bloqueada esta noche.', tileGood: 'mejora', tileBad: 'penalización', tileTip: 'Casilla especial · {k} ({r}): {v} {s} para la torre de aquí.', tileHere: '{v} {s} en esta casilla.', tilesBanner: '{n} casillas especiales brillan esta noche.', towerUpBanner: '{name} cuesta un {p} % más esta noche.', towerDownBanner: '{name} cuesta un {p} % menos esta noche.', towerLockBanner: '{name} está bloqueada esta noche.', sWege: 'Caminos', sRoom: 'Cuarto',
     tRuhe: 'Si un fantasma llega a tu cama, pierdes calma. Con 0: ataque de pánico.',
     tMut: 'Ganas valor por cada fantasma que disuelves y cada oleada que superas.',
     tWege: 'Cuántos caminos distintos llevan a la cama',
@@ -244,7 +244,7 @@ const S = {
     hNew: '<b>De noche:</b> interruptor de luz (L) una vez por noche, haz clic en los trastos para recogerlos, toca los móviles que brillan. Entre oleadas a veces hay ofertas, tras cada noche un amuleto.',
   },
   fr: {
-    sNight: 'Nuit', sWave: 'Vague', sRuhe: 'Calme', sMut: 'Courage', locked: 'bloquée', nightMods: 'Prix des tours cette nuit :', lockedTip: '{name} est bloquée cette nuit.', tileGood: 'bonus', tileBad: 'malus', tileTip: 'Case spéciale · {k} ({r}) : {v} {s} pour la tour ici.', tileHere: '{v} {s} sur cette case.', tilesBanner: '{n} cases spéciales brillent cette nuit.', towerUpBanner: '{name} coûte {p} % de plus cette nuit.', towerDownBanner: '{name} coûte {p} % de moins cette nuit.', towerLockBanner: '{name} est bloquée cette nuit.', sWege: 'Chemins', sRoom: 'Chambre',
+    sNight: 'Nuit', sWave: 'Vague', sRuhe: 'Calme', sMut: 'Courage', locked: 'bloquée', nightMods: 'Prix des tours cette nuit :', ghostMods: 'Fantômes cette nuit :', fSight: 'Chemin en vue', allGhosts: 'Tous les fantômes', gHp: 'de vie', gSpeed: 'de vitesse', gDmgLess: 'subissent {p} % de dégâts en moins', gDmgMore: 'subissent {p} % de dégâts en plus', ghostModsBanner: 'Cette nuit, les fantômes ont leurs propres forces et faiblesses, voir en haut à gauche.', lockedTip: '{name} est bloquée cette nuit.', tileGood: 'bonus', tileBad: 'malus', tileTip: 'Case spéciale · {k} ({r}) : {v} {s} pour la tour ici.', tileHere: '{v} {s} sur cette case.', tilesBanner: '{n} cases spéciales brillent cette nuit.', towerUpBanner: '{name} coûte {p} % de plus cette nuit.', towerDownBanner: '{name} coûte {p} % de moins cette nuit.', towerLockBanner: '{name} est bloquée cette nuit.', sWege: 'Chemins', sRoom: 'Chambre',
     tRuhe: 'Quand un fantôme atteint ton lit, tu perds du calme. À 0 : crise de panique.',
     tMut: 'Tu gagnes du courage pour chaque fantôme dissipé et chaque vague tenue.',
     tWege: 'Combien de chemins différents mènent au lit',
@@ -337,7 +337,7 @@ const C = {
         ['Blanket Fort', 'Larger area.'], ['Freshly Boiled', '50 % more damage.']],
       tagebuch: ['Diary', 'Reveals invisible ghosts. Ghosts in range take 25 % more damage.',
         ['Mind Map', 'Larger range.'], ['In Black and White', 'Ghosts take even more damage (+20 %).']],
-      leuchtturm: ['Lighthouse', 'Sees the whole room except 2 tiles right in front. Slow, hits very hard.',
+      leuchtturm: ['Lighthouse', 'Sees the whole room except 2 tiles right in front, but not through clutter. Slow, hits very hard.',
         ['Foghorn', 'The hit stuns briefly and deals 40 % damage to ghosts next to it.'], ['Fresnel Lens', 'Ghosts below 35 % life dissolve right after the hit (except bosses).']],
     },
     ghosts: {
@@ -421,7 +421,7 @@ const C = {
         ['Fuerte de mantas', 'Área más grande.'], ['Recién hervida', 'Un 50 % más de daño.']],
       tagebuch: ['Diario', 'Revela fantasmas invisibles. Los fantasmas en alcance reciben un 25 % más de daño.',
         ['Mapa mental', 'Mayor alcance.'], ['Negro sobre blanco', 'Los fantasmas reciben aún más daño (+20 %).']],
-      leuchtturm: ['Faro', 'Ve todo el cuarto salvo 2 casillas justo delante. Lento, golpea muy fuerte.',
+      leuchtturm: ['Faro', 'Ve todo el cuarto salvo 2 casillas justo delante, pero no a través de los trastos. Lento, golpea muy fuerte.',
         ['Sirena de niebla', 'El impacto aturde un momento y hace un 40 % de daño a los fantasmas de al lado.'], ['Lente de Fresnel', 'Los fantasmas con menos del 35 % de vida se disuelven tras el impacto (salvo jefes).']],
     },
     ghosts: {
@@ -505,7 +505,7 @@ const C = {
         ['Cabane de couettes', 'Zone plus grande.'], ['Tout juste bouillie', '50 % de dégâts en plus.']],
       tagebuch: ['Journal intime', 'Révèle les fantômes invisibles. Les fantômes à portée subissent 25 % de dégâts en plus.',
         ['Carte mentale', 'Portée plus grande.'], ['Noir sur blanc', 'Les fantômes subissent encore plus de dégâts (+20 %).']],
-      leuchtturm: ['Phare', 'Voit toute la chambre sauf 2 cases juste devant. Lent, frappe très fort.',
+      leuchtturm: ['Phare', 'Voit toute la chambre sauf 2 cases juste devant, mais pas à travers le bazar. Lent, frappe très fort.',
         ['Corne de brume', 'Le coup étourdit brièvement et inflige 40 % de dégâts aux fantômes à côté.'], ['Lentille de Fresnel', 'Les fantômes sous 35 % de vie se dissipent juste après le coup (sauf les boss).']],
     },
     ghosts: {

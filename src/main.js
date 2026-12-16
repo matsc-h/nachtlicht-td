@@ -1048,6 +1048,7 @@ function renderPanel() {
       ${s.dmg ? line(tr('fDmg'), s.dmg, next?.dmg) : ''}
       ${s.rate && s.dmg ? line(tr('fRate'), s.rate, next?.rate, (x) => x.toFixed(2)) : ''}
       ${line(tr('fRange'), s.range, next?.range, (x) => (x >= 50 ? '∞' : x.toFixed(1)))}
+      ${d.kind === 'snipe' ? `<div><span>${tr('fSight')}</span> ${Math.round(game.sightShare(t.x, t.y, s.minRange) * 100)} %</div>` : ''}
       ${s.slow ? line(tr('fSlow'), s.slow, next?.slow, pct) : ''}
       ${s.chain ? line(tr('fChain'), s.chain, next?.chain, (x) => String(x)) : ''}
       ${s.targets > 1 ? line(tr('fTargets'), s.targets, next?.targets, (x) => String(x)) : ''}
@@ -1092,7 +1093,13 @@ function towerModSummary(g) {
     return `<span class="tmod ${p > 0 ? 'up' : 'down'}">${TOWERS[k].name} ${p > 0 ? '+' : '−'}${Math.abs(p)} %</span>`;
   });
   if (tm.locked) parts.push(`<span class="tmod lock">${TOWERS[tm.locked].name} ${tr('locked')}</span>`);
-  return parts.length ? `<br><b>${tr('nightMods')}</b> ${parts.join(' ')}` : '';
+  const gm = g.ghostMods.map((m) => {
+    const p = Math.round(Math.abs(m.v) * 100), who = m.type === '*' ? tr('allGhosts') : GHOSTS[m.type].name;
+    const what = m.stat === 'dmg' ? tr(m.v < 0 ? 'gDmgLess' : 'gDmgMore', { p }) : `${m.v > 0 ? '+' : '−'}${p} % ${tr(m.stat === 'hp' ? 'gHp' : 'gSpeed')}`;
+    // rot = gut für die Geister (schlecht für dich), grün = schlecht für die Geister
+    return `<span class="tmod ${m.up ? 'up' : 'down'}">${who} ${what}</span>`;
+  });
+  return (parts.length ? `<br><b>${tr('nightMods')}</b> ${parts.join(' ')}` : '') + (gm.length ? `<br><b>${tr('ghostMods')}</b> ${gm.join(' ')}` : '');
 }
 // Aktive Handy-Buffs, feste Reihenfolge, ganze Sekunden, damit die Zeile ruhig bleibt
 function buffSummary(g) {
@@ -1409,6 +1416,7 @@ function extrasBanner(delay) {
   if (up) parts.push(tr('towerUpBanner', { name: TOWERS[up].name, p: Math.round((tm.cost[up] - 1) * 100) }));
   if (down) parts.push(tr('towerDownBanner', { name: TOWERS[down].name, p: Math.round((1 - tm.cost[down]) * 100) }));
   if (tm.locked) parts.push(tr('towerLockBanner', { name: TOWERS[tm.locked].name }));
+  if (g.ghostMods.length) parts.push(tr('ghostModsBanner'));
   if (parts.length) setTimeout(() => { if (game === g) banner(parts.join(' '), 4600); }, delay);
 }
 function setupNight() {
