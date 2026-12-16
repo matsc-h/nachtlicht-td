@@ -1264,7 +1264,7 @@ function renderPanel() {
   const choose = game.needsPath(t);
   const uc = t.level < MAX_LEVEL ? game.upCost(t) : 0;
   const next = t.level < MAX_LEVEL && !choose ? game.statsFor(t.type, t.level + 1, t.path, t.x, t.y) : null;
-  const line = (label, a, b, f = (x) => x.toFixed(1)) => `<div><span>${label}</span> ${f(a)}${b !== undefined && f(b) !== f(a) ? ` <i>→ ${f(b)}</i>` : ''}</div>`;
+  const line = (label, a, b, f = (x) => x.toFixed(1)) => `<div><span>${label}</span> ${f(a)}${b != null && f(b) !== f(a) ? ` <i>→ ${f(b)}</i>` : ''}</div>`;
   const pct = (x) => Math.round(x * 100) + ' %';
   const mode = t.type === 'lampe' && !t.userSet ? 'strong' : t.target;
   const aims = d.kind === 'bolt' || d.kind === 'beam' || d.kind === 'chain' || d.kind === 'snipe' || d.kind === 'ignite' || d.kind === 'charge';
@@ -1661,6 +1661,10 @@ function overlay(html) {
 function startNight(night, bonus, seed = null, run = null) {
   overlay(null);
   if (seed == null) seed = (Math.random() * 2 ** 31) | 0;
+  if (save.charmPending) {
+    save.charms = (save.charms || []).concat(save.charmPending); save.charmPending = null; store();
+    if (save.charms.length >= 5) unlock('charms5');
+  }
   game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1, diff: save.diff || 'normal' });
   flashInfo();
   if (run && run.night === night && run.seed === seed) restoreRun(run);
@@ -1925,12 +1929,11 @@ function charmPickHtml() {
 }
 function wireCharmPick() {
   document.querySelectorAll('[data-charm]').forEach((b) => (b.onclick = () => {
-    if (b.disabled) return;
-    save.charms = (save.charms || []).concat(b.dataset.charm); store();
+    // Nur vorgemerkt: umwählen geht bis zum Start der nächsten Nacht (dann zählt die Wahl)
+    save.charmPending = b.dataset.charm; store();
     sfx('charm');
-    document.querySelectorAll('[data-charm]').forEach((o) => { o.disabled = o !== b; o.setAttribute('aria-pressed', String(o === b)); });
+    document.querySelectorAll('[data-charm]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
     $('nextBtn').disabled = false;
-    if (save.charms.length >= 5) unlock('charms5');
   }));
 }
 // ---------------------------------------------------------------- Errungenschaften
@@ -2022,7 +2025,7 @@ function newRun(diff) {
   if (save.runId && save.liveLast) pushLive(save.liveLast, false, true).catch(() => {});
   save.runId = null; save.runToken = null; save.liveLast = null;
   if (diff) save.diff = diff;
-  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.scale = 1; store();
+  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.scale = 1; store();
   startNight(1, 0);
 }
 function checkEnd() {

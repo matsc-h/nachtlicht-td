@@ -125,7 +125,7 @@ Manche Geister flüstern beim Auftauchen einen Gedanken („Hab ich den Herd aus
 - **Wetter** je Nacht aus dem Seed: klar, Vollmond (Licht +15 % Reichweite), Gewitter (Funken +1 Sprung), Regen (Geister −8 % Tempo), Nebel (Reichweite −8 %, +15 % Mut).
 - **Angebote** zwischen den Wellen (ab Nacht 2, 40 %): Gedanke klopft an, Tee, Fenster auf, alte Fotos, lieber grübeln.
 - **Guter Gedanke:** seltener schneller goldener Geist (18 % pro Welle ab Nacht 2), gibt 40 + 8 × Nacht Mut, kostet nichts, wenn er durchkommt.
-- **Talismane:** nach jeder Nacht 1 von 3, stapelbar, gelten bis „Von vorn“.
+- **Talismane:** nach jeder Nacht 1 von 3, stapelbar, gelten bis „Von vorn“. Umwählen geht bis zum Start der nächsten Nacht.
 - **Wenig Ruhe** (≤ 6): Rand pocht rot, Ton wird dumpf, Herzschlag, mehr Flüstern.
 - **Tägliches Zimmer:** jeden Tag (UTC) ein Zimmer für alle, Nacht 6 ohne Mitgebrachtes, eigene Tagesbestenliste (`supabase/daily.sql`).
 - **Errungenschaften:** 17 Stück, auf dem Titelbildschirm.
