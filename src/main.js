@@ -1361,7 +1361,8 @@ const dtChip = (d, cls) => `<span class="dchip ${cls}" style="--c:${DTYPES[d].co
 function themeLine(g) {
   if (!g.themes) return '';
   const dt = (d, cls, key) => `<span class="gh dt" style="--c:${DTYPES[d].color}">${DTYPES[d].name}</span><span class="tmod ${cls}">${tr(key)}</span>`;
-  return `<b>${tr('themeLbl')}:</b> ${g.themes.map((k) => tr('theme_' + k)).join(' + ')} ${g.advice.good.map((d) => dt(d, 'down', 'goodVs')).join(' ')} ${g.advice.bad.map((d) => dt(d, 'up', 'weakTonight')).join(' ')}`;
+  const items = [...g.advice.good.map((d) => dt(d, 'down', 'goodVs')), ...g.advice.bad.map((d) => dt(d, 'up', 'weakTonight'))];
+  return `<b>${tr('themeLbl')}:</b> ${g.themes.map((k) => tr('theme_' + k)).join(' + ')}${items.length ? `<div class="ilist">${items.map((x) => `<span class="ient">${x}</span>`).join('')}</div>` : ''}`;
 }
 // Kaufmenü: Rand links grün (empfohlen) oder rot (schwach heute Nacht), Kategorie-Chips genauso
 function applyAdvice() {
@@ -1377,14 +1378,27 @@ function applyAdvice() {
 // Neue Geister vor der Welle vorstellen: Bild, kurze Beschreibung, was gut und was schlecht dagegen ist
 let thumbR = null;
 const thumbCache = {};
-function ghostThumb(type) {
+function ghostThumb(type) { return thumbOf('g:' + type, (g) => buildGhostLook(type, GHOSTS[type], g)); }
+// Lichter: Modell wie im Zimmer bauen, aus der Szene nehmen und einzeln fotografieren
+function towerThumb(type) {
+  return thumbOf('t:' + type, (g) => {
+    const fake = { id: '__thumb_' + type, type, x: 0, y: 0, level: 1, path: null };
+    const v = makeTower(fake);
+    world.remove(v.g); towerViews.delete(fake.id);
+    for (const d of v.drones) { world.remove(d); d.visible = true; d.position.set(0.35, 0.75, 0.2); g.add(d); }
+    v.glow.visible = false; v.up.visible = false; v.g.position.set(0, 0, 0);
+    g.add(v.g);
+  });
+}
+function thumbOf(key, build) {
+  const type = key;
   if (thumbCache[type] !== undefined) return thumbCache[type];
   try {
     if (!thumbR) { thumbR = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setPixelRatio(1); thumbR.setSize(180, 180); thumbR.outputColorSpace = SRGBColorSpace; }
     const sc = new Scene();
     sc.add(new HemisphereLight(0xdfe6ff, 0x30283a, 1.6));
     const dl = new DirectionalLight(0xffffff, 1.4); dl.position.set(3, 4, 2); sc.add(dl);
-    const g = new Group(); buildGhostLook(type, GHOSTS[type], g); sc.add(g);
+    const g = new Group(); build(g); sc.add(g);
     const box = new Box3().setFromObject(g), c = box.getCenter(new Vector3()), sz = box.getSize(new Vector3()).length();
     const cam = new PerspectiveCamera(32, 1, 0.01, 100);
     cam.position.set(c.x + sz * 1.45, c.y + sz * 0.55, c.z + sz * 0.75); cam.lookAt(c);
@@ -1392,6 +1406,11 @@ function ghostThumb(type) {
     thumbCache[type] = thumbR.domElement.toDataURL();
   } catch (e) { thumbCache[type] = ''; }
   return thumbCache[type];
+}
+// Licht-Karte für den Tooltip: Bild, Name, Schadensart, Beschreibung
+function towerCard(k) {
+  const d = TOWERS[k], img = towerThumb(k), dt = DTYPES[d.dtype];
+  return `<div class="gcard">${img ? `<img src="${img}" alt="" width="120" height="120">` : ''}<div><b>${d.name}</b>${dt ? `<p class="gvs"><span class="dchip" style="--c:${dt.color}">${dt.name}</span></p>` : ''}<p>${d.desc}</p></div></div>`;
 }
 // Geister-Karte: im Vorstellungs-Popup und als Tooltip über der Wellenliste
 function ghostCard(k) {
@@ -1413,19 +1432,19 @@ function placeTip(e) {
 }
 document.addEventListener('pointerover', (e) => {
   if (e.pointerType === 'touch') return;
-  const el = e.target.closest && e.target.closest('[title],[data-tip],[data-ghost]');
+  const el = e.target.closest && e.target.closest('[title],[data-tip],[data-ghost],[data-tower]');
   if (!el) { if (tipEl !== renderer.domElement) { tipEl = null; gtip.hidden = true; } return; }
   if (el.hasAttribute('title')) { const t = el.getAttribute('title'); el.removeAttribute('title'); if (t) { el.dataset.tip = t; if (!el.hasAttribute('aria-label') && el.textContent.trim().length < 3) el.setAttribute('aria-label', t); } }
-  const html = el.dataset.ghost && GHOSTS[el.dataset.ghost] ? ghostCard(el.dataset.ghost) : el.dataset.tip ? esc(el.dataset.tip) : '';
+  const html = el.dataset.ghost && GHOSTS[el.dataset.ghost] ? ghostCard(el.dataset.ghost) : el.dataset.tower && TOWERS[el.dataset.tower] ? towerCard(el.dataset.tower) : el.dataset.tip ? esc(el.dataset.tip) : '';
   if (!html) { gtip.hidden = true; return; }
-  tipEl = el; gtip.className = el.dataset.ghost ? 'card' : ''; gtip.innerHTML = html; gtip.hidden = false; placeTip(e);
+  tipEl = el; gtip.className = el.dataset.ghost || el.dataset.tower ? 'card' : ''; gtip.innerHTML = html; gtip.hidden = false; placeTip(e);
 });
 document.addEventListener('pointermove', (e) => {
   if (!tipEl || gtip.hidden) return;
   // Die Wellenliste wird während der Welle neu gezeichnet: dann das neue Element unter dem Zeiger nehmen
   if (!document.body.contains(tipEl)) {
-    const el2 = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-ghost],[data-tip]');
-    if (el2 && (el2.dataset.ghost || '') === (tipEl.dataset.ghost || '') && (el2.dataset.tip || '') === (tipEl.dataset.tip || '')) tipEl = el2;
+    const el2 = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-ghost],[data-tip],[data-tower]');
+    if (el2 && (el2.dataset.ghost || '') === (tipEl.dataset.ghost || '') && (el2.dataset.tower || '') === (tipEl.dataset.tower || '') && (el2.dataset.tip || '') === (tipEl.dataset.tip || '')) tipEl = el2;
     else { gtip.hidden = true; tipEl = null; return; }
   }
   placeTip(e);
@@ -1465,9 +1484,9 @@ function ghostIntro() {
 function towerModSummary(g) {
   const tm = g.towerMods, parts = Object.keys(tm.cost).map((k) => {
     const p = Math.round((tm.cost[k] - 1) * 100);
-    return `<span class="gh lt" style="--c:${DTYPES[TOWERS[k].dtype] ? DTYPES[TOWERS[k].dtype].color : '#aab'}" data-tip="${esc(TOWERS[k].desc)}">${TOWERS[k].name}</span><span class="tmod ${p > 0 ? 'up' : 'down'}">${p > 0 ? '+' : '−'}${Math.abs(p)} % ${tr('gPrice')}</span>`;
+    return `<span class="gh lt" style="--c:${DTYPES[TOWERS[k].dtype] ? DTYPES[TOWERS[k].dtype].color : '#aab'}" data-tower="${k}">${TOWERS[k].name}</span><span class="tmod ${p > 0 ? 'up' : 'down'}">${p > 0 ? '+' : '−'}${Math.abs(p)} % ${tr('gPrice')}</span>`;
   });
-  if (tm.locked) parts.push(`<span class="gh lt" style="--c:${DTYPES[TOWERS[tm.locked].dtype] ? DTYPES[TOWERS[tm.locked].dtype].color : '#aab'}" data-tip="${esc(TOWERS[tm.locked].desc)}">${TOWERS[tm.locked].name}</span><span class="tmod lock">${tr('locked')}</span>`);
+  if (tm.locked) parts.push(`<span class="gh lt" style="--c:${DTYPES[TOWERS[tm.locked].dtype] ? DTYPES[TOWERS[tm.locked].dtype].color : '#aab'}" data-tower="${tm.locked}">${TOWERS[tm.locked].name}</span><span class="tmod lock">${tr('locked')}</span>`);
   const gm = g.ghostMods.map((m) => {
     const p = Math.round(Math.abs(m.v) * 100);
     const who = m.type === '*' ? `<span class="gh all">${tr('allGhosts')}</span>` : `<span class="gh" style="--c:#${GHOSTS[m.type].color.toString(16).padStart(6, '0')}" data-ghost="${m.type}">${GHOSTS[m.type].name}</span>`;
@@ -1477,7 +1496,9 @@ function towerModSummary(g) {
     // rot = gut für die Geister (schlecht für dich), grün = schlecht für die Geister
     return `${who}<span class="tmod ${m.up ? 'up' : 'down'}">${what}</span>`;
   });
-  return [themeLine(g), parts.length ? `<b>${tr('nightMods')}</b> ${parts.join(' ')}` : '', gm.length ? `<b>${tr('ghostMods')}</b> ${gm.join(' ')}` : ''].filter(Boolean);
+  // Überschrift in eigener Zeile, Einträge darunter als saubere Liste (Name + Wert bleiben zusammen)
+  const list = (label, items) => `<b>${label}</b><div class="ilist">${items.map((x) => `<span class="ient">${x}</span>`).join('')}</div>`;
+  return [themeLine(g), parts.length ? list(tr('nightMods'), parts) : '', gm.length ? list(tr('ghostMods'), gm) : ''].filter(Boolean);
 }
 // Aktive Handy-Buffs, feste Reihenfolge, ganze Sekunden, damit die Zeile ruhig bleibt
 function buffSummary(g) {

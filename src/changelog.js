@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.26.1', d: '2026-12-16',
+    de: ['Über Lichter im Nacht-Info-Block erscheint jetzt eine Karte mit Bild, wie bei den Geistern.', 'Die Nacht-Infos sind ordentlicher: Überschrift in eigener Zeile, darunter die Lichter und Geister sauber nebeneinander aufgelistet.'],
+    en: ['Hovering lights in the night info now shows a card with a picture, like the ghosts.', 'The night info is tidier: heading on its own line, lights and ghosts neatly listed below it.'],
+  },
+  {
     v: '0.26.0', d: '2026-12-16',
     de: [
       'Zum Start jeder Nacht zeigt eine Übersicht das Thema und alle Geister der Nacht mit Bild, und was gut und schwach gegen sie ist.',
