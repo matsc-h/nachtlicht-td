@@ -1059,17 +1059,22 @@ function tileFromEvent(ev) {
   if (x < 0 || y < 0 || x >= game.level.W || y >= game.level.H) return null;
   return { x, y };
 }
-renderer.domElement.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, b: e.button }; setSheet(false); });
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, b: e.button }; setSheet(false); if (tipEl === renderer.domElement) { gtip.hidden = true; tipEl = null; modTipAt = ''; } });
 let pending = null;
 let modTipAt = '';
 renderer.domElement.addEventListener('pointermove', (e) => {
   if (!game || e.pointerType === 'touch') return;
   hoverTile = tileFromEvent(e);
   // Maus über einem besonderen Feld: kurz zeigen, was es tut
-  const m = hoverTile && game.tileModAt(hoverTile.x, hoverTile.y), key = m ? m.x + ',' + m.y : '';
+  // Maus über einem Handy: was es gerade tut und dass Antippen es stumm schaltet
+  const ph = hoverTile && game.phoneAt(hoverTile.x, hoverTile.y);
+  const m = !ph && hoverTile && game.tileModAt(hoverTile.x, hoverTile.y), key = ph ? 'ph' + ph.id : m ? m.x + ',' + m.y : '';
   // als Tooltip direkt an der Maus (wie die übrigen Tooltips im Spiel)
-  if (key !== modTipAt) { modTipAt = key; if (m) { tipEl = renderer.domElement; gtip.className = ''; gtip.textContent = tileModText(m); gtip.hidden = false; } else if (tipEl === renderer.domElement) { gtip.hidden = true; tipEl = null; } }
-  if (m && !gtip.hidden) placeTip(e);
+  if (key !== modTipAt) {
+    modTipAt = key;
+    if (ph || m) { tipEl = renderer.domElement; gtip.className = ''; if (ph) gtip.innerHTML = phoneTipHtml(ph); else gtip.textContent = tileModText(m); gtip.hidden = false; } else if (tipEl === renderer.domElement) { gtip.hidden = true; tipEl = null; }
+  }
+  if ((ph || m) && !gtip.hidden) placeTip(e);
 });
 renderer.domElement.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { hoverTile = null; modTipAt = ''; if (tipEl === renderer.domElement) { gtip.hidden = true; tipEl = null; } } });
 renderer.domElement.addEventListener('pointerup', (e) => {
@@ -1959,6 +1964,10 @@ function weatherBanner(delay) {
 // Besondere Felder: Ring in der Farbe der Seltenheit, Pfeil hoch (gut) oder runter (schlecht)
 const tileMarks = [];
 const pctS = (v) => `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)} %`;
+function phoneTipHtml(p) {
+  const d = PHONES[p.kind], c = '#' + d.color.toString(16).padStart(6, '0');
+  return `<b style="color:${c}">📱 ${d.name}</b> <i>${d.fx}</i><br>${d.info}<br><span style="opacity:.75">${tr('phoneTap')}</span>`;
+}
 function tileModText(m) {
   return tr('tileTip', { r: RARITY[m.rar].name, k: m.good ? tr('tileGood') : tr('tileBad'), v: pctS(m.v), s: TILE_STATS[m.stat].name });
 }

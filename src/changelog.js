@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.27.1', d: '2026-12-16',
+    de: ['Mit der Maus über einem Handy siehst du, was es gerade bei den Geistern bewirkt und dass Antippen es stumm schaltet.'],
+    en: ['Hovering a phone shows what it does to ghosts right now, and that tapping it silences it.'],
+  },
+  {
     v: '0.27.0', d: '2026-12-16',
     de: ['Zwei neue Funken-Lichter: Die Plasmakugel hält Dauerblitze auf bis zu 3 Geister, die immer stärker werden, je länger sie am selben Geist bleiben. Die Wunderkerze ist billig und sprüht schnell Funken in einen Fächer.', 'Beide haben zwei Pfade mit Vor- und Nachteilen wie die anderen Lichter.'],
     en: ['Two new spark lights: the Plasma Ball holds lasting bolts on up to 3 ghosts that grow stronger the longer they stay on the same ghost. The Sparkler is cheap and quickly sprays sparks in a fan.', 'Both have two paths with upsides and downsides like the other lights.'],
