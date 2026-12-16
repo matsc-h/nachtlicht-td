@@ -3,6 +3,23 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.25.0', d: '2026-12-16',
+    de: [
+      'Themen-Nächte: Jede Nacht hat ein Thema (Dunkle Ecken, Gedankenkarussell, Sorgensturm), jede Welle bringt einen weiteren Geist des Themas. Später kommen zwei oder alle Themen gemischt, auf Hart und Nightmare früher.',
+      'Resistenzen sind deutlich spürbarer: Jeder Geist hat eine klare Schwäche und eine Schadensart, die er gut aushält.',
+      'Neue Geister werden vor der Welle mit Bild vorgestellt, samt was gut und was schwach gegen sie ist.',
+      'Im Kaufmenü zeigt ein grüner Rand, welche Lichter heute Nacht empfohlen sind, ein roter, welche schwach sind. Das Thema steht oben links.',
+      'Eigene Tooltips im Spiel-Look direkt an der Maus, auch für besondere Felder. Über einem Geist in der Wellenliste erscheint seine Karte mit Bild.',
+    ],
+    en: [
+      'Theme nights: every night has a theme (Dark Corners, Thought Carousel, Worry Storm), and each wave brings one more ghost of the theme. Later two or all themes mix, earlier on Hard and Nightmare.',
+      'Resistances matter much more: every ghost has a clear weakness and a damage type it shrugs off.',
+      'New ghosts are introduced with a picture before the wave, including what works well and what is weak against them.',
+      'In the shop a green edge shows which lights are recommended tonight, a red one which are weak. The theme is shown at the top left.',
+      'Own tooltips in the game’s look, right at the mouse, also for special tiles. Hovering a ghost in the wave list shows its card with a picture.',
+    ],
+  },
+  {
     v: '0.24.1', d: '2026-12-16',
     de: ['Leuchtturm: Die Felder, die er wegen Kram nicht sieht, werden schon beim Platzieren rot angezeigt, nicht erst wenn er steht.'],
     en: ['Lighthouse: the tiles it cannot see because of clutter are shown in red while you place it, not only once it stands.'],

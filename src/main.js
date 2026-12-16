@@ -4,11 +4,11 @@ import {
   BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, LatheGeometry, PlaneGeometry, RingGeometry, ConeGeometry, CircleGeometry,
   MeshStandardMaterial, MeshBasicMaterial, Mesh, Group, InstancedMesh, Object3D, Vector2, Vector3, Raycaster, Plane,
   CanvasTexture, AdditiveBlending, DoubleSide, SRGBColorSpace, PCFShadowMap, BufferGeometry, Float32BufferAttribute,
-  LineBasicMaterial, Line, MathUtils, Points, PointsMaterial,
+  LineBasicMaterial, Line, MathUtils, Points, PointsMaterial, Box3,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
-  Game, FINAL_NIGHT, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
+  Game, FINAL_NIGHT, THEMES, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
   WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
@@ -984,7 +984,7 @@ function handleEvents() {
     } else if (e.t === 'waveEnd') {
       sfx('wave');
       buildPause();
-      if (game.state === 'build') { banner(tr('waveDone', { w: e.wave, b: waveBonus(e.wave) }), 1800); checkUpdate(); pushLive(runEntry(game.night - 1, game.wave)); }
+      if (game.state === 'build') { banner(tr('waveDone', { w: e.wave, b: waveBonus(e.wave) }), 1800); checkUpdate(); pushLive(runEntry(game.night - 1, game.wave)); setTimeout(ghostIntro, 900); }
     }
   }
   game.events.length = 0;
@@ -1043,9 +1043,11 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   hoverTile = tileFromEvent(e);
   // Maus über einem besonderen Feld: kurz zeigen, was es tut
   const m = hoverTile && game.tileModAt(hoverTile.x, hoverTile.y), key = m ? m.x + ',' + m.y : '';
-  if (key !== modTipAt) { modTipAt = key; if (m) showTip(tileModText(m)); }
+  // als Tooltip direkt an der Maus (wie die übrigen Tooltips im Spiel)
+  if (key !== modTipAt) { modTipAt = key; if (m) { tipEl = renderer.domElement; gtip.className = ''; gtip.textContent = tileModText(m); gtip.hidden = false; } else if (tipEl === renderer.domElement) { gtip.hidden = true; tipEl = null; } }
+  if (m && !gtip.hidden) placeTip(e);
 });
-renderer.domElement.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hoverTile = null; });
+renderer.domElement.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { hoverTile = null; modTipAt = ''; if (tipEl === renderer.domElement) { gtip.hidden = true; tipEl = null; } } });
 renderer.domElement.addEventListener('pointerup', (e) => {
   if (!downAt || !game) return;
   const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
@@ -1196,6 +1198,7 @@ const catColor = (c) => (c === 'hilfe' ? '#9fd8c8' : DTYPES[c].color);
 // Reihenfolge der Liste = Reihenfolge der Zifferntasten
 const barOrder = () => CATS.flatMap((c) => TOWER_ORDER.filter((k) => catOf(k) === c));
 function buildBar() {
+  setTimeout(applyAdvice, 0);
   const bar = $('towers');
   // Kopf: Kategorien zum Springen und ein Schalter für die Beschreibungen (gleich wie im Menü)
   bar.innerHTML = `<button id="sheetBtn" class="small" aria-expanded="false" aria-controls="tlist"></button>
@@ -1353,6 +1356,91 @@ function scaleTag(g) {
   return ` <span class="scl ${p > 0 ? 'up' : 'down'}" title="${tr('scaleTip')}${last}">${p > 0 ? '+' : '−'}${Math.abs(p)} %</span>`;
 }
 // Turmpreise dieser Nacht (Hart/Nightmare): stehen die ganze Nacht unter der Wellen-Liste
+// Thema der Nacht und welche Schadensarten heute gut bzw. schwach sind
+const dtChip = (d, cls) => `<span class="dchip ${cls}" style="--c:${DTYPES[d].color}">${DTYPES[d].name}</span>`;
+function themeLine(g) {
+  if (!g.themes) return '';
+  return `<b>${tr('themeLbl')}:</b> ${g.themes.map((k) => tr('theme_' + k)).join(' + ')}${g.advice.good.length ? ` · ${g.advice.good.map((d) => dtChip(d, 'good')).join(' ')} ${tr('goodVs')}` : ''}${g.advice.bad.length ? ` · ${g.advice.bad.map((d) => dtChip(d, 'bad')).join(' ')} ${tr('weakTonight')}` : ''}`;
+}
+// Kaufmenü: Rand links grün (empfohlen) oder rot (schwach heute Nacht), Kategorie-Chips genauso
+function applyAdvice() {
+  if (!game) return;
+  const adv = (d) => (game.advice.good.includes(d) ? 'good' : game.advice.bad.includes(d) ? 'bad' : '');
+  document.querySelectorAll('.tbtn').forEach((b) => {
+    const a = adv(TOWERS[b.dataset.type].dtype);
+    b.classList.toggle('adv-good', a === 'good'); b.classList.toggle('adv-bad', a === 'bad');
+    b.title = a ? tr(a === 'good' ? 'tRecGood' : 'tRecBad') : '';
+  });
+  document.querySelectorAll('[data-cat]').forEach((b) => { const a = adv(b.dataset.cat); b.classList.toggle('adv-good', a === 'good'); b.classList.toggle('adv-bad', a === 'bad'); });
+}
+// Neue Geister vor der Welle vorstellen: Bild, kurze Beschreibung, was gut und was schlecht dagegen ist
+let thumbR = null;
+const thumbCache = {};
+function ghostThumb(type) {
+  if (thumbCache[type] !== undefined) return thumbCache[type];
+  try {
+    if (!thumbR) { thumbR = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setPixelRatio(1); thumbR.setSize(180, 180); thumbR.outputColorSpace = SRGBColorSpace; }
+    const sc = new Scene();
+    sc.add(new HemisphereLight(0xdfe6ff, 0x30283a, 1.6));
+    const dl = new DirectionalLight(0xffffff, 1.4); dl.position.set(3, 4, 2); sc.add(dl);
+    const g = new Group(); buildGhostLook(type, GHOSTS[type], g); sc.add(g);
+    const box = new Box3().setFromObject(g), c = box.getCenter(new Vector3()), sz = box.getSize(new Vector3()).length();
+    const cam = new PerspectiveCamera(32, 1, 0.01, 100);
+    cam.position.set(c.x + sz * 1.45, c.y + sz * 0.55, c.z + sz * 0.75); cam.lookAt(c);
+    thumbR.render(sc, cam);
+    thumbCache[type] = thumbR.domElement.toDataURL();
+  } catch (e) { thumbCache[type] = ''; }
+  return thumbCache[type];
+}
+// Geister-Karte: im Vorstellungs-Popup und als Tooltip über der Wellenliste
+function ghostCard(k) {
+  const d = GHOSTS[k], r = d.res || {}, good = Object.keys(r).filter((x) => r[x] > 1), bad = Object.keys(r).filter((x) => r[x] < 1);
+  const img = ghostThumb(k);
+  return `<div class="gcard">${img ? `<img src="${img}" alt="" width="120" height="120">` : ''}<div><b>${d.name}</b><p>${d.info}</p>
+    ${good.length ? `<p class="gvs">${good.map((x) => dtChip(x, 'good')).join(' ')} ${tr('goodVs')}</p>` : ''}${bad.length ? `<p class="gvs">${bad.map((x) => dtChip(x, 'bad')).join(' ')} ${tr('badVs')}</p>` : ''}</div></div>`;
+}
+// Eigener Tooltip im Spiel-Look statt dem des Browsers: für alles mit title, Geister bekommen ihre Karte
+const gtip = document.createElement('div');
+gtip.id = 'gtip'; gtip.hidden = true; document.body.appendChild(gtip);
+let tipEl = null;
+function placeTip(e) {
+  const w = gtip.offsetWidth, h = gtip.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 18;
+  if (x + w > innerWidth - 8) x = Math.max(8, e.clientX - w - 14);
+  if (y + h > innerHeight - 8) y = Math.max(8, e.clientY - h - 14);
+  gtip.style.left = x + 'px'; gtip.style.top = y + 'px';
+}
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType === 'touch') return;
+  const el = e.target.closest && e.target.closest('[title],[data-tip],[data-ghost]');
+  if (!el) { if (tipEl !== renderer.domElement) { tipEl = null; gtip.hidden = true; } return; }
+  if (el.hasAttribute('title')) { const t = el.getAttribute('title'); el.removeAttribute('title'); if (t) { el.dataset.tip = t; if (!el.hasAttribute('aria-label') && el.textContent.trim().length < 3) el.setAttribute('aria-label', t); } }
+  const html = el.dataset.ghost && GHOSTS[el.dataset.ghost] ? ghostCard(el.dataset.ghost) : el.dataset.tip ? esc(el.dataset.tip) : '';
+  if (!html) { gtip.hidden = true; return; }
+  tipEl = el; gtip.className = el.dataset.ghost ? 'card' : ''; gtip.innerHTML = html; gtip.hidden = false; placeTip(e);
+});
+document.addEventListener('pointermove', (e) => {
+  if (!tipEl || gtip.hidden) return;
+  // Die Wellenliste wird während der Welle neu gezeichnet: dann das neue Element unter dem Zeiger nehmen
+  if (!document.body.contains(tipEl)) {
+    const el2 = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-ghost],[data-tip]');
+    if (el2 && (el2.dataset.ghost || '') === (tipEl.dataset.ghost || '') && (el2.dataset.tip || '') === (tipEl.dataset.tip || '')) tipEl = el2;
+    else { gtip.hidden = true; tipEl = null; return; }
+  }
+  placeTip(e);
+});
+document.addEventListener('pointerdown', () => { gtip.hidden = true; tipEl = null; modTipAt = ''; });
+function ghostIntro() {
+  if (!game || game.state !== 'build' || !game.preview || $('overlay').classList.contains('on')) return;
+  // eigene Liste (introSeen), damit auch alte Spielstände die neuen Beschreibungen einmal sehen
+  const seen = save.introSeen || (save.introSeen = []);
+  const fresh = [...new Set(game.preview.map(([, k]) => k))].filter((k) => !seen.includes(k) && !GHOSTS[k].gold);
+  if (!fresh.length) return;
+  fresh.forEach((k) => { seen.push(k); if (!save.seenTypes.includes(k)) save.seenTypes.push(k); }); store();
+  const was = paused; paused = true;
+  overlay(`<h2>${tr('newGhosts')}</h2>${fresh.map(ghostCard).join('')}<div class="acts"><button class="primary" id="introOk">${tr('newGhostsGo')}</button></div>`);
+  $('introOk').onclick = () => { overlay(null); paused = was; };
+}
 function towerModSummary(g) {
   const tm = g.towerMods, parts = Object.keys(tm.cost).map((k) => {
     const p = Math.round((tm.cost[k] - 1) * 100);
@@ -1367,7 +1455,7 @@ function towerModSummary(g) {
     // rot = gut für die Geister (schlecht für dich), grün = schlecht für die Geister
     return `<span class="tmod ${m.up ? 'up' : 'down'}">${who} ${what}</span>`;
   });
-  return [parts.length ? `<b>${tr('nightMods')}</b> ${parts.join(' ')}` : '', gm.length ? `<b>${tr('ghostMods')}</b> ${gm.join(' ')}` : ''].filter(Boolean).join('<br>');
+  return [themeLine(g), parts.length ? `<b>${tr('nightMods')}</b> ${parts.join(' ')}` : '', gm.length ? `<b>${tr('ghostMods')}</b> ${gm.join(' ')}` : ''].filter(Boolean).join('<br>');
 }
 // Aktive Handy-Buffs, feste Reihenfolge, ganze Sekunden, damit die Zeile ruhig bleibt
 function buffSummary(g) {
@@ -1382,8 +1470,7 @@ function waveSummary(list) {
   // feste Reihenfolge (wie in GHOSTS), damit die Liste beim Runterzählen nicht springt
   const order = Object.keys(GHOSTS);
   return Object.entries(c).sort((x, y) => order.indexOf(x[0]) - order.indexOf(y[0])).map(([k, n]) => {
-    const r = resText(k), tip = GHOSTS[k].info + (r ? ` ${tr('resLbl')}: ${r}.` : '');
-    return `<span class="gh" style="--c:#${GHOSTS[k].color.toString(16).padStart(6, '0')}" title="${tip}">${n}× ${GHOSTS[k].name}${GHOSTS[k].invisible ? ` <i>${tr('invisible')}</i>` : ''}</span>`;
+    return `<span class="gh" style="--c:#${GHOSTS[k].color.toString(16).padStart(6, '0')}" data-ghost="${k}">${n}× ${GHOSTS[k].name}${GHOSTS[k].invisible ? ` <i>${tr('invisible')}</i>` : ''}</span>`;
   }).join(' ');
 }
 let hudCache = '';
@@ -1672,7 +1759,7 @@ function cycleSpeed() { speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; }
 function togglePause() { paused = !paused; menuPaused = false; buildPaused = false; }
 $('waveBtn').onclick = startWave;
 // Antippen eines Geists in der Vorschau zeigt Effekt und Resistenzen (Handy hat kein Hover)
-$('next').addEventListener('click', (e) => { const g = e.target.closest('.gh'); if (g) showTip(g.title); });
+$('next').addEventListener('click', (e) => { const g = e.target.closest('.gh'); if (g && isTouch && GHOSTS[g.dataset.ghost]) showTip(`${GHOSTS[g.dataset.ghost].name}: ${GHOSTS[g.dataset.ghost].info}`); });
 $('speedBtn').onclick = cycleSpeed;
 $('pauseBtn').onclick = togglePause;
 const applyInfo = () => {
@@ -1743,7 +1830,10 @@ function startNight(night, bonus, seed = null, run = null) {
     save.charms = (save.charms || []).concat(save.charmPending); save.charmPending = null; store();
     if (save.charms.length >= 5) unlock('charms5');
   }
-  game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1, diff: save.diff || 'normal' });
+  const th = save.themeHist || {};
+  const themeHist = Object.keys(th).map(Number).filter((n) => n < night).sort((a, b) => a - b).map((n) => th[n]);
+  game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1, diff: save.diff || 'normal', themeHist });
+  save.themeHist = { ...th, [night]: game.themes };
   flashInfo();
   if (run && run.night === night && run.seed === seed) restoreRun(run);
   save.night = night; save.bonus = bonus; save.seed = seed;
@@ -1830,6 +1920,8 @@ function setupNight() {
   thunderT = 5; flashT = 0;
   $('hWege').textContent = game.level.branches;
   $('hSeed').textContent = game.daily ? game.day : seedName(game.seed);
+  applyAdvice();
+  setTimeout(ghostIntro, 300);
 }
 // Sprachwahl: Knöpfe auf dem Titelbildschirm, kleine Auswahl oben in der Leiste
 const langPicker = () => `<div class="langs" role="group" aria-label="${tr('lang')}">${Object.entries(LANGS).map(([k, n]) => `<button class="small" data-lang="${k}" aria-pressed="${k === lang()}">${n}</button>`).join('')}</div>`;
@@ -2112,7 +2204,7 @@ function newRun(diff) {
   if (save.runId && save.liveLast) pushLive(save.liveLast, false, true).catch(() => {});
   save.runId = null; save.runToken = null; save.liveLast = null;
   if (diff) save.diff = diff;
-  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.scale = 1; store();
+  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.themeHist = {}; save.scale = 1; store();
   startNight(1, 0);
 }
 function checkEnd() {

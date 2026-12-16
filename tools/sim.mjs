@@ -22,7 +22,15 @@ function botBuild(g, k) {
   const L = g.level;
   const want = () => {
     const invis = (g.preview || []).some(([, t]) => GHOSTS[t].invisible) && !g.towers.some((t) => t.type === 'tagebuch');
-    return invis ? 'tagebuch' : ORDER[k.i % ORDER.length];
+    if (invis) return 'tagebuch';
+    let ty = ORDER[k.i % ORDER.length];
+    // Themen-Nächte: wie ein Spieler, der der Empfehlung folgt (schwache Art meiden, empfohlene bevorzugen)
+    if (!process.env.NOTHEME && g.advice) {
+      const best = { licht: 'nachtlicht', funken: 'kette', waerme: 'waerme' };
+      if (g.advice.bad.includes(TOWERS[ty].dtype) || (g.advice.good.length && k.i % 2 === 0)) ty = best[g.advice.good[k.i % Math.max(1, g.advice.good.length)] || 'funken'];
+      if (g.advice.bad.includes(TOWERS[ty].dtype)) ty = 'atem';
+    }
+    return ty;
   };
   const place = (ty) => {
     const r = towerStats(ty, 1).range;

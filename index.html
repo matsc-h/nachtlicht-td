@@ -153,6 +153,15 @@ header{padding-right:640px;column-gap:14px}
 #ovBox .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .note{font-size:14px;color:var(--mute)}
 .help{padding-left:18px;font-size:14px;color:var(--mute)}
+.dchip{display:inline-block;padding:0 7px;border-radius:9px;font-weight:700;font-size:.92em;color:var(--c);border:1.5px solid currentColor}
+.dchip.good{box-shadow:0 0 0 2px rgba(91,224,138,.55)}.dchip.bad{box-shadow:0 0 0 2px rgba(255,102,119,.55);opacity:.9}
+.gcard{display:flex;gap:14px;align-items:center;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+.gcard img{flex:none;width:120px;height:120px;border-radius:10px;background:radial-gradient(circle at 50% 45%,rgba(180,140,255,.25),transparent 70%)}
+#gtip{position:fixed;z-index:60;max-width:300px;background:rgba(14,20,30,.97);border:1.5px solid var(--warm);border-radius:10px;padding:7px 11px;font-size:13px;line-height:1.4;color:var(--ink);pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#gtip[hidden]{display:none}#gtip.card{max-width:380px;padding:4px 8px}#gtip.card .gcard{margin:4px 0;border:none;background:none;padding:4px}#gtip.card img{width:96px;height:96px}
+.gcard b{font-size:17px}.gcard p{margin:4px 0}.gcard .gvs{font-size:14px;color:var(--mute)}
+.tbtn.adv-good{box-shadow:inset 5px 0 0 #5be08a}.tbtn.adv-bad{box-shadow:inset 5px 0 0 #ff6677}
+[data-cat].adv-good{border-left:4px solid #5be08a}[data-cat].adv-bad{border-left:4px solid #ff6677}
 .tsec{margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
 .tplay{display:grid;gap:8px}
 .tcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;width:100%}
@@ -339,7 +348,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.24.1 <span id="build">__BUILD__</span></div>
+<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.25.0 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>

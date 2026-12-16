@@ -411,22 +411,22 @@ export const sellValue = (spent) => Math.round(spent * 0.7);
 export const GHOSTS = {
   gruebel: { name: 'Grübelgeist', hp: 32, speed: 1.0, reward: 4, harm: 1, size: 0.42, color: 0xeef2ff, res: {},
     info: 'Ganz normaler Geist.' },
-  fluester: { name: 'Flüstern', hp: 16, speed: 1.9, reward: 2, harm: 1, size: 0.3, color: 0xb9d7ff, res: { waerme: 0.6 },
-    info: 'Klein und schnell. Wärme erwischt es schlecht.' },
-  zweifel: { name: 'Zweifel', hp: 46, speed: 1.05, reward: 5, harm: 1, size: 0.45, color: 0xc9f0b8, res: { funken: 1.3 }, splits: 2,
+  fluester: { name: 'Flüstern', hp: 16, speed: 1.9, reward: 2, harm: 1, size: 0.3, color: 0xb9d7ff, res: { licht: 1.6, funken: 0.7 },
+    info: 'Klein und schnell.' },
+  zweifel: { name: 'Zweifel', hp: 46, speed: 1.05, reward: 5, harm: 1, size: 0.45, color: 0xc9f0b8, res: { funken: 1.6, waerme: 0.4 }, splits: 2,
     info: 'Teilt sich beim Auflösen in zwei Flüstern.' },
-  schatten: { name: 'Schatten', hp: 120, speed: 0.62, reward: 9, harm: 2, size: 0.55, color: 0x3a2d55, res: { licht: 0.5, waerme: 1.5 }, slowRes: 0.5,
-    info: 'Zäh. Halbiert Licht, anfällig für Wärme. Kostet 2 Ruhe.' },
-  wolke: { name: 'Sorgenwolke', hp: 170, speed: 0.55, reward: 8, harm: 2, size: 0.7, color: 0x8b93b8, res: { funken: 0.6, licht: 1.25 }, burst: 5,
+  schatten: { name: 'Schatten', hp: 120, speed: 0.62, reward: 9, harm: 2, size: 0.55, color: 0x3a2d55, res: { waerme: 1.7, licht: 0.35 }, slowRes: 0.5,
+    info: 'Zäh und schwer zu bremsen. Kostet 2 Ruhe.' },
+  wolke: { name: 'Sorgenwolke', hp: 170, speed: 0.55, reward: 8, harm: 2, size: 0.7, color: 0x8b93b8, res: { licht: 1.6, funken: 0.4 }, burst: 5,
     info: 'Groß und langsam. Platzt beim Auflösen in 5 Flüstern.' },
-  abwehr: { name: 'Abwehr', hp: 60, speed: 0.9, reward: 7, harm: 1, size: 0.48, color: 0x9fc3d8, res: { waerme: 0.8 }, shield: 0.8,
-    info: 'Trägt einen Schild. Funken brechen ihn schneller.' },
-  schleife: { name: 'Grübelschleife', hp: 70, speed: 0.85, reward: 8, harm: 1, size: 0.46, color: 0x7fe0b0, res: { licht: 0.75, funken: 1.3 }, heal: 0.06,
-    info: 'Heilt Geister in ihrer Nähe. Anfällig für Funken.' },
-  verdraengt: { name: 'Verdrängung', hp: 55, speed: 1.1, reward: 7, harm: 1, size: 0.44, color: 0xdad6ff, res: {}, invisible: true,
+  abwehr: { name: 'Abwehr', hp: 60, speed: 0.9, reward: 7, harm: 1, size: 0.48, color: 0x9fc3d8, res: { funken: 1.5, waerme: 0.45 }, shield: 0.8,
+    info: 'Trägt einen Schild, den Funken schneller brechen.' },
+  schleife: { name: 'Grübelschleife', hp: 70, speed: 0.85, reward: 8, harm: 1, size: 0.46, color: 0x7fe0b0, res: { funken: 1.6, waerme: 0.4 }, heal: 0.06,
+    info: 'Heilt Geister in ihrer Nähe.' },
+  verdraengt: { name: 'Verdrängung', hp: 55, speed: 1.1, reward: 7, harm: 1, size: 0.44, color: 0xdad6ff, res: { waerme: 1.6, licht: 0.4 }, invisible: true,
     info: 'Unsichtbar. Nur in Reichweite eines Tagebuchs angreifbar.' },
-  flug: { name: 'Gedankensprung', hp: 30, speed: 0.85, reward: 5, harm: 1, size: 0.38, color: 0xffb3de, res: { waerme: 0.7 }, flies: true,
-    info: 'Fliegt in Luftlinie vom Schrank zum Bett, über alles hinweg. Wärme erwischt ihn schlecht.' },
+  flug: { name: 'Gedankensprung', hp: 30, speed: 0.85, reward: 5, harm: 1, size: 0.38, color: 0xffb3de, res: { licht: 1.6, funken: 0.4 }, flies: true,
+    info: 'Fliegt in Luftlinie vom Schrank zum Bett, über alles hinweg.' },
   grossalb: { name: 'Der große Albtraum', hp: 650, speed: 0.4, reward: 200, harm: 10, size: 1.3, color: 0x3a0816, res: { licht: 0.8 }, slowRes: 1, boss: true, summon: true, summonAt: [0.75, 0.5, 0.25],
     info: 'Endgegner der letzten Nacht. Ruft dreimal Verstärkung. Kostet 10 Ruhe.' },
   gold: { name: 'Guter Gedanke', hp: 34, speed: 2.5, reward: 0, harm: 0, size: 0.36, color: 0xffd84a, res: {}, gold: true,
@@ -533,15 +533,72 @@ const POOL = [
 ];
 export const BALANCE = { hpNight: 1.12, hpWave: 0.2 };
 
+// Themen-Nächte: jede Nacht ein Thema (später zwei oder alle). Jede Welle bringt den nächsten Geist des Themas dazu.
+// good/bad: Schadensart, die dagegen gut bzw. schlecht ist (passend zu den Resistenzen der Geister).
+export const THEMES = {
+  dunkel: { name: 'Dunkle Ecken', good: 'waerme', bad: 'licht', ghosts: ['schatten', 'verdraengt'] },
+  karussell: { name: 'Gedankenkarussell', good: 'funken', bad: 'waerme', ghosts: ['zweifel', 'schleife', 'abwehr'] },
+  sturm: { name: 'Sorgensturm', good: 'licht', bad: 'funken', ghosts: ['fluester', 'wolke', 'flug'] },
+};
+export const THEME_ORDER = ['dunkel', 'karussell', 'sturm'];
+// Ab welcher Nacht zwei Themen gemischt kommen (Doppelnacht) und ab wann alle drei
+export const THEME_MIX = { easy: [11, 99], normal: [8, 13], hard: [6, 11], nightmare: [4, 8] };
+// hist: Themen der bisherigen Nächte dieses Durchlaufs (Liste von Listen), damit sich nichts direkt wiederholt
+// und die Nächte 2–4 jedes Thema einmal zeigen.
+export function pickThemes(night, seed, diffId = 'normal', hist = [], daily = false) {
+  if (night === 1) return ['sturm'];
+  // Nacht 2 sanft: Gedankenkarussell (Funken) statt der zähen Schatten
+  if (night === 2 && !daily) return ['karussell'];
+  if (night >= FINAL_NIGHT) return THEME_ORDER.slice();
+  const r = rng(seed ^ 0x7e3a ^ night * 7919);
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const [two, all] = THEME_MIX[diffId] || THEME_MIX.normal;
+  const n = daily ? 1 : night >= all ? 3 : night >= two ? 2 : 1;
+  if (n === 3) return THEME_ORDER.slice();
+  const last = hist.length ? hist[hist.length - 1] : [];
+  const seen = new Set(hist.slice(1).flat());
+  let cand = shuffle(THEME_ORDER);
+  if (n === 1) {
+    const fresh = cand.filter((k) => !seen.has(k) && !last.includes(k));
+    if (night <= 4 && fresh.length) return [fresh[0]];
+    const other = cand.filter((k) => !(last.length === 1 && last[0] === k));
+    return [other[0] || cand[0]];
+  }
+  // zwei Themen: nicht genau dieselbe Paarung wie letzte Nacht
+  let pair = cand.slice(0, 2);
+  if (last.length === 2 && pair.every((k) => last.includes(k))) pair = [cand[2], cand[0]];
+  return pair;
+}
+// Empfehlung für die Nacht: gute und schlechte Schadensarten (heben sich bei Mischung gegenseitig auf)
+export function themeAdvice(themes) {
+  const good = new Set(themes.map((k) => THEMES[k].good)), bad = new Set(themes.map((k) => THEMES[k].bad));
+  for (const d of [...good]) if (bad.has(d)) { good.delete(d); bad.delete(d); }
+  return { good: [...good], bad: [...bad] };
+}
+// Reihenfolge, in der die Geister der Themen eingeführt werden (bei mehreren Themen abwechselnd)
+export function themeGhosts(night, themes) {
+  if (night === 1) return ['fluester'];
+  const lists = themes.map((k) => THEMES[k].ghosts), out = [];
+  for (let i = 0; i < 3; i++) for (const l of lists) if (l[i]) out.push(l[i]);
+  return out;
+}
+
 // Eine Welle als Liste [Zeitpunkt, Geisterart, hp-Faktor]
 // scale: dynamische Geisterzahl (siehe Game.adapt). Geister über der normalen Zahl geben keinen Mut.
 // countMul: Schwierigkeitsstufe (zählt zur Grundzahl, diese Geister geben normal Mut).
-export function makeWave(night, wave, r, scale = 1, countMul = 1, without = []) {
+export function makeWave(night, wave, r, scale = 1, countMul = 1, without = [], themes = null) {
   const total = nightWaves(night);
   const hpMul = Math.pow(BALANCE.hpNight, night - 1) * (1 + BALANCE.hpWave * (wave - 1));
   const base = Math.max(3, Math.round((6 + 2 * wave + Math.floor(night * 0.8)) * countMul));
   const count = Math.max(3, Math.round(base * scale));
-  const pool = POOL.filter(([k, n, w]) => (night > n || (night === n && wave >= w)) && !without.includes(k)).map(([k, , , wt]) => [k, wt]);
+  let pool;
+  if (themes) {
+    // Welle 1: Grübelgeist und der erste Geist des Themas, jede weitere Welle einer mehr (in Nacht 1 ab Welle 2)
+    const tg = themeGhosts(night, themes);
+    const k = night === 1 ? (wave >= 2 ? 1 : 0) : Math.min(tg.length, wave + Math.max(0, themes.length - 1));
+    const on = tg.slice(0, k).filter((g) => !without.includes(g));
+    pool = [['gruebel', on.length ? Math.max(1, 4 - on.length) : 5], ...on.map((g, i) => [g, i === on.length - 1 ? 3 : 2])];
+  } else pool = POOL.filter(([k, n, w]) => (night > n || (night === n && wave >= w)) && !without.includes(k)).map(([k, , , wt]) => [k, wt]);
   const sum = pool.reduce((s, p) => s + p[1], 0);
   const out = [];
   let t = 0;
@@ -617,10 +674,10 @@ export function rollTileMods(level, night, seed, diff) {
 // Geister-Buffs und -Debuffs je Nacht (ab Nacht 2): eine Geisterart (oder alle, dann halb so stark)
 // bekommt mehr/weniger Leben, Tempo oder nimmt weniger/mehr Schaden. Anzahl und Stärke je Schwierigkeit.
 export const GHOST_MOD_BASE = { hp: 0.25, speed: 0.15, dmg: 0.2 };
-export function rollGhostMods(night, seed, diff) {
+export function rollGhostMods(night, seed, diff, themes = null) {
   if (night < 2) return [];
   const r = rng(seed ^ 0x6057 ^ night * 6151);
-  const types = POOL.filter(([, n]) => night >= n).map(([k]) => k), out = [], used = new Set();
+  const types = themes ? ['gruebel', ...themeGhosts(night, themes)] : POOL.filter(([, n]) => night >= n).map(([k]) => k), out = [], used = new Set();
   const one = (up) => {
     let type = r() < 0.25 ? '*' : types[Math.floor(r() * types.length)];
     const stats = Object.keys(GHOST_MOD_BASE), stat = stats[Math.floor(r() * stats.length)];
@@ -669,7 +726,9 @@ export class Game {
     this.diffId = this.daily || !DIFFS[opts.diff] ? 'normal' : opts.diff;
     this.diff = DIFFS[this.diffId];
     this.towerMods = rollTowerMods(night, seed, this.diff);
-    this.ghostMods = rollGhostMods(night, seed, this.diff);
+    this.themes = pickThemes(night, seed, this.diffId, opts.themeHist || [], this.daily);
+    this.advice = themeAdvice(this.themes);
+    this.ghostMods = rollGhostMods(night, seed, this.diff, this.themes);
     this.charms = opts.charms || [];
     // Gleiche Talismane stapeln abnehmend: 1 → 1, 2 → 1,5, 3 → 1,75 (jeder weitere halb so stark)
     this.cc = charmStacks(this.charms);
@@ -1277,7 +1336,7 @@ export class Game {
     this.scale = Math.min(this.diff.max, Math.max(ADAPT.min, this.scale + ch));
   }
   // Gesperrter Turm darf eine Nacht nie unschaffbar machen: ohne Tagebuch keine unsichtbaren Geister
-  makeWave(w) { return makeWave(this.night, w, this.r, this.scale, this.diff.count, this.isLocked('tagebuch') ? ['verdraengt'] : []); }
+  makeWave(w) { return makeWave(this.night, w, this.r, this.scale, this.diff.count, this.isLocked('tagebuch') ? ['verdraengt'] : [], this.themes); }
   pickPhone(r) {
     const opts = Object.entries(PHONES).filter(([k, d]) => this.night >= d.from && !(k === 'feed' && this.isLocked('tagebuch')));
     // später in der Nacht werden die stärkeren Handys häufiger
