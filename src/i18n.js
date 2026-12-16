@@ -460,7 +460,7 @@ const C = {
     diffs: {
       easy: ['Fácil', 'Menos fantasmas, sin oleadas crecientes, mejoras de móvil más débiles y cortas, 20 % más valor, casillas especiales casi siempre buenas, 25 de calma.'],
       normal: ['Normal', 'Las oleadas crecen hasta 1,8×. Mejoras de móvil como siempre, 20 de calma.'],
-      hard: ['Difícil', '25 % más fantasmas, las oleadas crecen hasta 2,5×, mejoras de móvil un 30 % más fuertes, 10 % menos valor, más casillas malas, cada noche una torre cuesta más y otra menos, 20 de calma.'],
+      hard: ['Difícil', '25 % más fantasmas, las oleadas crecen hasta 2,5×, mejoras de móvil un 30 % más fuertes, 10 % menos valor, más casillas malas, cada noche una torre cuesta más y otra menos, rara vez una bloqueada, 20 de calma.'],
       nightmare: ['Pesadilla', '50 % más fantasmas, las oleadas crecen hasta 3× y nunca bajan, mejoras de móvil un 30 % más fuertes y permanentes, 20 % menos valor, casillas casi siempre malas, torres más caras y a veces una bloqueada, 15 de calma.'],
     },
     events: {
@@ -544,7 +544,7 @@ const C = {
     diffs: {
       easy: ['Facile', 'Moins de fantômes, pas de vagues qui grandissent, bonus de téléphone plus faibles et plus courts, 20 % de courage en plus, cases spéciales surtout bonnes, 25 de calme.'],
       normal: ['Normal', 'Les vagues grandissent jusqu’à 1,8×. Bonus de téléphone habituels, 20 de calme.'],
-      hard: ['Difficile', '25 % de fantômes en plus, vagues jusqu’à 2,5×, bonus de téléphone 30 % plus forts, 10 % de courage en moins, plus de mauvaises cases, chaque nuit une tour coûte plus et une autre moins, 20 de calme.'],
+      hard: ['Difficile', '25 % de fantômes en plus, vagues jusqu’à 2,5×, bonus de téléphone 30 % plus forts, 10 % de courage en moins, plus de mauvaises cases, chaque nuit une tour coûte plus et une autre moins, rarement une bloquée, 20 de calme.'],
       nightmare: ['Cauchemar', '50 % de fantômes en plus, vagues jusqu’à 3× qui ne diminuent jamais, bonus de téléphone 30 % plus forts et permanents, 20 % de courage en moins, cases surtout mauvaises, tours plus chères et parfois une bloquée, 15 de calme.'],
     },
     events: {

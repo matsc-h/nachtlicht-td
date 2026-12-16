@@ -429,12 +429,12 @@ export const BALANCE = { hpNight: 1.12, hpWave: 0.2 };
 // Eine Welle als Liste [Zeitpunkt, Geisterart, hp-Faktor]
 // scale: dynamische Geisterzahl (siehe Game.adapt). Geister über der normalen Zahl geben keinen Mut.
 // countMul: Schwierigkeitsstufe (zählt zur Grundzahl, diese Geister geben normal Mut).
-export function makeWave(night, wave, r, scale = 1, countMul = 1) {
+export function makeWave(night, wave, r, scale = 1, countMul = 1, without = []) {
   const total = nightWaves(night);
   const hpMul = Math.pow(BALANCE.hpNight, night - 1) * (1 + BALANCE.hpWave * (wave - 1));
   const base = Math.max(3, Math.round((6 + 2 * wave + Math.floor(night * 0.8)) * countMul));
   const count = Math.max(3, Math.round(base * scale));
-  const pool = POOL.filter(([, n, w]) => night > n || (night === n && wave >= w)).map(([k, , , wt]) => [k, wt]);
+  const pool = POOL.filter(([k, n, w]) => (night > n || (night === n && wave >= w)) && !without.includes(k)).map(([k, , , wt]) => [k, wt]);
   const sum = pool.reduce((s, p) => s + p[1], 0);
   const out = [];
   let t = 0;
@@ -462,8 +462,8 @@ export const DIFFS = {
     mut: 1.2, tileGood: 0.75, tileBuff: 1.15, tileBad: 0.7, gUp: 1, gDown: 2, gUpMul: 0.6, gDownMul: 1.3 },
   normal: { name: 'Normal', info: 'Wellen wachsen mit, bis 1,8-fach. Handy-Buffs wie gewohnt, 20 Ruhe.', lvl: 1, count: 1, adapt: true, max: 1.8, buff: 1, dur: 1, ruhe: 20,
     mut: 1, tileGood: 0.6, tileBuff: 1, tileBad: 1, gUp: 1, gDown: 1, gUpMul: 1, gDownMul: 1 },
-  hard: { name: 'Hart', info: '25 % mehr Geister, Wellen wachsen bis 2,5-fach, Handy-Buffs 30 % stärker, 10 % weniger Mut, mehr schlechte Felder, jede Nacht ein Turm teurer und einer billiger, 20 Ruhe.', lvl: 2, count: 1.25, adapt: true, max: 2.5, buff: 1.3, dur: 1, ruhe: 20,
-    mut: 0.9, tileGood: 0.45, tileBuff: 0.85, tileBad: 1.25, towerUp: 1.3, towerDown: 0.85, gUp: 2, gDown: 1, gUpMul: 1.3, gDownMul: 0.8 },
+  hard: { name: 'Hart', info: '25 % mehr Geister, Wellen wachsen bis 2,5-fach, Handy-Buffs 30 % stärker, 10 % weniger Mut, mehr schlechte Felder, jede Nacht ein Turm teurer und einer billiger, selten einer gesperrt, 20 Ruhe.', lvl: 2, count: 1.25, adapt: true, max: 2.5, buff: 1.3, dur: 1, ruhe: 20,
+    mut: 0.9, tileGood: 0.45, tileBuff: 0.85, tileBad: 1.25, towerUp: 1.3, towerDown: 0.85, lock: 0.25, gUp: 2, gDown: 1, gUpMul: 1.3, gDownMul: 0.8 },
   nightmare: { name: 'Nightmare', info: '50 % mehr Geister, Wellen wachsen bis 3-fach und werden nie kleiner, Handy-Buffs 30 % stärker und dauerhaft, 20 % weniger Mut, meist schlechte Felder, Türme teurer und manchmal einer gesperrt, 15 Ruhe.', lvl: 3, count: 1.5, adapt: true, max: 3, noDown: true, buff: 1.3, dur: 1, perm: true, ruhe: 15,
     mut: 0.8, tileGood: 0.3, tileBuff: 0.7, tileBad: 1.5, towerUp: 1.5, towerDown: 0.85, lock: 0.5, gUp: 2, gDown: 1, gUpMul: 1.6, gDownMul: 0.6 },
 };
@@ -529,7 +529,7 @@ export function rollGhostMods(night, seed, diff) {
   return out;
 }
 
-// Hart/Nightmare: jede Nacht wird ein Turm teurer, einer billiger, auf Nightmare manchmal einer gesperrt
+// Hart/Nightmare: jede Nacht wird ein Turm teurer, einer billiger, manchmal einer gesperrt (Hart 25 %, Nightmare 50 %)
 export function rollTowerMods(night, seed, diff) {
   const out = { cost: {}, locked: null };
   if (!diff.towerUp || night < 2) return out;
@@ -1027,9 +1027,10 @@ export class Game {
     if (this.diff.noDown) ch = Math.max(0, ch);
     this.scale = Math.min(this.diff.max, Math.max(ADAPT.min, this.scale + ch));
   }
-  makeWave(w) { return makeWave(this.night, w, this.r, this.scale, this.diff.count); }
+  // Gesperrter Turm darf eine Nacht nie unschaffbar machen: ohne Tagebuch keine unsichtbaren Geister
+  makeWave(w) { return makeWave(this.night, w, this.r, this.scale, this.diff.count, this.isLocked('tagebuch') ? ['verdraengt'] : []); }
   pickPhone(r) {
-    const opts = Object.entries(PHONES).filter(([, d]) => this.night >= d.from);
+    const opts = Object.entries(PHONES).filter(([k, d]) => this.night >= d.from && !(k === 'feed' && this.isLocked('tagebuch')));
     // später in der Nacht werden die stärkeren Handys häufiger
     const late = (this.wave - 1) / Math.max(1, this.waves - 1);
     const w = opts.map(([k, d], i) => d.w * (1 + late * i * 0.5));
