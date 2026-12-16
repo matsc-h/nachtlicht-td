@@ -1,7 +1,7 @@
 // Nachtlicht – Darstellung (three.js) und Bedienung. Die Regeln stehen in core.js.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, HemisphereLight, DirectionalLight, AmbientLight,
-  BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, LatheGeometry, PlaneGeometry, RingGeometry, ConeGeometry,
+  BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, LatheGeometry, PlaneGeometry, RingGeometry, ConeGeometry, CircleGeometry,
   MeshStandardMaterial, MeshBasicMaterial, Mesh, Group, InstancedMesh, Object3D, Vector2, Vector3, Raycaster, Plane,
   CanvasTexture, AdditiveBlending, DoubleSide, SRGBColorSpace, PCFShadowMap, BufferGeometry, Float32BufferAttribute,
   LineBasicMaterial, Line, MathUtils, Points, PointsMaterial,
@@ -9,7 +9,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   Game, FINAL_NIGHT, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
-  WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, DIFFS, DIFF_ORDER, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
+  WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
 import { enabled as lbEnabled, topScores, submitScore, topDaily, submitDaily, CONFIG as LB, newCode, cleanCode, showCode, cloudSave, cloudLoad } from './leaderboard.js';
@@ -551,6 +551,16 @@ function buildGhostLook(type, def, g) {
     g.add(shadowDisc(2.6, 0xff2040, 0.5));
     hover = 0.3;
     anim = (v) => { tents.forEach(([t, a], i) => { t.rotation.set(Math.sin(v.phase + i) * 0.4 * Math.cos(a), 0, Math.sin(v.phase + i) * 0.4 * Math.sin(a)); }); };
+  } else if (type === 'flug') {
+    // Gedankensprung: kleiner Kopf mit flatternden Flügeln, fliegt hoch über allem
+    body = part(new SphereGeometry(0.32, 16, 12), 0, 0.5, 0);
+    eyes(0.3, 0.56, 0.1, 0.7);
+    const wingMat = new MeshBasicMaterial({ color: def.color, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false });
+    const wings = [];
+    for (const s of [-1, 1]) { const w = new Mesh(new CircleGeometry(0.42, 3), wingMat); w.position.set(-0.05, 0.6, s * 0.22); w.rotation.x = Math.PI / 2; w.userData.s = s; g.add(w); wings.push(w); }
+    g.add(shadowDisc(1.2, 0x000000, 0.3));
+    hover = 0.9;
+    anim = (v) => { for (const w of wings) w.rotation.x = Math.PI / 2 + w.userData.s * Math.sin(v.phase * 9) * 0.7; };
   } else if (type === 'gold') {
     // Guter Gedanke: kleines goldenes Leuchten mit kreisenden Funkeln
     body = part(new SphereGeometry(0.42, 18, 14), 0, 0.5, 0);
@@ -647,6 +657,16 @@ function makeTower(t) {
     const neck = new Mesh(new CylinderGeometry(0.07, 0.09, 0.12, 12), std(0xd2553a)); neck.position.y = 0.8; head.add(neck);
     const cap = new Mesh(new CylinderGeometry(0.08, 0.08, 0.08, 12), std(0x333333)); cap.position.y = 0.89; head.add(cap);
     const heart = new Mesh(new SphereGeometry(0.08, 12, 10), lightMat); heart.position.set(0, 0.5, 0.11); heart.scale.z = 0.4; head.add(heart);
+  } else if (t.type === 'leuchtturm') {
+    // Leuchtturm: rot-weiß gestreift, oben eine Lampe mit kreisendem Lichtkegel
+    for (let i = 0; i < 4; i++) {
+      const seg = new Mesh(new CylinderGeometry(0.2 - i * 0.025, 0.23 - i * 0.025, 0.24, 16), std(i % 2 ? 0xf2ecdf : 0xc8484a));
+      seg.position.y = 0.32 + i * 0.24; seg.castShadow = true; g.add(seg);
+    }
+    head.position.y = 1.32;
+    const lamp = new Mesh(new SphereGeometry(0.12, 14, 10), lightMat); head.add(lamp);
+    const roof = new Mesh(new ConeGeometry(0.16, 0.18, 14), std(0x2b2f3f)); roof.position.y = 0.16; head.add(roof);
+    const ray = new Mesh(planeGeo, glowMat(def.color, 0.5)); ray.rotation.x = -Math.PI / 2; ray.scale.set(1.6, 0.35, 1); ray.position.x = 0.8; head.add(ray);
   } else if (t.type === 'tagebuch') {
     head.position.y = 0.55;
     const cover = new Mesh(new BoxGeometry(0.46, 0.08, 0.36), std(0x5a3f7a)); head.add(cover);
@@ -714,7 +734,7 @@ function puff(pos, color, n = 8) {
     addFx(m, 0.6, (f, k, dt) => { m.position.addScaledVector(vel, dt); m.material.opacity = k; m.scale.setScalar(0.5 + k); });
   }
 }
-const towerTop = (t) => toWorld(t.x, t.y, t.type === 'lampe' ? 0.62 : t.type === 'nachtlicht' ? 0.8 : 0.65);
+const towerTop = (t) => toWorld(t.x, t.y, t.type === 'lampe' ? 0.62 : t.type === 'nachtlicht' ? 0.8 : t.type === 'leuchtturm' ? 1.32 : 0.65);
 const ghostPos = (p) => toWorld(p.x, p.y, 0.45);
 
 // Handy auf dem Boden: leuchtender Bildschirm und ein Kreis, in dem Geister schneller werden
@@ -750,6 +770,12 @@ function handleEvents() {
       const m = new Mesh(boltGeo, new MeshBasicMaterial({ color: TOWERS.nachtlicht.color }));
       addFx(m, 0.14, (f, k) => { m.position.copy(a).lerp(b, 1 - k); });
       sfx('shot');
+    } else if (e.t === 'snipe') {
+      beamBetween(towerTop(e.tower), ghostPos(e.to), 0xbfe8ff, 0.05, 0.35);
+      const ring = new Mesh(new RingGeometry(0.5, 0.62, 28), new MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+      ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(e.to.x, e.to.y, 0.08));
+      addFx(ring, 0.5, (f, k) => { ring.scale.setScalar(0.6 + (1 - k) * 1.4); ring.material.opacity = k; });
+      sfx('beam');
     } else if (e.t === 'beam') {
       beamBetween(towerTop(e.tower), ghostPos(e.to), e.wide ? 0xbff6ff : 0xfff6d0, e.wide ? 0.12 : 0.07, 0.22);
       sfx('beam');
@@ -861,7 +887,14 @@ function tileFromEvent(ev) {
 }
 renderer.domElement.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, b: e.button }; });
 let pending = null;
-renderer.domElement.addEventListener('pointermove', (e) => { if (game && e.pointerType !== 'touch') hoverTile = tileFromEvent(e); });
+let modTipAt = '';
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!game || e.pointerType === 'touch') return;
+  hoverTile = tileFromEvent(e);
+  // Maus über einem besonderen Feld: kurz zeigen, was es tut
+  const m = hoverTile && game.tileModAt(hoverTile.x, hoverTile.y), key = m ? m.x + ',' + m.y : '';
+  if (key !== modTipAt) { modTipAt = key; if (m) showTip(tileModText(m)); }
+});
 renderer.domElement.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hoverTile = null; });
 renderer.domElement.addEventListener('pointerup', (e) => {
   if (!downAt || !game) return;
@@ -879,16 +912,17 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const tower = game.towerAt(t.x, t.y);
   if (tower) { setBuild(null); select(tower); return; }
   if (!buildType && game.tileAt(t.x, t.y) === CLUTTER) { select({ clutter: true, x: t.x, y: t.y }); return; }
+  if (!buildType && game.tileModAt(t.x, t.y)) { select(null); showTip(tileModText(game.tileModAt(t.x, t.y))); return; }
   if (buildType && e.pointerType === 'touch' && !(pending && pending.x === t.x && pending.y === t.y)) {
     // Auf dem Handy: erst antippen zeigt Platz und Reichweite, zweites Antippen baut
-    pending = t; hoverTile = t; showTip(game.canBuild(t.x, t.y) ? tr('tapAgain') : tr('cantBuild'));
+    pending = t; hoverTile = t; showTip((game.canBuild(t.x, t.y) ? tr('tapAgain') : tr('cantBuild')) + (game.tileModAt(t.x, t.y) ? ' ' + tileModText(game.tileModAt(t.x, t.y)) : ''));
     return;
   }
   if (buildType) {
     pending = null;
     if (game.canBuild(t.x, t.y)) {
       const nt = game.build(buildType, t.x, t.y);
-      if (nt) { makeTower(nt); sfx('build'); if (!e.shiftKey && game.mut < TOWERS[buildType].cost) setBuild(null); else if (isTouch) showTip(tr('tapNext', { name: TOWERS[buildType].name })); }
+      if (nt) { makeTower(nt); sfx('build'); if (!e.shiftKey && game.mut < game.costOf(buildType)) setBuild(null); else if (isTouch) showTip(tr('tapNext', { name: TOWERS[buildType].name })); }
       else { sfx('no'); banner(tr('noMut'), 1200); }
     } else sfx('no');
     return;
@@ -898,6 +932,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function setBuild(type) {
+  if (type && game && game.isLocked(type)) { sfx('no'); showTip(tr('lockedTip', { name: TOWERS[type].name })); return; }
   buildType = type && buildType !== type ? type : type ? null : null;
   pending = null;
   if (isTouch) hoverTile = null;
@@ -942,7 +977,9 @@ function buildBar() {
     const b = document.createElement('button');
     b.className = 'tbtn'; b.dataset.type = k; b.setAttribute('aria-pressed', 'false');
     b.style.setProperty('--c', '#' + d.color.toString(16).padStart(6, '0'));
-    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${d.cost} ${tr('sMut')}${d.dtype ? ` · <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i>` : ''}</span><kbd>${i + 1}</kbd><small class="tdesc">${d.desc}</small>`;
+    const cost = game ? game.costOf(k) : d.cost, locked = game && game.isLocked(k), cm = cost > d.cost ? 'up' : cost < d.cost ? 'down' : '';
+    b.classList.toggle('locked', !!locked); b.disabled = !!locked;
+    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${locked ? `<em class="lock">${tr('locked')}</em>` : `<span class="${cm}">${cost}</span>`} ${tr('sMut')}${d.dtype ? ` · <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i>` : ''}</span><kbd>${i + 1}</kbd><small class="tdesc">${d.desc}</small>`;
     b.title = d.desc;
     b.onclick = () => setBuild(k);
     bar.appendChild(b);
@@ -987,11 +1024,11 @@ function renderPanel() {
   const t = selected, d = TOWERS[t.type], s = game.stats_(t);
   const choose = game.needsPath(t);
   const uc = t.level < MAX_LEVEL ? game.upCost(t) : 0;
-  const next = t.level < MAX_LEVEL && !choose ? game.statsFor(t.type, t.level + 1, t.path) : null;
+  const next = t.level < MAX_LEVEL && !choose ? game.statsFor(t.type, t.level + 1, t.path, t.x, t.y) : null;
   const line = (label, a, b, f = (x) => x.toFixed(1)) => `<div><span>${label}</span> ${f(a)}${b !== undefined && f(b) !== f(a) ? ` <i>→ ${f(b)}</i>` : ''}</div>`;
   const pct = (x) => Math.round(x * 100) + ' %';
   const mode = t.type === 'lampe' && !t.userSet ? 'strong' : t.target;
-  const aims = d.kind === 'bolt' || d.kind === 'beam' || d.kind === 'chain';
+  const aims = d.kind === 'bolt' || d.kind === 'beam' || d.kind === 'chain' || d.kind === 'snipe';
   const pathInfo = t.path ? `<p class="pathnow"><b>${d.paths[t.path].name}:</b> ${d.paths[t.path].desc}</p>` : '';
   const pathBtns = choose ? `
     <p class="note">${tr('pathHint')}</p>
@@ -1005,11 +1042,12 @@ function renderPanel() {
     <h3>${d.name} <small>${tr('level')} ${ROMAN[t.level - 1]}</small></h3>
     <p class="desc">${d.desc}</p>
     ${pathInfo}
+    ${game.tileModAt(t.x, t.y) ? `<p class="tilemod">${tileModHtml(game.tileModAt(t.x, t.y))}</p>` : ''}
     <div class="facts">
       ${d.dtype ? `<div><span>${tr('fDtype')}</span> <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i></div>` : ''}
       ${s.dmg ? line(tr('fDmg'), s.dmg, next?.dmg) : ''}
       ${s.rate && s.dmg ? line(tr('fRate'), s.rate, next?.rate, (x) => x.toFixed(2)) : ''}
-      ${line(tr('fRange'), s.range, next?.range)}
+      ${line(tr('fRange'), s.range, next?.range, (x) => (x >= 50 ? '∞' : x.toFixed(1)))}
       ${s.slow ? line(tr('fSlow'), s.slow, next?.slow, pct) : ''}
       ${s.chain ? line(tr('fChain'), s.chain, next?.chain, (x) => String(x)) : ''}
       ${s.targets > 1 ? line(tr('fTargets'), s.targets, next?.targets, (x) => String(x)) : ''}
@@ -1077,8 +1115,9 @@ function renderHud() {
     requestAnimationFrame(() => st.setProperty('--tl', Math.round($('topleft').getBoundingClientRect().bottom) + 'px'));
   });
   $('hNight').textContent = g.night > FINAL_NIGHT ? `${g.night} ∞` : `${g.night}/${FINAL_NIGHT}`;
-  $('hDiff').textContent = g.diffId === 'normal' ? '' : '· ' + g.diff.name;
-  $('hDiff').className = 'diff d' + g.diff.lvl; $('hDiff').title = g.diff.info;
+  // kurzes Zeichen statt Namen, damit die Leiste nicht umbricht; der Name steht im Tooltip
+  $('hDiff').textContent = ['▾', '', '▴', '▴▴'][g.diff.lvl];
+  $('hDiff').className = 'diff d' + g.diff.lvl; $('hDiff').title = g.diff.name + ': ' + g.diff.info;
   $('hWave').textContent = `${g.wave}/${g.waves}`;
   $('hRuhe').textContent = g.ruhe;
   $('hMut').textContent = fmt(g.mut);
@@ -1103,7 +1142,7 @@ function renderHud() {
     : left && left.length ? `<b>${tr('waveLeft')}</b> ${waveSummary(left)}${buffSummary(g)}` : '';
   speedLabel();
   pauseLabel();
-  document.querySelectorAll('.tbtn').forEach((b) => b.classList.toggle('poor', g.mut < TOWERS[b.dataset.type].cost));
+  document.querySelectorAll('.tbtn').forEach((b) => b.classList.toggle('poor', g.mut < g.costOf(b.dataset.type)));
   // Nur neu zeichnen, wenn sich etwas Sichtbares ändert (z. B. Verbessern wird bezahlbar). Bei jedem Mut-Punkt
   // neu zu zeichnen hat Klicks verschluckt, weil der Knopf zwischen Drücken und Loslassen ersetzt wurde.
   if (selected && $('panel').dataset.key !== panelKey()) renderPanel();
@@ -1298,6 +1337,7 @@ function startNight(night, bonus, seed = null, run = null) {
   if (night === FINAL_NIGHT) banner(tr('lastNight', { wege: wegeText }), 5200);
   else banner(tr('nightBanner', { n: night, endless: night > FINAL_NIGHT, wege: wegeText }), 4200);
   weatherBanner(4400);
+  extrasBanner(game.weather === 'klar' ? 4400 : 8200);
 }
 const today = () => new Date().toISOString().slice(0, 10);
 function startDaily() {
@@ -1308,15 +1348,63 @@ function startDaily() {
   setupNight();
   banner(tr('dailyBanner', { day, wege: tr('wege', { n: game.level.branches, sp: game.level.spawns.length }) }), 4200);
   weatherBanner(4400);
+  extrasBanner(game.weather === 'klar' ? 4400 : 8200);
 }
 function weatherBanner(delay) {
   if (game.weather === 'klar') return;
   const g = game;
   setTimeout(() => { if (game === g) banner(tr('weatherBanner', { name: WEATHER[g.weather].name, info: WEATHER[g.weather].info }), 3600); }, delay);
 }
+// Besondere Felder: Ring in der Farbe der Seltenheit, Pfeil hoch (gut) oder runter (schlecht)
+const tileMarks = [];
+const pctS = (v) => `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)} %`;
+function tileModText(m) {
+  return tr('tileTip', { r: RARITY[m.rar].name, k: m.good ? tr('tileGood') : tr('tileBad'), v: pctS(m.v), s: TILE_STATS[m.stat].name });
+}
+function tileModHtml(m) {
+  const c = '#' + RARITY[m.rar].color.toString(16).padStart(6, '0');
+  return `<b style="color:${c}">${RARITY[m.rar].name} ${m.good ? '▲' : '▼'}</b> ${tr('tileHere', { v: pctS(m.v), s: TILE_STATS[m.stat].name })}`;
+}
+function buildTileMarks() {
+  tileMarks.length = 0;
+  for (const m of game.tileMods) {
+    const g = new Group(); g.position.copy(toWorld(m.x, m.y, 0));
+    const col = RARITY[m.rar].color;
+    const ring = new Mesh(new RingGeometry(0.4, 0.48, 32), new MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, side: DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.025; g.add(ring);
+    const glow = new Mesh(planeGeo, glowMat(col, 0.35)); glow.rotation.x = -Math.PI / 2; glow.scale.setScalar(1.1); glow.position.y = 0.02; g.add(glow);
+    const arrow = new Mesh(new ConeGeometry(0.11, 0.24, 12), new MeshBasicMaterial({ color: m.good ? 0x6fe0a0 : 0xff6a5a }));
+    if (!m.good) arrow.rotation.x = Math.PI;
+    arrow.position.y = 0.4; g.add(arrow);
+    world.add(g);
+    tileMarks.push({ m, g, ring, arrow, glow, born: clock });
+  }
+}
+function animTileMarks() {
+  for (const v of tileMarks) {
+    const built = !!game.towerAt(v.m.x, v.m.y), age = clock - v.born;
+    v.arrow.visible = !built;
+    v.arrow.position.y = 0.4 + Math.sin(clock * 2.4 + v.m.x) * 0.06;
+    v.arrow.rotation.y += 0.03;
+    // zu Beginn der Nacht ein paar Sekunden lang deutlich pulsieren
+    const intro = Math.max(0, 1 - age / 6);
+    v.ring.scale.setScalar(1 + intro * 0.35 * (0.5 + 0.5 * Math.sin(clock * 6)));
+    v.glow.material.opacity = 0.25 + intro * 0.4 + (v.m.rar >= 2 ? 0.1 * Math.sin(clock * 3) : 0);
+  }
+}
+function extrasBanner(delay) {
+  const g = game, n = g.tileMods.length, tm = g.towerMods, up = Object.keys(tm.cost).find((k) => tm.cost[k] > 1), down = Object.keys(tm.cost).find((k) => tm.cost[k] < 1);
+  const parts = [];
+  if (n) parts.push(tr('tilesBanner', { n }));
+  if (up) parts.push(tr('towerUpBanner', { name: TOWERS[up].name, p: Math.round((tm.cost[up] - 1) * 100) }));
+  if (down) parts.push(tr('towerDownBanner', { name: TOWERS[down].name, p: Math.round((1 - tm.cost[down]) * 100) }));
+  if (tm.locked) parts.push(tr('towerLockBanner', { name: TOWERS[tm.locked].name }));
+  if (parts.length) setTimeout(() => { if (game === g) banner(parts.join(' '), 4600); }, delay);
+}
 function setupNight() {
   snapKey = '';
   buildWorld();
+  buildTileMarks();
   buildBar();
   select(null); setBuild(null);
   hudCache = '';
@@ -1734,6 +1822,10 @@ function animate(dt) {
       const a = Math.atan2(-(t.aim.y - t.y), t.aim.x - t.x);
       v.head.rotation.y = MathUtils.lerp(v.head.rotation.y, a, 0.25);
     } else if (t.type === 'kette') v.head.rotation.y += dt * 0.8;
+    else if (t.type === 'leuchtturm') {
+      if (t.aim && t.aim.alive) v.head.rotation.y = MathUtils.lerp(v.head.rotation.y, Math.atan2(-(t.aim.y - t.y), t.aim.x - t.x), 0.2);
+      else v.head.rotation.y += dt * 0.9;
+    }
     else if (t.type === 'atem') {
       v.pulse = Math.max(0, v.pulse - dt * 1.5);
       const b = 1 + Math.sin(clock * 1.4) * 0.08 + v.pulse * 0.25;
@@ -1775,14 +1867,15 @@ function animate(dt) {
     hover.visible = true;
     hover.position.copy(toWorld(hoverTile.x, hoverTile.y, 0.02));
     hover.material.color.setHex(ok ? 0x7cf0a0 : 0xff6677);
-    if (game.canBuild(hoverTile.x, hoverTile.y)) showRange = { x: hoverTile.x, y: hoverTile.y, r: game.statsFor(buildType, 1, null).range };
+    if (game.canBuild(hoverTile.x, hoverTile.y)) { const r = game.statsFor(buildType, 1, null, hoverTile.x, hoverTile.y).range; showRange = r < 50 ? { x: hoverTile.x, y: hoverTile.y, r } : null; }
   } else if (selected && selected.clutter) {
     hover.visible = true; hover.position.copy(toWorld(selected.x, selected.y, 0.02)); hover.material.color.setHex(0xffd27a);
   } else hover.visible = false;
-  if (selected && !selected.clutter) showRange = { x: selected.x, y: selected.y, r: game.stats_(selected).range };
+  if (selected && !selected.clutter) { const r = game.stats_(selected).range; showRange = r < 50 ? { x: selected.x, y: selected.y, r } : null; }
   rangeRing.visible = !!showRange;
   if (showRange) { rangeRing.position.copy(toWorld(showRange.x, showRange.y, 0.03)); rangeRing.scale.setScalar(showRange.r); }
   renderer.domElement.style.cursor = buildType ? 'crosshair' : hoverTile && (game.towerAt(hoverTile.x, hoverTile.y) || game.phoneAt(hoverTile.x, hoverTile.y) || game.tileAt(hoverTile.x, hoverTile.y) === CLUTTER) ? 'pointer' : 'grab';
+  animTileMarks();
   // Handys blinken
   for (const [id, v] of phoneViews) {
     if (!game.phones.includes(v.p)) { removePhone(id); continue; }

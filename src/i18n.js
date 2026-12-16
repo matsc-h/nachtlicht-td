@@ -1,7 +1,7 @@
 // Nachtlicht – Sprachen. Deutsch ist die Grundlage: fehlt ein Text in einer Sprache, steht dort der deutsche.
 // Die Inhalte aus core.js (Türme, Geister, Flüstern) werden beim Umstellen direkt in den Objekten ersetzt,
 // damit der übrige Code einfach TOWERS[k].name usw. lesen kann.
-import { TOWERS, GHOSTS, DTYPES, WHISPERS, WEATHER, EVENTS, CHARMS, PHONES, DIFFS } from './core.js';
+import { TOWERS, GHOSTS, DTYPES, WHISPERS, WEATHER, EVENTS, CHARMS, PHONES, DIFFS, RARITY, TILE_STATS } from './core.js';
 
 export const LANGS = { de: 'Deutsch', en: 'English', es: 'Español', fr: 'Français' };
 const LOCALES = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR' };
@@ -17,7 +17,7 @@ export function detectLang() {
 const S = {
   de: {
     // Kopfleiste und Steuerung
-    sNight: 'Nacht', sWave: 'Welle', sRuhe: 'Ruhe', sMut: 'Mut', sWege: 'Wege', sRoom: 'Zimmer',
+    sNight: 'Nacht', sWave: 'Welle', sRuhe: 'Ruhe', sMut: 'Mut', locked: 'gesperrt', lockedTip: '{name} ist heute Nacht gesperrt.', tileGood: 'Buff', tileBad: 'Debuff', tileTip: 'Besonderes Feld · {k} ({r}): {v} {s} für den Turm hier.', tileHere: '{v} {s} auf diesem Feld.', tilesBanner: '{n} besondere Felder leuchten heute Nacht.', towerUpBanner: '{name} kostet heute {p} % mehr.', towerDownBanner: '{name} kostet heute {p} % weniger.', towerLockBanner: '{name} ist heute gesperrt.', sWege: 'Wege', sRoom: 'Zimmer',
     tRuhe: 'Kommt ein Geist bis zum Bett, verlierst du Ruhe. Bei 0: Panikattacke.',
     tMut: 'Mut bekommst du für jeden aufgelösten Geist und jede geschaffte Welle.',
     tWege: 'Wie viele verschiedene Wege zum Bett führen',
@@ -96,7 +96,7 @@ const S = {
     hNew: '<b>Nachts:</b> Lichtschalter (L) einmal pro Nacht, Kram anklicken zum Wegräumen, leuchtende Handys antippen. Zwischen den Wellen gibt es manchmal Angebote, nach jeder Nacht einen Talisman.',
   },
   en: {
-    sNight: 'Night', sWave: 'Wave', sRuhe: 'Calm', sMut: 'Courage', sWege: 'Paths', sRoom: 'Room',
+    sNight: 'Night', sWave: 'Wave', sRuhe: 'Calm', sMut: 'Courage', locked: 'locked', lockedTip: '{name} is locked tonight.', tileGood: 'buff', tileBad: 'debuff', tileTip: 'Special tile · {k} ({r}): {v} {s} for the tower here.', tileHere: '{v} {s} on this tile.', tilesBanner: '{n} special tiles glow tonight.', towerUpBanner: '{name} costs {p} % more tonight.', towerDownBanner: '{name} costs {p} % less tonight.', towerLockBanner: '{name} is locked tonight.', sWege: 'Paths', sRoom: 'Room',
     tRuhe: 'When a ghost reaches your bed, you lose calm. At 0: panic attack.',
     tMut: 'You earn courage for every ghost you dissolve and every wave you survive.',
     tWege: 'How many different paths lead to the bed',
@@ -170,7 +170,7 @@ const S = {
     hNew: '<b>At night:</b> light switch (L) once per night, click clutter to tidy it up, tap glowing phones. Between waves there are sometimes offers, after each night a charm.',
   },
   es: {
-    sNight: 'Noche', sWave: 'Oleada', sRuhe: 'Calma', sMut: 'Valor', sWege: 'Caminos', sRoom: 'Cuarto',
+    sNight: 'Noche', sWave: 'Oleada', sRuhe: 'Calma', sMut: 'Valor', locked: 'bloqueada', lockedTip: '{name} está bloqueada esta noche.', tileGood: 'mejora', tileBad: 'penalización', tileTip: 'Casilla especial · {k} ({r}): {v} {s} para la torre de aquí.', tileHere: '{v} {s} en esta casilla.', tilesBanner: '{n} casillas especiales brillan esta noche.', towerUpBanner: '{name} cuesta un {p} % más esta noche.', towerDownBanner: '{name} cuesta un {p} % menos esta noche.', towerLockBanner: '{name} está bloqueada esta noche.', sWege: 'Caminos', sRoom: 'Cuarto',
     tRuhe: 'Si un fantasma llega a tu cama, pierdes calma. Con 0: ataque de pánico.',
     tMut: 'Ganas valor por cada fantasma que disuelves y cada oleada que superas.',
     tWege: 'Cuántos caminos distintos llevan a la cama',
@@ -244,7 +244,7 @@ const S = {
     hNew: '<b>De noche:</b> interruptor de luz (L) una vez por noche, haz clic en los trastos para recogerlos, toca los móviles que brillan. Entre oleadas a veces hay ofertas, tras cada noche un amuleto.',
   },
   fr: {
-    sNight: 'Nuit', sWave: 'Vague', sRuhe: 'Calme', sMut: 'Courage', sWege: 'Chemins', sRoom: 'Chambre',
+    sNight: 'Nuit', sWave: 'Vague', sRuhe: 'Calme', sMut: 'Courage', locked: 'bloquée', lockedTip: '{name} est bloquée cette nuit.', tileGood: 'bonus', tileBad: 'malus', tileTip: 'Case spéciale · {k} ({r}) : {v} {s} pour la tour ici.', tileHere: '{v} {s} sur cette case.', tilesBanner: '{n} cases spéciales brillent cette nuit.', towerUpBanner: '{name} coûte {p} % de plus cette nuit.', towerDownBanner: '{name} coûte {p} % de moins cette nuit.', towerLockBanner: '{name} est bloquée cette nuit.', sWege: 'Chemins', sRoom: 'Chambre',
     tRuhe: 'Quand un fantôme atteint ton lit, tu perds du calme. À 0 : crise de panique.',
     tMut: 'Tu gagnes du courage pour chaque fantôme dissipé et chaque vague tenue.',
     tWege: 'Combien de chemins différents mènent au lit',
@@ -337,6 +337,8 @@ const C = {
         ['Blanket Fort', 'Larger area.'], ['Freshly Boiled', '50 % more damage.']],
       tagebuch: ['Diary', 'Reveals invisible ghosts. Ghosts in range take 25 % more damage.',
         ['Mind Map', 'Larger range.'], ['In Black and White', 'Ghosts take even more damage (+20 %).']],
+      leuchtturm: ['Lighthouse', 'Sees the whole room except 2 tiles right in front. Slow, hits very hard.',
+        ['Foghorn', 'The hit stuns briefly and deals 40 % damage to ghosts next to it.'], ['Fresnel Lens', 'Ghosts below 35 % life dissolve right after the hit (except bosses).']],
     },
     ghosts: {
       gruebel: ['Brooding Ghost', 'A perfectly ordinary ghost.'],
@@ -347,6 +349,7 @@ const C = {
       abwehr: ['Armour', 'Carries a shield. Sparks break it faster.'],
       schleife: ['Rumination Loop', 'Heals ghosts nearby. Weak to sparks.'],
       verdraengt: ['Repression', 'Invisible. Can only be attacked within a diary’s range.'],
+      flug: ['Leap of Thought', 'Flies in a straight line from the wardrobe to the bed, over everything. Warmth barely catches it.'],
       grossalb: ['The Great Nightmare', 'Final boss of the last night. Calls for backup three times. Costs 10 calm.'],
       albtraum: ['Nightmare', 'Boss. Can’t be slowed and summons ghosts. Costs 5 calm.'],
     },
@@ -368,11 +371,13 @@ const C = {
       news: ['Push news', 'Heals nearby ghosts by 20 % and makes them take 30 % less damage for 6 s.', '+20 % heal, −30 % damage'],
       alarm: ['Alarm clock', 'Rings loudly: all ghosts on the board get 25 % faster for 12 s.', 'all +25 % speed'],
     },
+    rarity: { 0: ['Common'], 1: ['Rare'], 2: ['Epic'], 3: ['Legendary'] },
+    tstats: { power: ['power'], range: ['range'], speed: ['speed'] },
     diffs: {
-      easy: ['Easy', 'Fewer ghosts, no growing waves, weaker and shorter phone buffs, 25 calm.'],
+      easy: ['Easy', 'Fewer ghosts, no growing waves, weaker and shorter phone buffs, 20 % more courage, special tiles mostly good, 25 calm.'],
       normal: ['Normal', 'Waves grow up to 1.8×. Phone buffs as usual, 20 calm.'],
-      hard: ['Hard', '25 % more ghosts, waves grow up to 2.5×, phone buffs 30 % stronger, 20 calm.'],
-      nightmare: ['Nightmare', '50 % more ghosts, waves grow up to 3× and never shrink, phone buffs 30 % stronger and permanent, 15 calm.'],
+      hard: ['Hard', '25 % more ghosts, waves grow up to 2.5×, phone buffs 30 % stronger, 10 % less courage, more bad tiles, each night one tower costs more and one less, 20 calm.'],
+      nightmare: ['Nightmare', '50 % more ghosts, waves grow up to 3× and never shrink, phone buffs 30 % stronger and permanent, 20 % less courage, mostly bad tiles, towers cost more and sometimes one is locked, 15 calm.'],
     },
     events: {
       klopf: ['A thought knocks', 'Let it in: +{mut} courage, but every wave until the end of the night brings 2 more shadows.'],
@@ -416,6 +421,8 @@ const C = {
         ['Fuerte de mantas', 'Área más grande.'], ['Recién hervida', 'Un 50 % más de daño.']],
       tagebuch: ['Diario', 'Revela fantasmas invisibles. Los fantasmas en alcance reciben un 25 % más de daño.',
         ['Mapa mental', 'Mayor alcance.'], ['Negro sobre blanco', 'Los fantasmas reciben aún más daño (+20 %).']],
+      leuchtturm: ['Faro', 'Ve todo el cuarto salvo 2 casillas justo delante. Lento, golpea muy fuerte.',
+        ['Sirena de niebla', 'El impacto aturde un momento y hace un 40 % de daño a los fantasmas de al lado.'], ['Lente de Fresnel', 'Los fantasmas con menos del 35 % de vida se disuelven tras el impacto (salvo jefes).']],
     },
     ghosts: {
       gruebel: ['Fantasma rumiante', 'Un fantasma de lo más normal.'],
@@ -426,6 +433,7 @@ const C = {
       abwehr: ['Coraza', 'Lleva un escudo. Las chispas lo rompen más rápido.'],
       schleife: ['Bucle de rumiación', 'Cura a los fantasmas cercanos. Débil a las chispas.'],
       verdraengt: ['Represión', 'Invisible. Solo se le puede atacar dentro del alcance de un diario.'],
+      flug: ['Salto de idea', 'Vuela en línea recta del armario a la cama, por encima de todo. El calor apenas lo alcanza.'],
       grossalb: ['La Gran Pesadilla', 'Jefe final de la última noche. Pide refuerzos tres veces. Cuesta 10 de calma.'],
       albtraum: ['Pesadilla', 'Jefe. No se puede frenar e invoca fantasmas. Cuesta 5 de calma.'],
     },
@@ -447,11 +455,13 @@ const C = {
       news: ['Noticia', 'Cura un 20 % a los fantasmas cercanos y reciben un 30 % menos de daño durante 6 s.', '+20 % curación, −30 % daño'],
       alarm: ['Despertador', 'Suena fuerte: todos los fantasmas del tablero van un 25 % más rápido durante 12 s.', 'todos +25 % velocidad'],
     },
+    rarity: { 0: ['Común'], 1: ['Rara'], 2: ['Épica'], 3: ['Legendaria'] },
+    tstats: { power: ['de fuerza'], range: ['de alcance'], speed: ['de velocidad'] },
     diffs: {
-      easy: ['Fácil', 'Menos fantasmas, sin oleadas crecientes, mejoras de móvil más débiles y cortas, 25 de calma.'],
+      easy: ['Fácil', 'Menos fantasmas, sin oleadas crecientes, mejoras de móvil más débiles y cortas, 20 % más valor, casillas especiales casi siempre buenas, 25 de calma.'],
       normal: ['Normal', 'Las oleadas crecen hasta 1,8×. Mejoras de móvil como siempre, 20 de calma.'],
-      hard: ['Difícil', '25 % más fantasmas, las oleadas crecen hasta 2,5×, mejoras de móvil un 30 % más fuertes, 20 de calma.'],
-      nightmare: ['Pesadilla', '50 % más fantasmas, las oleadas crecen hasta 3× y nunca bajan, mejoras de móvil un 30 % más fuertes y permanentes, 15 de calma.'],
+      hard: ['Difícil', '25 % más fantasmas, las oleadas crecen hasta 2,5×, mejoras de móvil un 30 % más fuertes, 10 % menos valor, más casillas malas, cada noche una torre cuesta más y otra menos, 20 de calma.'],
+      nightmare: ['Pesadilla', '50 % más fantasmas, las oleadas crecen hasta 3× y nunca bajan, mejoras de móvil un 30 % más fuertes y permanentes, 20 % menos valor, casillas casi siempre malas, torres más caras y a veces una bloqueada, 15 de calma.'],
     },
     events: {
       klopf: ['Un pensamiento llama', 'Déjalo entrar: +{mut} de valor, pero hasta el final de la noche cada oleada trae 2 sombras más.'],
@@ -495,6 +505,8 @@ const C = {
         ['Cabane de couettes', 'Zone plus grande.'], ['Tout juste bouillie', '50 % de dégâts en plus.']],
       tagebuch: ['Journal intime', 'Révèle les fantômes invisibles. Les fantômes à portée subissent 25 % de dégâts en plus.',
         ['Carte mentale', 'Portée plus grande.'], ['Noir sur blanc', 'Les fantômes subissent encore plus de dégâts (+20 %).']],
+      leuchtturm: ['Phare', 'Voit toute la chambre sauf 2 cases juste devant. Lent, frappe très fort.',
+        ['Corne de brume', 'Le coup étourdit brièvement et inflige 40 % de dégâts aux fantômes à côté.'], ['Lentille de Fresnel', 'Les fantômes sous 35 % de vie se dissipent juste après le coup (sauf les boss).']],
     },
     ghosts: {
       gruebel: ['Fantôme ruminant', 'Un fantôme tout à fait ordinaire.'],
@@ -505,6 +517,7 @@ const C = {
       abwehr: ['Carapace', 'Porte un bouclier. Les étincelles le brisent plus vite.'],
       schleife: ['Boucle de rumination', 'Soigne les fantômes proches. Sensible aux étincelles.'],
       verdraengt: ['Refoulement', 'Invisible. Ne peut être attaqué qu’à portée d’un journal intime.'],
+      flug: ['Coq-à-l’âne', 'Vole en ligne droite de l’armoire au lit, par-dessus tout. La chaleur l’atteint mal.'],
       grossalb: ['Le Grand Cauchemar', 'Boss final de la dernière nuit. Appelle des renforts trois fois. Coûte 10 de calme.'],
       albtraum: ['Cauchemar', 'Boss. Impossible à ralentir, invoque des fantômes. Coûte 5 de calme.'],
     },
@@ -526,11 +539,13 @@ const C = {
       news: ['Alerte info', 'Soigne les fantômes proches de 20 % et réduit leurs dégâts subis de 30 % pendant 6 s.', '+20 % soin, −30 % dégâts'],
       alarm: ['Réveil', 'Sonne fort : tous les fantômes du plateau vont 25 % plus vite pendant 12 s.', 'tous +25 % vitesse'],
     },
+    rarity: { 0: ['Commune'], 1: ['Rare'], 2: ['Épique'], 3: ['Légendaire'] },
+    tstats: { power: ['de puissance'], range: ['de portée'], speed: ['de cadence'] },
     diffs: {
-      easy: ['Facile', 'Moins de fantômes, pas de vagues qui grandissent, bonus de téléphone plus faibles et plus courts, 25 de calme.'],
+      easy: ['Facile', 'Moins de fantômes, pas de vagues qui grandissent, bonus de téléphone plus faibles et plus courts, 20 % de courage en plus, cases spéciales surtout bonnes, 25 de calme.'],
       normal: ['Normal', 'Les vagues grandissent jusqu’à 1,8×. Bonus de téléphone habituels, 20 de calme.'],
-      hard: ['Difficile', '25 % de fantômes en plus, vagues jusqu’à 2,5×, bonus de téléphone 30 % plus forts, 20 de calme.'],
-      nightmare: ['Cauchemar', '50 % de fantômes en plus, vagues jusqu’à 3× qui ne diminuent jamais, bonus de téléphone 30 % plus forts et permanents, 15 de calme.'],
+      hard: ['Difficile', '25 % de fantômes en plus, vagues jusqu’à 2,5×, bonus de téléphone 30 % plus forts, 10 % de courage en moins, plus de mauvaises cases, chaque nuit une tour coûte plus et une autre moins, 20 de calme.'],
+      nightmare: ['Cauchemar', '50 % de fantômes en plus, vagues jusqu’à 3× qui ne diminuent jamais, bonus de téléphone 30 % plus forts et permanents, 20 % de courage en moins, cases surtout mauvaises, tours plus chères et parfois une bloquée, 15 de calme.'],
     },
     events: {
       klopf: ['Une pensée frappe', 'Laisse-la entrer : +{mut} courage, mais jusqu’à la fin de la nuit chaque vague amène 2 ombres de plus.'],
@@ -577,6 +592,8 @@ C.de = {
   weather: Object.fromEntries(Object.entries(WEATHER).map(([k, d]) => [k, [d.name, d.info]])),
   phones: Object.fromEntries(Object.entries(PHONES).map(([k, d]) => [k, [d.name, d.info, d.fx]])),
   diffs: Object.fromEntries(Object.entries(DIFFS).map(([k, d]) => [k, [d.name, d.info]])),
+  rarity: Object.fromEntries(Object.entries(RARITY).map(([k, d]) => [k, [d.name]])),
+  tstats: Object.fromEntries(Object.entries(TILE_STATS).map(([k, d]) => [k, [d.name]])),
   events: Object.fromEntries(Object.entries(EVENTS).map(([k, d]) => [k, [d.name, d.info]])),
   charms: Object.fromEntries(Object.entries(CHARMS).map(([k, d]) => [k, [d.name, d.info]])),
   dtypes: Object.fromEntries(Object.entries(DTYPES).map(([k, d]) => [k, d.name])),
@@ -598,8 +615,8 @@ export function setLang(l) {
     d.paths.a.name = a[0]; d.paths.a.desc = a[1]; d.paths.b.name = b[0]; d.paths.b.desc = b[1];
   }
   for (const k in GHOSTS) { const [name, info] = (k === 'gold' ? c.gold : c.ghosts[k]) || base.ghosts[k]; GHOSTS[k].name = name; GHOSTS[k].info = info; }
-  for (const [obj, key] of [[WEATHER, 'weather'], [PHONES, 'phones'], [DIFFS, 'diffs'], [EVENTS, 'events'], [CHARMS, 'charms']]) {
-    for (const k in obj) { const [name, info, fx] = (c[key] || {})[k] || base[key][k]; obj[k].name = name; obj[k].info = info; if (fx) obj[k].fx = fx; }
+  for (const [obj, key] of [[WEATHER, 'weather'], [PHONES, 'phones'], [DIFFS, 'diffs'], [RARITY, 'rarity'], [TILE_STATS, 'tstats'], [EVENTS, 'events'], [CHARMS, 'charms']]) {
+    for (const k in obj) { const [name, info, fx] = (c[key] || {})[k] || base[key][k]; obj[k].name = name; if (info !== undefined) obj[k].info = info; if (fx) obj[k].fx = fx; }
   }
   WHISPERS.splice(0, WHISPERS.length, ...c.whispers);
   if (typeof document !== 'undefined') document.documentElement.lang = cur;
@@ -625,7 +642,7 @@ export const _check = () => {
     for (const k of Object.keys(S.de)) if (!(k in S[l])) miss.push(l + ':' + k);
     for (const k in TOWERS) if (!C[l].towers[k]) miss.push(l + ':tower:' + k);
     for (const k in GHOSTS) if (!(k === 'gold' ? C[l].gold || C[l].ghosts.gold : C[l].ghosts[k])) miss.push(l + ':ghost:' + k);
-    for (const key of ['weather', 'phones', 'diffs', 'events', 'charms']) for (const k in { weather: WEATHER, phones: PHONES, diffs: DIFFS, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
+    for (const key of ['weather', 'phones', 'diffs', 'rarity', 'tstats', 'events', 'charms']) for (const k in { weather: WEATHER, phones: PHONES, diffs: DIFFS, rarity: RARITY, tstats: TILE_STATS, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
     if (l !== 'de') for (const k of ACH_ORDER) if (!C[l].ach[k]) miss.push(l + ':ach:' + k);
     if (C[l].whispers.length !== C.de.whispers.length) miss.push(l + ':whispers');
   }

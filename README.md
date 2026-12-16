@@ -57,12 +57,13 @@ verbessert werden kann.
 
 | Turm | Kosten | Art | Was er tut | Pfad A | Pfad B |
 |---|---|---|---|---|---|
-| Nachtlicht | 50 | Licht | schnell, ein Ziel | Zwillingslicht: 2 (IV: 3) Ziele | Glimmen: Brennschaden 3 s |
-| Ruhiger Atem | 65 | – | kein Schaden, bremst 20 % (bis 35 %) | Tiefer Atem: viel größere Reichweite | Innehalten: hält alle 4 s den stärksten Geist 1 s (IV: 1,5 s) an |
-| Lichterkette | 90 | Funken | springt zu 3 Geistern, Schilde ×2 | Lange Kette: +2 (IV: +4) Sprünge | Kurzschluss: Schilde ×4, betäubt kurz |
-| Wärmflasche | 85 | Wärme | Fläche rundherum, kurze Reichweite | Heizdecke: größerer Bereich | Glühend heiß: +50 % Schaden |
-| Taschenlampe | 120 | Licht | großer Strahl, große Reichweite, langsam | Fokus: doppelter Schaden, gegen Bosse dreifach | Durchleuchten: trifft alles auf der Linie |
-| Tagebuch | 75 | – | deckt Unsichtbare auf, +25 % Schaden in Reichweite | Weitblick: größere Reichweite | Klarheit: +20 % mehr Schaden |
+| Nachtlicht | 50 | Licht | schnell, ein Ziel | Geschwisterlicht: 2 (IV: 3) Ziele | Nachglühen: Brennschaden 3 s |
+| Ruhiger Atem | 65 | – | kein Schaden, bremst 20 % (bis 35 %) | Bauchatmung: viel größere Reichweite | Luft anhalten: hält alle 4 s den stärksten Geist 1 s (IV: 1,5 s) an |
+| Lichterkette | 90 | Funken | springt zu 3 Geistern, Schilde ×2 | Ganzer Weihnachtsbaum: +2 (IV: +4) Sprünge | Sicherung raus: Schilde ×4, betäubt kurz |
+| Wärmflasche | 85 | Wärme | Fläche rundherum, kurze Reichweite | Kuschelhöhle: größerer Bereich | Frisch aufgebrüht: +50 % Schaden |
+| Taschenlampe | 120 | Licht | großer Strahl, große Reichweite, langsam | Unterm Bett nachsehen: doppelter Schaden, gegen Bosse dreifach | Röntgenblick: trifft alles auf der Linie |
+| Tagebuch | 75 | – | deckt Unsichtbare auf, +25 % Schaden in Reichweite | Gedankenkarte: größere Reichweite | Schwarz auf Weiß: +20 % mehr Schaden |
+| Leuchtturm | 140 | Licht | ganzes Zimmer außer 2 Feldern davor, sehr langsam, sehr harter Treffer | Nebelhorn: betäubt 1 s (IV: 1,5 s), 40 % Schaden daneben | Fresnel-Linse: unter 35 % (IV: 45 %) Leben sofort aufgelöst, außer Bosse |
 
 ### Geister
 
@@ -76,6 +77,7 @@ verbessert werden kann.
 | Sorgenwolke | 4 | groß, langsam, platzt in 5 Flüstern, kostet 2 Ruhe | Funken −40 %, Licht +25 % |
 | Grübelschleife | 5 | heilt Geister in der Nähe | Licht −25 %, Funken +30 % |
 | Verdrängung | 5 | unsichtbar, nur in Reichweite eines Tagebuchs angreifbar | – |
+| Gedankensprung | 5 | fliegt in Luftlinie vom Schrank zum Bett, über alles hinweg | Wärme −30 % |
 | Albtraum | 1 | Boss am Ende jeder Nacht, nicht zu bremsen, ruft bei 50 % und 25 % Leben Geister, kostet 5 Ruhe | Licht −20 % |
 
 Über jedem Geist steht immer ein Lebensbalken: grau, solange er nur läuft, kräftig rot, wenn ein Turm auf ihn zielt oder ihn trifft. Die Abwehr hat darüber einen blauen Schildbalken.
@@ -88,6 +90,9 @@ Manche Geister flüstern beim Auftauchen einen Gedanken („Hab ich den Herd aus
 - **Lichtschalter** (L): einmal pro Nacht ab Welle 3. 5 s lang sind alle Geister halb so schnell und sichtbar.
 - **Kram wegräumen:** Kram anklicken, für 25 + 5 × Nacht Mut wird das Feld bebaubar.
 - **Schwierigkeit:** Einfach, Normal, Hart, Nightmare. Wird beim neuen Durchlauf gewählt (oder im ⚙-Menü, das startet neu). Ändert Geister pro Welle (75/100/125/150 %), mitwachsende Wellen (aus / bis 1,8× / bis 2,5× / bis 3× und nie weniger), Handy-Buffs (70 % und halbe Dauer / normal / 130 % / 130 % und dauerhaft) und Start-Ruhe (25/20/20/15). Das tägliche Zimmer ist immer Normal. Für die Stufe in der Bestenliste einmal `supabase/difficulty.sql` ausführen.
+- **Besondere Felder (ab Nacht 5):** Felder mit viel Weg in der Nähe können einen Buff (▲) oder Debuff (▼) für den Turm darauf haben: Stärke, Reichweite oder Tempo. Seltenheit Gewöhnlich/Selten/Episch/Legendär (Ring-Farbe) bestimmt die Stärke. Je Nacht neu gewürfelt, Maus drüber oder antippen zeigt den Effekt. Je schwerer die Stufe, desto öfter Debuffs und desto stärker.
+- **Turmpreise (Hart/Nightmare):** Jede Nacht kostet ein Turm mehr (+30/+50 %) und einer 15 % weniger, auf Nightmare ist manchmal einer gesperrt.
+- **Mut je Stufe:** Einfach +20 %, Hart −10 %, Nightmare −20 %.
 - **Mitwachsende Wellen:** Nach jeder Welle wird gemessen, wie weit die Geister im Schnitt kamen (Schrank = 0 %, Bett = 100 %). Unter 50 % kommen in der nächsten Welle mehr Geister, darüber weniger: bei 25 % Weg etwa +50 % Geister, höchstens ±50 % pro Welle, insgesamt ab 70 % bis zur Obergrenze der Schwierigkeit, über Nächte hinweg. Zusätzliche Geister (auch die Schatten aus „Ein Gedanke klopft an“) geben keinen Mut. Oben bei „Nächste Welle“ steht der aktuelle Wert.
 - **Talismane:** Was man schon hat, wird pro Stück nur ein Drittel so oft angeboten. Gleiche stapeln abnehmend (1 → 1×, 2 → 1,5×, 3 → 1,75×).
 - **Neue Version:** Auf GitHub Pages prüft das Spiel nach jeder Welle `version.json` und fragt, ob neu geladen werden soll.
