@@ -20,7 +20,14 @@ Bei größeren Änderungen die Versionsnummer in `index.html` und `package.json`
 Ein Finger dreht die Kamera, zwei Finger zoomen und schieben. Im Hochformat schaut die Kamera von der Seite, damit
 die lange Seite des Zimmers das Handy ausfüllt. Geister in der Vorschau antippen zeigt ihre Resistenzen.
 
-**Bedienung (Computer):** Turm unten wählen (oder Tasten 1–6), dann auf ein freies Feld klicken (mit Umschalt mehrere hintereinander).
+**Bedienung (Computer):** Turm im Kaufmenü rechts wählen (oder Tasten 1–7 in Listenreihenfolge), dann auf ein freies Feld klicken (mit Umschalt mehrere hintereinander).
+Das Kaufmenü ist zugeklappt schmal (Name, Preis, Taste); „◂ Lichter“ klappt es auf, mit Kategorien (Licht, Funken, Wärme, Hilfe),
+die in der einen Liste an die passende Stelle springen, und mit Beschreibungen. Neue Türme sortieren sich über ihre Schadensart ein.
+Oben links „Welle & Nacht“: was noch kommt, Handy-Buffs, Turmpreise und Geister-Buffs der Nacht. Erscheint zu Beginn jeder Nacht
+und Welle 6 s lang, sonst per Klick; 📌 heftet es an. Der Auto-Knopf füllt einen Ring bis zum Start der nächsten Welle.
+Im Menü (⚙ Menü) gibt es „Grafik: einfach“: ohne Schatten, volle statt Retina-Pixel, weniger Partikel, kein Regen, keine Irrlichter
+(Kantenglättung ab dem nächsten Laden). Ruckelt eine Welle länger unter 30 Bildern pro Sekunde, weist das Spiel einmal darauf hin.
+Leistung: Die Schattenkarte wird nur bei Änderungen (Türme, Kram, Wände) und sonst 4× pro Sekunde neu gezeichnet, Geister werfen keinen Schatten.
 Turm anklicken zum Verbessern (U), Verkaufen (V) und Ziel wählen. Leertaste startet die nächste Welle, F ändert das Tempo,
 P pausiert, I blendet die Beschreibungen unter den Lichtern ein und aus. Kamera: ziehen dreht, Mausrad zoomt, rechte Maustaste schiebt.
 

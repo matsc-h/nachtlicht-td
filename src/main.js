@@ -36,11 +36,18 @@ function scheduleCloud(now) {
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- three.js Grundgerüst
-const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+// Einfache Grafik (⚙): ohne Schatten, volle Pixel statt Retina, weniger Partikel, kein Regen und keine Irrlichter.
+// Kantenglättung lässt sich nur beim Start festlegen, sie greift also ab dem nächsten Laden.
+const renderer = new WebGLRenderer({ antialias: !save.low, powerPreference: 'high-performance' });
+renderer.setPixelRatio(save.low ? 1 : Math.min(2, devicePixelRatio));
 renderer.outputColorSpace = SRGBColorSpace;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !save.low;
 renderer.shadowMap.type = PCFShadowMap;
+// Die Schattenkarte wird nur neu gezeichnet, wenn sich etwas Schattenwerfendes ändert (Türme, Wände, Kram),
+// sonst kostet sie jedes Bild noch einmal alle Draw-Calls.
+renderer.shadowMap.autoUpdate = false;
+let shadowDirty = true, shadowT = 0, shadowSig = '';
+const dirtyShadow = () => { shadowDirty = true; };
 renderer.domElement.id = 'view';
 document.body.prepend(renderer.domElement);
 
@@ -72,12 +79,14 @@ function resize() {
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  viewOffset();
   if (typeof game !== 'undefined' && game) fitCamera();
 }
 // Kamera so stellen, dass das ganze Zimmer zu sehen ist. Im Hochformat von der Seite, damit die lange Seite
 // der Karte von oben nach unten läuft und das Handy ausgenutzt wird.
 function fitCamera() {
-  const L = game.level, aspect = camera.aspect;
+  // Nur der Teil neben dem Kaufmenü zählt
+  const L = game.level, aspect = camera.aspect * (1 - sideW() / innerWidth);
   const portrait = aspect < 0.85;
   const across = (portrait ? L.H : L.W) + 2, deep = (portrait ? L.W : L.H) + 2;
   const v = MathUtils.degToRad(camera.fov / 2), hz = Math.atan(Math.tan(v) * aspect);
@@ -180,6 +189,7 @@ function buildWorld() {
     for (let i = 0; i < n; i++) { pos[i * 3] = (r() - 0.5) * (L.W + 4); pos[i * 3 + 1] = r() * 9; pos[i * 3 + 2] = (r() - 0.5) * (L.H + 4); }
     const geo = new BufferGeometry(); geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
     rain = new Points(geo, new PointsMaterial({ color: 0x9fb8ff, size: 0.06, transparent: true, opacity: 0.55, depthWrite: false }));
+    rain.visible = !save.low;
     world.add(rain);
   }
   moon.intensity = game.weather === 'vollmond' ? 2.6 : game.weather === 'nebel' ? 1.1 : 1.6;
@@ -223,6 +233,7 @@ function buildWorld() {
   wisps = new InstancedMesh(new SphereGeometry(0.06, 8, 6), new MeshBasicMaterial({ color: 0xc8a8ff, transparent: true, opacity: 0.8 }), count);
   wisps.userData.items = [];
   L.routes.forEach((ro) => { for (let i = 0; i < 6; i++) wisps.userData.items.push({ ro, d: (i / 6) * ro.len }); });
+  wisps.visible = !save.low;
   world.add(wisps);
 
   // Markierung unter dem Mauszeiger und Reichweitenring
@@ -365,7 +376,9 @@ function updateWalls(dt) {
     // Wand zeigt zur Kamera: flach machen, damit sie nichts verdeckt
     const front = w.n.dot(cam) > 0.25;
     const target = front ? 0.12 : 1;
+    if (Math.abs(target - w.h) < 0.002) continue;
     w.h += (target - w.h) * Math.min(1, dt * 6);
+    shadowDirty = true;
     w.body.scale.y = w.h; w.body.position.y = (WALL_H * w.h) / 2;
     w.decor.visible = w.h > 0.8;
   }
@@ -447,7 +460,8 @@ function buildGhostLook(type, def, g) {
   const glow = type === 'gold' ? 1 : type === 'schatten' || def.boss ? 0.15 : 0.35;
   const opacity = { schatten: 0.95, verdraengt: 0.55, wolke: 0.88, abwehr: 0.95, albtraum: 0.95 }[type] ?? 0.82;
   const mat = std(def.color, { emissive: def.color, emissiveIntensity: glow, transparent: true, opacity, roughness: 0.5 });
-  const part = (geo, x = 0, y = 0, z = 0, parent = g) => { const m = new Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  // Geister werfen keinen Schatten: sie leuchten selbst, und so muss die Schattenkarte nicht jedes Bild neu
+  const part = (geo, x = 0, y = 0, z = 0, parent = g) => { const m = new Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
   const dark = new MeshBasicMaterial({ color: 0x111118 });
   const eyes = (x, y, spread, sc, color = 0x111118, parent = g) => {
     const em = color === 0x111118 ? dark : new MeshBasicMaterial({ color });
@@ -706,11 +720,18 @@ function refreshTower(t) {
 }
 
 // ---------------------------------------------------------------- Effekte
-function addFx(o, life, update) { world.add(o); fx.push({ o, life, max: life, update }); }
+// Obergrenze für gleichzeitige Effekte: bei vielen Türmen und Tempo ×3 entstehen sonst Hunderte Objekte pro Sekunde
+const fxMax = () => (save.low ? 50 : 160);
+function dropFx(i) { const f = fx[i]; world.remove(f.o); if (!sharedGeo.has(f.o.geometry)) f.o.geometry.dispose(); f.o.material.dispose(); fx.splice(i, 1); }
+function addFx(o, life, update) { while (fx.length >= fxMax()) dropFx(0); world.add(o); fx.push({ o, life, max: life, update }); }
+const beamGeo = new CylinderGeometry(1, 1, 1, 8, 1, true), fxRing = new RingGeometry(0.88, 1, 40);
+const sharedGeo = new Set([beamGeo, fxRing]);
 const boltGeo = new SphereGeometry(0.09, 10, 8);
+sharedGeo.add(boltGeo);
 function beamBetween(a, b, color, width, life) {
   const len = a.distanceTo(b);
-  const m = new Mesh(new CylinderGeometry(width, width, len, 8, 1, true), new MeshBasicMaterial({ color, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
+  const m = new Mesh(beamGeo, new MeshBasicMaterial({ color, transparent: true, opacity: 0.9, blending: AdditiveBlending, depthWrite: false }));
+  m.scale.set(width, len, width);
   m.position.copy(a).add(b).multiplyScalar(0.5);
   m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), b.clone().sub(a).normalize());
   addFx(m, life, (f, k) => { m.material.opacity = 0.9 * k; });
@@ -727,6 +748,7 @@ function zigzag(a, b, color) {
   addFx(l, 0.18, (f, k) => { l.material.opacity = k; });
 }
 function puff(pos, color, n = 8) {
+  if (save.low) n = Math.ceil(n / 3);
   for (let i = 0; i < n; i++) {
     const m = new Mesh(boltGeo, new MeshBasicMaterial({ color, transparent: true, blending: AdditiveBlending, depthWrite: false }));
     m.position.copy(pos);
@@ -753,6 +775,13 @@ function makePhone(p) {
 }
 function removePhone(id) { const v = phoneViews.get(id); if (v) { world.remove(v.g); phoneViews.delete(id); } }
 
+// Geist entfernen und seine eigenen Materialien freigeben (Geometrien sind geteilt)
+function dropGhost(id) {
+  const v = ghostViews.get(id);
+  if (!v) return;
+  world.remove(v.root); ghostViews.delete(id);
+  v.root.traverse((o) => { if (o.material) o.material.dispose(); });
+}
 function handleEvents() {
   for (const e of game.events) {
     if (e.t === 'spawn' || e.t === 'split') {
@@ -784,23 +813,23 @@ function handleEvents() {
       sfx('chain');
     } else if (e.t === 'ping') {
       const d = PHONES[e.p.kind], R = d.global ? Math.max(game.level.W, game.level.H) * 0.75 : PHONE_R;
-      const ring = new Mesh(new RingGeometry(0.88, 1, 48), new MeshBasicMaterial({ color: d.color, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+      const ring = new Mesh(fxRing, new MeshBasicMaterial({ color: d.color, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
       ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(e.p.x, e.p.y, 0.06));
       addFx(ring, d.global ? 1.4 : 0.8, (f, k) => { ring.scale.setScalar(0.2 + (1 - k) * R); ring.material.opacity = k * 0.8; });
       sfx(e.p.kind === 'alarm' ? 'alarm' : 'ping');
     } else if (e.t === 'pulse') {
-      const ring = new Mesh(new RingGeometry(0.9, 1, 48), new MeshBasicMaterial({ color: 0x7fd8c8, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+      const ring = new Mesh(fxRing, new MeshBasicMaterial({ color: 0x7fd8c8, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
       ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(e.tower.x, e.tower.y, 0.05));
       addFx(ring, 0.9, (f, k) => { ring.scale.setScalar(0.3 + (1 - k) * e.range); ring.material.opacity = k * 0.7; });
       const v = towerViews.get(e.tower.id); if (v) v.pulse = 1;
     } else if (e.t === 'splash') {
-      const ring = new Mesh(new RingGeometry(0.85, 1, 40), new MeshBasicMaterial({ color: 0xff8a4c, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+      const ring = new Mesh(fxRing, new MeshBasicMaterial({ color: 0xff8a4c, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
       ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(e.tower.x, e.tower.y, 0.08));
       addFx(ring, 0.4, (f, k) => { ring.scale.setScalar(0.2 + (1 - k) * e.range); ring.material.opacity = k * 0.8; });
       const v = towerViews.get(e.tower.id); if (v) v.pop = 1.12;
       sfx('chain');
     } else if (e.t === 'heal') {
-      const ring = new Mesh(new RingGeometry(0.9, 1, 32), new MeshBasicMaterial({ color: 0x7fe0b0, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
+      const ring = new Mesh(fxRing, new MeshBasicMaterial({ color: 0x7fe0b0, transparent: true, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
       ring.rotation.x = -Math.PI / 2; ring.position.copy(toWorld(e.g.x, e.g.y, 0.06));
       addFx(ring, 0.7, (f, k) => { ring.scale.setScalar(0.2 + (1 - k) * 1.5); ring.material.opacity = k * 0.6; });
     } else if (e.t === 'shieldBreak') {
@@ -817,13 +846,13 @@ function handleEvents() {
       } else sfx('pop');
     } else if (e.t === 'leak') {
       const v = ghostViews.get(e.g.id);
-      if (v) { world.remove(v.root); ghostViews.delete(e.g.id); }
+      if (v) dropGhost(e.g.id);
       bedView.shake = 0.5;
       flash();
       sfx('leak');
     } else if (e.t === 'goldGone') {
       const v = ghostViews.get(e.g.id);
-      if (v) { world.remove(v.root); ghostViews.delete(e.g.id); }
+      if (v) dropGhost(e.g.id);
     } else if (e.t === 'light') {
       sfx('light'); banner(tr('lightOn'), 1200); unlock('light');
     } else if (e.t === 'phone') {
@@ -977,7 +1006,7 @@ function updateSight() {
 
 addEventListener('keydown', (e) => {
   if (!game || e.target.closest('input,textarea')) return;
-  const keys = TOWER_ORDER;
+  const keys = barOrder();
   if (e.key >= '1' && e.key <= String(keys.length)) setBuild(keys[+e.key - 1]);
   // Leertaste pausiert (auch wenn gerade ein Knopf den Fokus hat, sonst würde der zusätzlich ausgelöst), Enter startet die Welle
   else if (e.key === ' ') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); togglePause(); }
@@ -993,10 +1022,40 @@ addEventListener('keydown', (e) => {
 
 // ---------------------------------------------------------------- Oberfläche
 const fmt = (n) => Math.floor(n).toLocaleString(locale());
+// Kaufmenü: eine Liste, nach Schadensart gruppiert. Zugeklappt nur Name und Preis, aufgeklappt mit
+// Kategorien zum Springen und Beschreibungen. Neue Türme sortieren sich über ihre Schadensart von selbst ein.
+const CATS = ['licht', 'funken', 'waerme', 'hilfe'];
+const catOf = (k) => TOWERS[k].dtype || 'hilfe';
+const catName = (c) => (c === 'hilfe' ? tr('catHelp') : DTYPES[c].name);
+const catColor = (c) => (c === 'hilfe' ? '#9fd8c8' : DTYPES[c].color);
+// Reihenfolge der Liste = Reihenfolge der Zifferntasten
+const barOrder = () => CATS.flatMap((c) => TOWER_ORDER.filter((k) => catOf(k) === c));
+function setShop(open) {
+  save.shopOpen = !!open; store();
+  $('towers').classList.toggle('open', save.shopOpen);
+  $('shopToggle').setAttribute('aria-expanded', String(save.shopOpen));
+  viewOffset();
+  if (game) fitCamera();
+}
 function buildBar() {
   const bar = $('towers');
-  bar.innerHTML = '';
-  TOWER_ORDER.map((k) => [k, TOWERS[k]]).forEach(([k, d], i) => {
+  bar.innerHTML = `<div class="thead"><button id="shopToggle" class="small" aria-expanded="false" title="${tr('tShop')}"><span class="chev" aria-hidden="true">◂</span> ${tr('shop')}</button>
+    <div class="tcats">${CATS.filter((c) => TOWER_ORDER.some((k) => catOf(k) === c)).map((c) => `<button class="small" data-cat="${c}" style="--c:${catColor(c)}">${catName(c)}</button>`).join('')}</div></div><div class="tlist" id="tlist"></div>`;
+  const list = $('tlist');
+  $('shopToggle').onclick = () => setShop(!save.shopOpen);
+  bar.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => {
+    const h = list.querySelector(`[data-cath="${b.dataset.cat}"]`);
+    if (h) list.scrollTo({ top: h.offsetTop - list.offsetTop, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }));
+  bar.classList.toggle('open', !!save.shopOpen);
+  $('shopToggle').setAttribute('aria-expanded', String(!!save.shopOpen));
+  let cat = null;
+  barOrder().map((k) => [k, TOWERS[k]]).forEach(([k, d], i) => {
+    if (catOf(k) !== cat) {
+      cat = catOf(k);
+      const h = document.createElement('div'); h.className = 'tcat'; h.dataset.cath = cat; h.style.setProperty('--c', catColor(cat)); h.textContent = catName(cat);
+      list.appendChild(h);
+    }
     const b = document.createElement('button');
     b.className = 'tbtn'; b.dataset.type = k; b.setAttribute('aria-pressed', 'false');
     b.style.setProperty('--c', '#' + d.color.toString(16).padStart(6, '0'));
@@ -1005,8 +1064,15 @@ function buildBar() {
     b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${locked ? `<em class="lock">${tr('locked')}</em>` : `<span class="${cm}">${cost}</span>`} ${tr('sMut')}${d.dtype ? ` · <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i>` : ''}</span><kbd>${i + 1}</kbd><small class="tdesc">${d.desc}</small>`;
     b.title = d.desc;
     b.onclick = () => setBuild(k);
-    bar.appendChild(b);
+    list.appendChild(b);
   });
+  viewOffset();
+}
+// Am Rechner sitzt das Kaufmenü rechts: das Zimmer rückt um die halbe Breite nach links, damit nichts verdeckt wird
+function sideW() { const bar = document.getElementById('towers'); return bar && !isSmall() ? bar.offsetWidth + 12 : 0; }
+function viewOffset() {
+  const w = innerWidth, h = innerHeight, side = sideW();
+  if (side) camera.setViewOffset(w, h, side / 2, 0, w, h); else camera.clearViewOffset();
 }
 const targetNames = () => ({ first: tr('tFirst'), last: tr('tLast'), strong: tr('tStrong') });
 const ROMAN = ['I', 'II', 'III', 'IV'];
@@ -1192,7 +1258,25 @@ function renderHud() {
 function startWave() {
   if (!game || !game.startWave()) return;
   sfx('start');
+  flashInfo();
 }
+// Liste oben links (Welle, Buffs, Preise): zum Start kurz zeigen, sonst über den Knopf ein- oder anheften
+let infoT = 0, infoOpen = false, infoShown = null;
+const INFO_FLASH = 6;
+function flashInfo() { infoT = INFO_FLASH; }
+function updateInfo(dt) {
+  if (!paused && !$('overlay').classList.contains('on')) infoT = Math.max(0, infoT - dt);
+  const on = !!(save.infoPin || infoOpen || infoT > 0);
+  if (on === infoShown) return;
+  infoShown = on;
+  $('next').classList.toggle('off', !on);
+  $('infoToggle').setAttribute('aria-expanded', String(on));
+  hudCache = '';
+}
+$('infoToggle').onclick = () => { const on = infoShown; infoOpen = !on; infoT = 0; if (on && save.infoPin) { save.infoPin = false; store(); infoPinLabel(); } };
+const infoPinLabel = () => { $('infoPin').setAttribute('aria-pressed', String(!!save.infoPin)); };
+$('infoPin').onclick = () => { save.infoPin = !save.infoPin; if (!save.infoPin) infoOpen = false; store(); infoPinLabel(); };
+infoPinLabel();
 function useLight() {
   if (!game) return;
   if (!game.useLight()) { if (game.state === 'wave' && !game.light.used) showTip(tr('lightLater')); return; }
@@ -1347,14 +1431,50 @@ $('pauseBtn').onclick = togglePause;
 const applyInfo = () => { document.body.classList.toggle('noinfo', !save.info); $('infoBtn').setAttribute('aria-pressed', String(save.info)); };
 $('infoBtn').onclick = () => { save.info = !save.info; store(); applyInfo(); };
 applyInfo();
-$('autoChk').checked = save.auto;
-$('autoChk').onchange = (e) => { save.auto = e.target.checked; store(); };
+// Auto-Knopf: ein Ring füllt sich bis zum Start der nächsten Welle, während der Welle dreht er sich
+const autoLabel = () => { $('autoBtn').setAttribute('aria-pressed', String(!!save.auto)); };
+$('autoBtn').onclick = () => { save.auto = !save.auto; autoT = 0; store(); autoLabel(); };
+autoLabel();
+let autoP = -1, autoRun = null;
+function autoRing(limit) {
+  const run = !!(save.auto && game && game.state === 'wave');
+  const p = save.auto && game && game.state === 'build' ? Math.min(1, autoT / limit) : 0;
+  if (run !== autoRun) { autoRun = run; $('autoBtn').classList.toggle('run', run); }
+  if (Math.abs(p - autoP) > 0.004 || (p === 0) !== (autoP === 0)) { autoP = p; $('autoBtn').querySelector('.ring').style.setProperty('--p', p.toFixed(3)); }
+}
 // Auf dem Handy nur Kurzform (×2, Lautsprecher), damit der Wellen-Knopf Platz hat
 const soundLabel = () => { const m = isMuted(), l = m ? tr('soundOff') : tr('soundOn'); $('soundBtn').innerHTML = `<span class="long">${l}</span><span class="short">${m ? '🔇' : '🔊'}</span>`; $('soundBtn').title = l; };
 function pauseLabel() { const l = paused ? tr('resume') : tr('pause'); $('pauseBtn').innerHTML = `<span class="ico ${paused ? 'play' : 'pause'}"></span><span class="long"> ${l}</span>`; $('pauseBtn').title = l + ' (P)'; $('pauseBtn').setAttribute('aria-pressed', String(paused)); }
 function speedLabel() { const l = tr('speed', { s: speed }); $('speedBtn').innerHTML = `<span class="long">${l.replace(/×\d+$/, '')}</span>×${speed}`; $('speedBtn').title = l; }
 $('soundBtn').onclick = () => { setMuted(!isMuted()); soundLabel(); };
 soundLabel();
+// Grafik: voll oder einfach. Wirkt sofort (Kantenglättung erst nach dem nächsten Laden).
+const gfxLabel = () => { const l = save.low ? tr('gfxLow') : tr('gfxFull'); $('gfxBtn').textContent = l; $('gfxBtn').title = tr('tGfx'); $('gfxBtn').setAttribute('aria-pressed', String(!!save.low)); };
+function setLow(on) {
+  save.low = !!on; store();
+  document.body.classList.toggle('low', save.low);
+  renderer.setPixelRatio(save.low ? 1 : Math.min(2, devicePixelRatio));
+  renderer.shadowMap.enabled = !save.low;
+  shadowDirty = true;
+  // Materialien müssen mit/ohne Schatten neu übersetzt werden
+  scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (m.needsUpdate = true)); });
+  if (rain) rain.visible = !save.low;
+  if (wisps) wisps.visible = !save.low;
+  resize();
+  gfxLabel();
+}
+$('gfxBtn').onclick = () => setLow(!save.low);
+document.body.classList.toggle('low', !!save.low);
+gfxLabel();
+// Läuft es dauerhaft ruckelig, einmal auf die einfache Grafik hinweisen
+let fpsT = 0, fpsN = 0;
+function watchFps(dt) {
+  if (save.low || save.gfxHint || paused || !game || game.state !== 'wave') return;
+  fpsT += dt; fpsN++;
+  if (fpsT < 8) return;
+  if (fpsN / fpsT < 30) { save.gfxHint = true; store(); showTip(tr('gfxHint')); }
+  fpsT = 0; fpsN = 0;
+}
 
 // ---------------------------------------------------------------- Nächte
 function overlay(html) {
@@ -1369,6 +1489,7 @@ function startNight(night, bonus, seed = null, run = null) {
   overlay(null);
   if (seed == null) seed = (Math.random() * 2 ** 31) | 0;
   game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1, diff: save.diff || 'normal' });
+  flashInfo();
   if (run && run.night === night && run.seed === seed) restoreRun(run);
   save.night = night; save.bonus = bonus; save.seed = seed;
   if (!run) save.run = null;
@@ -1461,7 +1582,7 @@ let onTitle = false;
 function changeLang(l) {
   if (!LANGS[l]) return;
   save.lang = l; store(); setLang(l);
-  applyStatic(); soundLabel(); applyBuildLabel();
+  applyStatic(); soundLabel(); gfxLabel(); applyBuildLabel();
   $('langSel').value = lang();
   if (game) {
     buildBar();
@@ -1745,9 +1866,10 @@ function checkEnd() {
 
 // ---------------------------------------------------------------- Schleife
 const dummy = new Object3D();
-let last = performance.now(), autoT = 0;
+const aimed = new Set(), bk = [], PHONE_KEYS = Object.keys(PHONES);
+let last = performance.now(), autoT = 0, hudT = 0;
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   clock += dt;
   if (game) {
@@ -1759,15 +1881,27 @@ function frame(now) {
     const limit = game.offer ? OFFER_WAIT : 4;
     if (game.state === 'build' && save.auto && !paused) { autoT += dt; if (autoT > limit) { autoT = 0; startWave(); } } else autoT = 0;
     const oc = $('offerCount');
+    autoRing(limit);
+    updateInfo(dt);
     if (oc) oc.textContent = game.offer && save.auto && game.state === 'build' ? tr('offerAuto', { s: Math.max(0, Math.ceil(limit - autoT)) }) : '';
     animate(dt);
     heartbeat(dt);
-    renderHud();
+    watchFps(dt);
+    // Während der Welle reicht die Leiste ~8× pro Sekunde; sonst kostet das ständige Neuschreiben Layout-Zeit
+    hudT -= dt;
+    if (game.state !== 'wave' || paused || hudT <= 0) { hudT = 0.12; renderHud(); }
     checkEnd();
     snapshot();
   }
   updateBubbles(dt);
   controls.update();
+  if (renderer.shadowMap.enabled) {
+    // Schatten neu, wenn sich Türme oder Kram ändern, sonst nur 4× pro Sekunde (drehende Turmköpfe)
+    const sig = game ? game.towers.length + ':' + game.towers.reduce((a, t) => a + t.level, 0) + ':' + game.cleared.length + ':' + (world && world.id) : '';
+    if (sig !== shadowSig) { shadowSig = sig; shadowDirty = true; }
+    shadowT -= dt;
+    if (shadowDirty || shadowT <= 0) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; shadowT = 0.25; }
+  }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -1786,7 +1920,9 @@ function heartbeat(dt) {
 function animate(dt) {
   updateWalls(dt);
   const fdt = paused ? 0 : dt * (game.state === 'wave' ? speed : 1);
-  // Geister
+  // Geister: einmal pro Bild sammeln, auf wen gezielt wird (statt für jeden Geist alle Türme durchzugehen)
+  aimed.clear();
+  for (const t of game.towers) if (t.aim) aimed.add(t.aim);
   for (const g of game.ghosts) {
     const v = ghostViews.get(g.id);
     if (!v) continue;
@@ -1805,7 +1941,8 @@ function animate(dt) {
     v.body.material.color.setHex(tint);
     v.body.material.opacity = g.visible ? v.baseOpacity : 0.1 + 0.05 * Math.sin(clock * 5 + g.id);
     v.mark.visible = g.mark > 0 && g.visible;
-    const bk = g.bf ? Object.keys(PHONES).filter((k) => g.bf[k] > 0) : [];
+    bk.length = 0;
+    if (g.bf) for (const k of PHONE_KEYS) if (g.bf[k] > 0) bk.push(k);
     v.aura.visible = bk.length > 0 && g.visible;
     if (v.aura.visible) {
       // mehrere Buffs: Farbe wechselt reihum
@@ -1821,7 +1958,7 @@ function animate(dt) {
     // Lebensbalken immer da: grau beim Laufen, kräftig, solange ein Turm auf den Geist zielt oder ihn trifft
     v.bar.visible = g.visible;
     if (g.visible) {
-      const focus = game.towers.some((t) => t.aim === g) || (g.lastHit !== undefined && game.waveTime - g.lastHit < 0.6);
+      const focus = aimed.has(g) || (g.lastHit !== undefined && game.waveTime - g.lastHit < 0.6);
       v.bar.position.y = sc * 1.15 + 0.25;
       v.bar.quaternion.copy(camera.quaternion);
       v.bar.scale.setScalar(focus ? 1.55 : 1.2);
@@ -1847,7 +1984,7 @@ function animate(dt) {
       v.g.position.y += dt * 2;
       v.body.material.opacity = Math.max(0, v.dying * 1.6);
       v.bar.visible = false;
-      if (v.dying <= 0) { world.remove(v.root); ghostViews.delete(id); }
+      if (v.dying <= 0) dropGhost(id);
     }
   }
   // Türme
@@ -1881,11 +2018,11 @@ function animate(dt) {
   for (let i = fx.length - 1; i >= 0; i--) {
     const f = fx[i];
     f.life -= dt;
-    if (f.life <= 0) { world.remove(f.o); if (f.o.geometry !== boltGeo) f.o.geometry.dispose(); f.o.material.dispose(); fx.splice(i, 1); continue; }
+    if (f.life <= 0) { dropFx(i); continue; }
     f.update(f, f.life / f.max, dt);
   }
   // Irrlichter auf den Wegen (nur in der Bauphase deutlich)
-  const items = wisps.userData.items;
+  const items = save.low ? [] : wisps.userData.items;
   const showW = game.state === 'build' ? 1 : 0.25;
   wisps.material.opacity = MathUtils.lerp(wisps.material.opacity, 0.8 * showW, 0.05);
   items.forEach((w, i) => {
@@ -1895,7 +2032,7 @@ function animate(dt) {
     dummy.updateMatrix();
     wisps.setMatrixAt(i, dummy.matrix);
   });
-  wisps.instanceMatrix.needsUpdate = true;
+  if (items.length) wisps.instanceMatrix.needsUpdate = true;
   // Bett
   if (bedView.shake > 0) {
     bedView.shake -= dt;
@@ -1937,7 +2074,7 @@ function animate(dt) {
   if (flashT > 0) { flashT -= dt; boost = Math.max(boost, flashT > 0.2 || (flashT > 0.05 && flashT < 0.12) ? 1.3 : 0); }
   hemi.intensity = MathUtils.lerp(hemi.intensity, 0.9 + boost * 1.6, 0.25);
   amb.intensity = MathUtils.lerp(amb.intensity, 0.6 + boost * 1.0, 0.25);
-  if (rain) {
+  if (rain && !save.low) {
     const pa = rain.geometry.attributes.position;
     for (let i = 0; i < pa.count; i++) { let y = pa.getY(i) - dt * 9; if (y < 0) y += 9; pa.setY(i, y); }
     pa.needsUpdate = true;
@@ -1945,7 +2082,7 @@ function animate(dt) {
 }
 
 // Für Tests: Zugriff von außen
-window.NL = { get game() { return game; }, startDaily, unlock, achScreen, boardScreen, get save() { return save; }, lb: LB, titleScreen: () => titleScreen(), startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
+window.NL = { setLow, get game() { return game; }, startDaily, unlock, achScreen, boardScreen, get save() { return save; }, lb: LB, titleScreen: () => titleScreen(), startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
 
 // Beim Veröffentlichen ersetzt der Pages-Workflow __BUILD__ durch Commit und Zeit; lokal steht dort nichts.
 const isLocal = $('build').textContent.includes('__BUILD');
