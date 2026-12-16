@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.24.1', d: '2026-12-16',
+    de: ['Leuchtturm: Die Felder, die er wegen Kram nicht sieht, werden schon beim Platzieren rot angezeigt, nicht erst wenn er steht.'],
+    en: ['Lighthouse: the tiles it cannot see because of clutter are shown in red while you place it, not only once it stands.'],
+  },
+  {
     v: '0.24.0', d: '2026-12-16',
     de: [
       'Neues Startfenster: oben „Spielen“ (Weiter, Neuer Durchlauf, Tägliches Zimmer) mit kurzer Erklärung je Knopf, darunter „Mehr“, die Anleitung zum Aufklappen.',

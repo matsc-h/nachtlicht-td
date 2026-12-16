@@ -1134,12 +1134,24 @@ function select(t) {
   updateSight();
 }
 // Leuchtturm ausgewählt: Felder, die er wegen Kram nicht sieht, rötlich; die 2 Felder direkt davor grau
-let sightMesh = null;
-function updateSight() {
-  if (sightMesh) { sightMesh.parent && sightMesh.parent.remove(sightMesh); sightMesh.geometry.dispose(); sightMesh = null; }
+// Auch schon beim Platzieren: Vorschau für das Feld unter dem Zeiger
+let sightMesh = null, sightKey = '';
+function sightSource() {
+  if (!game) return null;
+  if (buildType && TOWERS[buildType].kind === 'snipe' && hoverTile && game.canBuild(hoverTile.x, hoverTile.y)) return { type: buildType, x: hoverTile.x, y: hoverTile.y, minRange: game.statsFor(buildType, 1, null, hoverTile.x, hoverTile.y).minRange, key: `p${hoverTile.x},${hoverTile.y}` };
   const t = selected;
-  if (!t || t.clutter || !game || TOWERS[t.type].kind !== 'snipe') return;
-  const L = game.level, minR = game.stats_(t).minRange, cells = [];
+  if (t && !t.clutter && TOWERS[t.type].kind === 'snipe') return { type: t.type, x: t.x, y: t.y, minRange: game.stats_(t).minRange, key: `s${t.id}:${t.level}${t.path || ''}` };
+  return null;
+}
+function syncSight() {
+  const src = sightSource();
+  const key = src ? src.key + '|' + game.cleared.length : '';
+  if (key !== sightKey) { sightKey = key; updateSight(src); }
+}
+function updateSight(t = sightSource()) {
+  if (sightMesh) { sightMesh.parent && sightMesh.parent.remove(sightMesh); sightMesh.geometry.dispose(); sightMesh = null; }
+  if (!t || !game) return;
+  const L = game.level, minR = t.minRange, cells = [];
   for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) {
     if ((x === t.x && y === t.y) || game.tileAt(x, y) === CLUTTER) continue;
     const near = (x - t.x) ** 2 + (y - t.y) ** 2 < minR * minR;
@@ -2356,6 +2368,7 @@ function animate(dt) {
   } else { bedView.g.rotation.z = 0; bedView.glow.material.color.setHex(0xffd28a); }
   bedView.glow.material.opacity = 0.35 + Math.min(1, game.ruhe / 20) * 0.35;
   // Bau-Vorschau
+  syncSight();
   let showRange = null;
   if (hoverTile && buildType) {
     const ok = game.canBuild(hoverTile.x, hoverTile.y) && game.mut >= TOWERS[buildType].cost;
