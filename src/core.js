@@ -348,10 +348,10 @@ export const WEATHER = {
 // Welche Art kommt, sieht man erst, wenn es auf dem Boden liegt.
 export const PHONES = {
   msg: { name: 'Nachricht', info: 'Geister in der Nähe werden 6 s lang 40 % schneller.', fx: '+40 % Tempo', color: 0x6fb8ff, dur: 6, every: 3.5, from: 2, w: 3 },
-  call: { name: 'Anruf', info: 'Geister in der Nähe bekommen 10 s lang ein Schild von 30 % ihrer Leben.', fx: 'Schild 30 %', color: 0x6fe0a0, dur: 10, every: 5, from: 3, w: 2 },
+  call: { name: 'Anruf', info: 'Geister in der Nähe bekommen 10 s lang ein Schild von 30 % ihrer Leben.', fx: '+30 % Schild', color: 0x6fe0a0, dur: 10, every: 5, from: 3, w: 2 },
   feed: { name: 'Feed', info: 'Geister in der Nähe werden 8 s lang unsichtbar. Das Tagebuch deckt sie auf.', fx: 'unsichtbar', color: 0xff8ad0, dur: 8, every: 5, from: 4, w: 2 },
-  news: { name: 'Push-News', info: 'Heilt Geister in der Nähe um 20 % und gibt ihnen 6 s lang 30 % weniger Schaden.', fx: '+20 % Heilung, −30 % Schaden', color: 0xff6a5a, dur: 6, every: 4.5, from: 5, w: 2 },
-  alarm: { name: 'Wecker', info: 'Klingelt laut: Alle Geister auf dem Feld werden 12 s lang 25 % schneller.', fx: 'alle +25 % Tempo', color: 0xffd25a, dur: 12, every: 9, from: 8, w: 1.5, global: true },
+  news: { name: 'Push-News', info: 'Heilt Geister in der Nähe um 20 % und gibt ihnen 6 s lang 30 % weniger Schaden.', fx: '+20 % Leben, +30 % Panzer', color: 0xff6a5a, dur: 6, every: 4.5, from: 5, w: 2 },
+  alarm: { name: 'Wecker', info: 'Klingelt laut: Alle Geister auf dem Feld werden 12 s lang 25 % schneller.', fx: '+25 % Tempo (alle)', color: 0xffd25a, dur: 12, every: 9, from: 8, w: 1.5, global: true },
 };
 export const PHONE_R = 2.5;
 

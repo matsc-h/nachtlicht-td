@@ -950,6 +950,29 @@ function showTip(text) {
 function select(t) {
   selected = t;
   renderPanel();
+  updateSight();
+}
+// Leuchtturm ausgewählt: Felder, die er wegen Kram nicht sieht, rötlich; die 2 Felder direkt davor grau
+let sightMesh = null;
+function updateSight() {
+  if (sightMesh) { sightMesh.parent && sightMesh.parent.remove(sightMesh); sightMesh.geometry.dispose(); sightMesh = null; }
+  const t = selected;
+  if (!t || t.clutter || !game || TOWERS[t.type].kind !== 'snipe') return;
+  const L = game.level, minR = game.stats_(t).minRange, cells = [];
+  for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) {
+    if ((x === t.x && y === t.y) || game.tileAt(x, y) === CLUTTER) continue;
+    const near = (x - t.x) ** 2 + (y - t.y) ** 2 < minR * minR;
+    if (near) cells.push([x, y, 0]); else if (!game.clearSight(t, { x, y })) cells.push([x, y, 1]);
+  }
+  if (!cells.length) return;
+  sightMesh = new InstancedMesh(new PlaneGeometry(0.96, 0.96), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false }), cells.length);
+  const o = new Object3D(), c = new Color();
+  cells.forEach(([x, y, k], i) => {
+    o.position.copy(toWorld(x, y, 0.03)); o.rotation.set(-Math.PI / 2, 0, 0); o.updateMatrix();
+    sightMesh.setMatrixAt(i, o.matrix); sightMesh.setColorAt(i, c.setHex(k ? 0xff3d55 : 0x8a90a8));
+  });
+  sightMesh.renderOrder = 2;
+  world.add(sightMesh);
 }
 
 addEventListener('keydown', (e) => {
@@ -1090,12 +1113,14 @@ function scaleTag(g) {
 function towerModSummary(g) {
   const tm = g.towerMods, parts = Object.keys(tm.cost).map((k) => {
     const p = Math.round((tm.cost[k] - 1) * 100);
-    return `<span class="tmod ${p > 0 ? 'up' : 'down'}">${TOWERS[k].name} ${p > 0 ? '+' : '−'}${Math.abs(p)} %</span>`;
+    return `<span class="tmod ${p > 0 ? 'up' : 'down'}">${TOWERS[k].name} ${p > 0 ? '+' : '−'}${Math.abs(p)} % ${tr('gPrice')}</span>`;
   });
   if (tm.locked) parts.push(`<span class="tmod lock">${TOWERS[tm.locked].name} ${tr('locked')}</span>`);
   const gm = g.ghostMods.map((m) => {
     const p = Math.round(Math.abs(m.v) * 100), who = m.type === '*' ? tr('allGhosts') : GHOSTS[m.type].name;
-    const what = m.stat === 'dmg' ? tr(m.v < 0 ? 'gDmgLess' : 'gDmgMore', { p }) : `${m.v > 0 ? '+' : '−'}${p} % ${tr(m.stat === 'hp' ? 'gHp' : 'gSpeed')}`;
+    // eingesteckter Schaden als Panzer: weniger Schaden = +Panzer
+    const v = m.stat === 'dmg' ? -m.v : m.v;
+    const what = `${v > 0 ? '+' : '−'}${p} % ${tr(m.stat === 'hp' ? 'gHp' : m.stat === 'speed' ? 'gSpeed' : 'gArmor')}`;
     // rot = gut für die Geister (schlecht für dich), grün = schlecht für die Geister
     return `<span class="tmod ${m.up ? 'up' : 'down'}">${who} ${what}</span>`;
   });

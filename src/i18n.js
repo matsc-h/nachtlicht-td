@@ -17,7 +17,7 @@ export function detectLang() {
 const S = {
   de: {
     // Kopfleiste und Steuerung
-    sNight: 'Nacht', sWave: 'Welle', sRuhe: 'Ruhe', sMut: 'Mut', locked: 'gesperrt', nightMods: 'Turmpreise heute Nacht:', ghostMods: 'Geister heute Nacht:', fSight: 'Sieht vom Weg', allGhosts: 'Alle Geister', gHp: 'Leben', gSpeed: 'Tempo', gDmgLess: 'nehmen {p} % weniger Schaden', gDmgMore: 'nehmen {p} % mehr Schaden', ghostModsBanner: 'Die Geister haben heute eigene Stärken und Schwächen, siehe oben links.', lockedTip: '{name} ist heute Nacht gesperrt.', tileGood: 'Buff', tileBad: 'Debuff', tileTip: 'Besonderes Feld · {k} ({r}): {v} {s} für den Turm hier.', tileHere: '{v} {s} auf diesem Feld.', tilesBanner: '{n} besondere Felder leuchten heute Nacht.', towerUpBanner: '{name} kostet heute {p} % mehr.', towerDownBanner: '{name} kostet heute {p} % weniger.', towerLockBanner: '{name} ist heute gesperrt.', sWege: 'Wege', sRoom: 'Zimmer',
+    sNight: 'Nacht', sWave: 'Welle', sRuhe: 'Ruhe', sMut: 'Mut', locked: 'gesperrt', nightMods: 'Turmpreise heute Nacht:', ghostMods: 'Geister heute Nacht:', fSight: 'Sieht vom Weg', allGhosts: 'Alle', gHp: 'Leben', gSpeed: 'Tempo', gArmor: 'Panzer', gPrice: 'Preis', gDmgLess: 'nehmen {p} % weniger Schaden', gDmgMore: 'nehmen {p} % mehr Schaden', ghostModsBanner: 'Die Geister haben heute eigene Stärken und Schwächen, siehe oben links.', lockedTip: '{name} ist heute Nacht gesperrt.', tileGood: 'Buff', tileBad: 'Debuff', tileTip: 'Besonderes Feld · {k} ({r}): {v} {s} für den Turm hier.', tileHere: '{v} {s} auf diesem Feld.', tilesBanner: '{n} besondere Felder leuchten heute Nacht.', towerUpBanner: '{name} kostet heute {p} % mehr.', towerDownBanner: '{name} kostet heute {p} % weniger.', towerLockBanner: '{name} ist heute gesperrt.', sWege: 'Wege', sRoom: 'Zimmer',
     tRuhe: 'Kommt ein Geist bis zum Bett, verlierst du Ruhe. Bei 0: Panikattacke.',
     tMut: 'Mut bekommst du für jeden aufgelösten Geist und jede geschaffte Welle.',
     tWege: 'Wie viele verschiedene Wege zum Bett führen',
@@ -96,7 +96,7 @@ const S = {
     hNew: '<b>Nachts:</b> Lichtschalter (L) einmal pro Nacht, Kram anklicken zum Wegräumen, leuchtende Handys antippen. Zwischen den Wellen gibt es manchmal Angebote, nach jeder Nacht einen Talisman.',
   },
   en: {
-    sNight: 'Night', sWave: 'Wave', sRuhe: 'Calm', sMut: 'Courage', locked: 'locked', nightMods: 'Tower prices tonight:', ghostMods: 'Ghosts tonight:', fSight: 'Path in sight', allGhosts: 'All ghosts', gHp: 'life', gSpeed: 'speed', gDmgLess: 'take {p} % less damage', gDmgMore: 'take {p} % more damage', ghostModsBanner: 'Tonight the ghosts have their own strengths and weaknesses, see top left.', lockedTip: '{name} is locked tonight.', tileGood: 'buff', tileBad: 'debuff', tileTip: 'Special tile · {k} ({r}): {v} {s} for the tower here.', tileHere: '{v} {s} on this tile.', tilesBanner: '{n} special tiles glow tonight.', towerUpBanner: '{name} costs {p} % more tonight.', towerDownBanner: '{name} costs {p} % less tonight.', towerLockBanner: '{name} is locked tonight.', sWege: 'Paths', sRoom: 'Room',
+    sNight: 'Night', sWave: 'Wave', sRuhe: 'Calm', sMut: 'Courage', locked: 'locked', nightMods: 'Tower prices tonight:', ghostMods: 'Ghosts tonight:', fSight: 'Path in sight', allGhosts: 'All', gHp: 'life', gSpeed: 'speed', gArmor: 'armor', gPrice: 'price', gDmgLess: 'take {p} % less damage', gDmgMore: 'take {p} % more damage', ghostModsBanner: 'Tonight the ghosts have their own strengths and weaknesses, see top left.', lockedTip: '{name} is locked tonight.', tileGood: 'buff', tileBad: 'debuff', tileTip: 'Special tile · {k} ({r}): {v} {s} for the tower here.', tileHere: '{v} {s} on this tile.', tilesBanner: '{n} special tiles glow tonight.', towerUpBanner: '{name} costs {p} % more tonight.', towerDownBanner: '{name} costs {p} % less tonight.', towerLockBanner: '{name} is locked tonight.', sWege: 'Paths', sRoom: 'Room',
     tRuhe: 'When a ghost reaches your bed, you lose calm. At 0: panic attack.',
     tMut: 'You earn courage for every ghost you dissolve and every wave you survive.',
     tWege: 'How many different paths lead to the bed',
@@ -170,7 +170,7 @@ const S = {
     hNew: '<b>At night:</b> light switch (L) once per night, click clutter to tidy it up, tap glowing phones. Between waves there are sometimes offers, after each night a charm.',
   },
   es: {
-    sNight: 'Noche', sWave: 'Oleada', sRuhe: 'Calma', sMut: 'Valor', locked: 'bloqueada', nightMods: 'Precios de torres esta noche:', ghostMods: 'Fantasmas esta noche:', fSight: 'Camino a la vista', allGhosts: 'Todos los fantasmas', gHp: 'de vida', gSpeed: 'de velocidad', gDmgLess: 'reciben un {p} % menos de daño', gDmgMore: 'reciben un {p} % más de daño', ghostModsBanner: 'Esta noche los fantasmas tienen sus propias fuerzas y debilidades, mira arriba a la izquierda.', lockedTip: '{name} está bloqueada esta noche.', tileGood: 'mejora', tileBad: 'penalización', tileTip: 'Casilla especial · {k} ({r}): {v} {s} para la torre de aquí.', tileHere: '{v} {s} en esta casilla.', tilesBanner: '{n} casillas especiales brillan esta noche.', towerUpBanner: '{name} cuesta un {p} % más esta noche.', towerDownBanner: '{name} cuesta un {p} % menos esta noche.', towerLockBanner: '{name} está bloqueada esta noche.', sWege: 'Caminos', sRoom: 'Cuarto',
+    sNight: 'Noche', sWave: 'Oleada', sRuhe: 'Calma', sMut: 'Valor', locked: 'bloqueada', nightMods: 'Precios de torres esta noche:', ghostMods: 'Fantasmas esta noche:', fSight: 'Camino a la vista', allGhosts: 'Todos', gHp: 'vida', gSpeed: 'velocidad', gArmor: 'armadura', gPrice: 'precio', gDmgLess: 'reciben un {p} % menos de daño', gDmgMore: 'reciben un {p} % más de daño', ghostModsBanner: 'Esta noche los fantasmas tienen sus propias fuerzas y debilidades, mira arriba a la izquierda.', lockedTip: '{name} está bloqueada esta noche.', tileGood: 'mejora', tileBad: 'penalización', tileTip: 'Casilla especial · {k} ({r}): {v} {s} para la torre de aquí.', tileHere: '{v} {s} en esta casilla.', tilesBanner: '{n} casillas especiales brillan esta noche.', towerUpBanner: '{name} cuesta un {p} % más esta noche.', towerDownBanner: '{name} cuesta un {p} % menos esta noche.', towerLockBanner: '{name} está bloqueada esta noche.', sWege: 'Caminos', sRoom: 'Cuarto',
     tRuhe: 'Si un fantasma llega a tu cama, pierdes calma. Con 0: ataque de pánico.',
     tMut: 'Ganas valor por cada fantasma que disuelves y cada oleada que superas.',
     tWege: 'Cuántos caminos distintos llevan a la cama',
@@ -244,7 +244,7 @@ const S = {
     hNew: '<b>De noche:</b> interruptor de luz (L) una vez por noche, haz clic en los trastos para recogerlos, toca los móviles que brillan. Entre oleadas a veces hay ofertas, tras cada noche un amuleto.',
   },
   fr: {
-    sNight: 'Nuit', sWave: 'Vague', sRuhe: 'Calme', sMut: 'Courage', locked: 'bloquée', nightMods: 'Prix des tours cette nuit :', ghostMods: 'Fantômes cette nuit :', fSight: 'Chemin en vue', allGhosts: 'Tous les fantômes', gHp: 'de vie', gSpeed: 'de vitesse', gDmgLess: 'subissent {p} % de dégâts en moins', gDmgMore: 'subissent {p} % de dégâts en plus', ghostModsBanner: 'Cette nuit, les fantômes ont leurs propres forces et faiblesses, voir en haut à gauche.', lockedTip: '{name} est bloquée cette nuit.', tileGood: 'bonus', tileBad: 'malus', tileTip: 'Case spéciale · {k} ({r}) : {v} {s} pour la tour ici.', tileHere: '{v} {s} sur cette case.', tilesBanner: '{n} cases spéciales brillent cette nuit.', towerUpBanner: '{name} coûte {p} % de plus cette nuit.', towerDownBanner: '{name} coûte {p} % de moins cette nuit.', towerLockBanner: '{name} est bloquée cette nuit.', sWege: 'Chemins', sRoom: 'Chambre',
+    sNight: 'Nuit', sWave: 'Vague', sRuhe: 'Calme', sMut: 'Courage', locked: 'bloquée', nightMods: 'Prix des tours cette nuit :', ghostMods: 'Fantômes cette nuit :', fSight: 'Chemin en vue', allGhosts: 'Tous', gHp: 'vie', gSpeed: 'vitesse', gArmor: 'armure', gPrice: 'prix', gDmgLess: 'subissent {p} % de dégâts en moins', gDmgMore: 'subissent {p} % de dégâts en plus', ghostModsBanner: 'Cette nuit, les fantômes ont leurs propres forces et faiblesses, voir en haut à gauche.', lockedTip: '{name} est bloquée cette nuit.', tileGood: 'bonus', tileBad: 'malus', tileTip: 'Case spéciale · {k} ({r}) : {v} {s} pour la tour ici.', tileHere: '{v} {s} sur cette case.', tilesBanner: '{n} cases spéciales brillent cette nuit.', towerUpBanner: '{name} coûte {p} % de plus cette nuit.', towerDownBanner: '{name} coûte {p} % de moins cette nuit.', towerLockBanner: '{name} est bloquée cette nuit.', sWege: 'Chemins', sRoom: 'Chambre',
     tRuhe: 'Quand un fantôme atteint ton lit, tu perds du calme. À 0 : crise de panique.',
     tMut: 'Tu gagnes du courage pour chaque fantôme dissipé et chaque vague tenue.',
     tWege: 'Combien de chemins différents mènent au lit',
@@ -366,10 +366,10 @@ const C = {
     },
     phones: {
       msg: ['Message', 'Nearby ghosts get 40 % faster for 6 s.', '+40 % speed'],
-      call: ['Call', 'Nearby ghosts get a shield worth 30 % of their life for 10 s.', 'shield 30 %'],
+      call: ['Call', 'Nearby ghosts get a shield worth 30 % of their life for 10 s.', '+30 % shield'],
       feed: ['Feed', 'Nearby ghosts turn invisible for 8 s. The diary reveals them.', 'invisible'],
-      news: ['Push news', 'Heals nearby ghosts by 20 % and makes them take 30 % less damage for 6 s.', '+20 % heal, −30 % damage'],
-      alarm: ['Alarm clock', 'Rings loudly: all ghosts on the board get 25 % faster for 12 s.', 'all +25 % speed'],
+      news: ['Push news', 'Heals nearby ghosts by 20 % and makes them take 30 % less damage for 6 s.', '+20 % life, +30 % armor'],
+      alarm: ['Alarm clock', 'Rings loudly: all ghosts on the board get 25 % faster for 12 s.', '+25 % speed (all)'],
     },
     rarity: { 0: ['Common'], 1: ['Rare'], 2: ['Epic'], 3: ['Legendary'] },
     tstats: { power: ['power'], range: ['range'], speed: ['speed'] },
@@ -450,10 +450,10 @@ const C = {
     },
     phones: {
       msg: ['Mensaje', 'Los fantasmas cercanos van un 40 % más rápido durante 6 s.', '+40 % velocidad'],
-      call: ['Llamada', 'Los fantasmas cercanos reciben un escudo del 30 % de su vida durante 10 s.', 'escudo 30 %'],
+      call: ['Llamada', 'Los fantasmas cercanos reciben un escudo del 30 % de su vida durante 10 s.', '+30 % escudo'],
       feed: ['Feed', 'Los fantasmas cercanos se vuelven invisibles durante 8 s. El diario los descubre.', 'invisibles'],
-      news: ['Noticia', 'Cura un 20 % a los fantasmas cercanos y reciben un 30 % menos de daño durante 6 s.', '+20 % curación, −30 % daño'],
-      alarm: ['Despertador', 'Suena fuerte: todos los fantasmas del tablero van un 25 % más rápido durante 12 s.', 'todos +25 % velocidad'],
+      news: ['Noticia', 'Cura un 20 % a los fantasmas cercanos y reciben un 30 % menos de daño durante 6 s.', '+20 % vida, +30 % armadura'],
+      alarm: ['Despertador', 'Suena fuerte: todos los fantasmas del tablero van un 25 % más rápido durante 12 s.', '+25 % velocidad (todos)'],
     },
     rarity: { 0: ['Común'], 1: ['Rara'], 2: ['Épica'], 3: ['Legendaria'] },
     tstats: { power: ['de fuerza'], range: ['de alcance'], speed: ['de velocidad'] },
@@ -534,10 +534,10 @@ const C = {
     },
     phones: {
       msg: ['Message', 'Les fantômes proches vont 40 % plus vite pendant 6 s.', '+40 % vitesse'],
-      call: ['Appel', 'Les fantômes proches reçoivent un bouclier de 30 % de leur vie pendant 10 s.', 'bouclier 30 %'],
+      call: ['Appel', 'Les fantômes proches reçoivent un bouclier de 30 % de leur vie pendant 10 s.', '+30 % bouclier'],
       feed: ['Fil d’actu', 'Les fantômes proches deviennent invisibles pendant 8 s. Le journal les révèle.', 'invisibles'],
-      news: ['Alerte info', 'Soigne les fantômes proches de 20 % et réduit leurs dégâts subis de 30 % pendant 6 s.', '+20 % soin, −30 % dégâts'],
-      alarm: ['Réveil', 'Sonne fort : tous les fantômes du plateau vont 25 % plus vite pendant 12 s.', 'tous +25 % vitesse'],
+      news: ['Alerte info', 'Soigne les fantômes proches de 20 % et réduit leurs dégâts subis de 30 % pendant 6 s.', '+20 % vie, +30 % armure'],
+      alarm: ['Réveil', 'Sonne fort : tous les fantômes du plateau vont 25 % plus vite pendant 12 s.', '+25 % vitesse (tous)'],
     },
     rarity: { 0: ['Commune'], 1: ['Rare'], 2: ['Épique'], 3: ['Légendaire'] },
     tstats: { power: ['de puissance'], range: ['de portée'], speed: ['de cadence'] },
