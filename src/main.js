@@ -1085,6 +1085,15 @@ function scaleTag(g) {
   const last = g.lastProg == null ? '' : ' ' + tr('scaleLast', { p: Math.round(g.lastProg * 100) });
   return ` <span class="scl ${p > 0 ? 'up' : 'down'}" title="${tr('scaleTip')}${last}">${p > 0 ? '+' : '−'}${Math.abs(p)} %</span>`;
 }
+// Turmpreise dieser Nacht (Hart/Nightmare): stehen die ganze Nacht unter der Wellen-Liste
+function towerModSummary(g) {
+  const tm = g.towerMods, parts = Object.keys(tm.cost).map((k) => {
+    const p = Math.round((tm.cost[k] - 1) * 100);
+    return `<span class="tmod ${p > 0 ? 'up' : 'down'}">${TOWERS[k].name} ${p > 0 ? '+' : '−'}${Math.abs(p)} %</span>`;
+  });
+  if (tm.locked) parts.push(`<span class="tmod lock">${TOWERS[tm.locked].name} ${tr('locked')}</span>`);
+  return parts.length ? `<br><b>${tr('nightMods')}</b> ${parts.join(' ')}` : '';
+}
 // Aktive Handy-Buffs, feste Reihenfolge, ganze Sekunden, damit die Zeile ruhig bleibt
 function buffSummary(g) {
   const b = g.activeBuffs(), ks = Object.keys(PHONES).filter((k) => b[k]);
@@ -1138,8 +1147,8 @@ function renderHud() {
   // In der Bauphase die nächste Welle, während der Welle was noch kommt und was noch unterwegs ist
   // (der gute Gedanke bleibt eine Überraschung, bis er da ist)
   const left = g.state === 'wave' ? g.queue.filter(([, k]) => k !== 'gold').concat(g.ghosts.map((h) => [0, h.type])) : null;
-  $('next').innerHTML = g.state === 'build' ? `<b>${tr('nextWave')}</b>${scaleTag(g)} ${waveSummary(g.preview)}`
-    : left && left.length ? `<b>${tr('waveLeft')}</b> ${waveSummary(left)}${buffSummary(g)}` : '';
+  $('next').innerHTML = (g.state === 'build' ? `<b>${tr('nextWave')}</b>${scaleTag(g)} ${waveSummary(g.preview)}`
+    : left && left.length ? `<b>${tr('waveLeft')}</b> ${waveSummary(left)}${buffSummary(g)}` : '') + towerModSummary(g);
   speedLabel();
   pauseLabel();
   document.querySelectorAll('.tbtn').forEach((b) => b.classList.toggle('poor', g.mut < g.costOf(b.dataset.type)));
