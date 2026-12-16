@@ -12,7 +12,7 @@ import {
   WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
-import { enabled as lbEnabled, topScores, submitScore, topDaily, submitDaily, CONFIG as LB, newCode, cleanCode, showCode, cloudSave, cloudLoad } from './leaderboard.js';
+import { enabled as lbEnabled, topScores, submitScore, liveScore, liveReady, ownScore, topDaily, submitDaily, CONFIG as LB, newCode, cleanCode, showCode, cloudSave, cloudLoad } from './leaderboard.js';
 import { t as tr, setLang, lang, locale, detectLang, applyStatic, LANGS, ach, ACH_ORDER } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -983,7 +983,7 @@ function handleEvents() {
     } else if (e.t === 'waveEnd') {
       sfx('wave');
       buildPause();
-      if (game.state === 'build') { banner(tr('waveDone', { w: e.wave, b: waveBonus(e.wave) }), 1800); checkUpdate(); }
+      if (game.state === 'build') { banner(tr('waveDone', { w: e.wave, b: waveBonus(e.wave) }), 1800); checkUpdate(); pushLive(runEntry(game.night - 1, game.wave)); }
     }
   }
   game.events.length = 0;
@@ -1490,9 +1490,13 @@ function diffScreen(back) {
   const cur = save.diff || 'normal', running = save.night > 1 || !!save.run;
   overlay(`<h2>${tr('diffTitle')}</h2>
     ${running ? `<p class="note">${tr('diffNote')}</p>` : ''}
+    ${lbEnabled() ? `<div class="lbform"><label for="runName">${tr('liveName')}</label><div class="row"><input id="runName" maxlength="20" autocomplete="nickname" placeholder="${tr('lbPh')}" value="${esc(save.name || '')}"></div></div>` : ''}
     <div class="diffs">${DIFF_ORDER.map((k) => `<button data-diff="${k}" class="${k === cur ? 'cur' : ''}"><b>${DIFFS[k].name}</b><small>${DIFFS[k].info}</small></button>`).join('')}</div>
     <div class="acts"><button id="diffBack">${tr('back')}</button></div>`);
-  document.querySelectorAll('[data-diff]').forEach((b) => (b.onclick = () => { paused = false; sfx('start'); newRun(b.dataset.diff); }));
+  document.querySelectorAll('[data-diff]').forEach((b) => (b.onclick = () => {
+    const nm = document.getElementById('runName'); if (nm && nm.value.trim()) save.name = nm.value.trim().slice(0, 20);
+    paused = false; sfx('start'); newRun(b.dataset.diff);
+  }));
   $('diffBack').onclick = () => { paused = was; back(); };
 }
 $('menuDiff').onclick = () => { setOpen(false); diffScreen(() => overlay(null)); };
@@ -1858,20 +1862,59 @@ function wireLbForm(entry) {
     if (!name) { $('lbStatus').textContent = tr('lbNeedName'); return; }
     save.name = name; store();
     $('lbSend').disabled = true; $('lbStatus').textContent = tr('lbSending');
-    try { await submitScore({ name, lvl: DIFFS[save.diff || 'normal'].lvl, ...entry }); $('lbStatus').textContent = tr('lbDone'); showBoard(); }
+    try {
+      // Mit Live-Bestenliste wird der Eintrag dieses Runs aktualisiert, sonst wie früher neu eingetragen
+      if (!(await pushLive(entry, game?.state !== 'lost', true))) await submitScore({ name, lvl: DIFFS[save.diff || 'normal'].lvl, ...entry });
+      $('lbStatus').textContent = tr('lbDone'); showBoard();
+    }
     catch (e) { $('lbStatus').textContent = e.message; $('lbSend').disabled = false; }
   };
 }
-async function showBoard(back) {
+let boardOnly = null, boardTimer = 0;
+async function showBoard(back, only = boardOnly) {
+  boardOnly = only;
   const host = $('lbBoard') || (() => { const d = document.createElement('div'); d.id = 'lbBoard'; $('ovBox').appendChild(d); return d; })();
-  host.innerHTML = `<p class="note">${tr('lbLoading')}</p>`;
+  const first = !host.querySelector('table');
+  if (first) host.innerHTML = `<p class="note">${tr('lbLoading')}</p>`;
+  // Filter nach Stufe; „Alle“ ist die Standardansicht
+  const tabs = `<div class="langs lbtabs"><button class="small" data-lvl="" aria-pressed="${only == null}">${tr('lbAllLvl')}</button>${DIFF_ORDER.map((k, i) => `<button class="small" data-lvl="${i}" aria-pressed="${only === i}">${DIFFS[k].name}</button>`).join('')}</div>`;
+  const isLive = (r) => r.live && r.updated_at && Date.now() - new Date(r.updated_at).getTime() < 20 * 60 * 1000;
+  const row = (r, rank) => `<tr class="${r.run_id && r.run_id === save.runId ? 'me' : ''}"><td>${rank}</td><td>${esc(r.name)}${r.finished ? ` <span title="${tr('morning')}">☀</span>` : ''}${isLive(r) ? ` <span class="livetag" title="${tr('liveTip')}">● ${tr('liveTag')}</span>` : ''}</td><td>${DIFFS[DIFF_ORDER[r.lvl ?? 1]] ? DIFFS[DIFF_ORDER[r.lvl ?? 1]].name : ''}</td><td>${r.nights | 0}</td><td>${r.wave | 0}</td><td>${r.leaked | 0}</td></tr>`;
   try {
-    const rows = await topScores(20);
-    host.innerHTML = rows.length ? `<table class="lb"><thead><tr><th>#</th><th>${tr('cName')}</th><th>${tr('cDiff')}</th><th>${tr('cNights')}</th><th>${tr('cWave')}</th><th>${tr('cLeaked')}</th></tr></thead><tbody>${
-      rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}${r.finished ? ` <span title="${tr('morning')}">☀</span>` : ''}</td><td>${DIFFS[DIFF_ORDER[r.lvl ?? 1]] ? DIFFS[DIFF_ORDER[r.lvl ?? 1]].name : ''}</td><td>${r.nights | 0}</td><td>${r.wave | 0}</td><td>${r.leaked | 0}</td></tr>`).join('')
-    }</tbody></table>` : `<p class="note">${tr('lbEmpty')}</p>`;
-  } catch (e) { host.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+    const rows = await topScores(20, only);
+    let mine = '';
+    if (save.runId && !rows.some((r) => r.run_id === save.runId)) {
+      const me = await ownScore(save.runId).catch(() => null);
+      if (me && (only == null || me.lvl === only)) mine = row(me, '…');
+    }
+    host.innerHTML = tabs + (rows.length ? `<table class="lb"><thead><tr><th>#</th><th>${tr('cName')}</th><th>${tr('cDiff')}</th><th>${tr('cNights')}</th><th>${tr('cWave')}</th><th>${tr('cLeaked')}</th></tr></thead><tbody>${
+      rows.map((r, i) => row(r, i + 1)).join('') + mine
+    }</tbody></table>` : `<p class="note">${tr('lbEmpty')}</p>`);
+  } catch (e) { host.innerHTML = tabs + `<p class="note">${esc(e.message)}</p>`; }
+  host.querySelectorAll('[data-lvl]').forEach((b) => (b.onclick = () => showBoard(back, b.dataset.lvl === '' ? null : +b.dataset.lvl)));
   if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = `<button id="lbBack">${tr('back')}</button>`; host.appendChild(b); $('lbBack').onclick = () => boardReturn(); }
+  // Live: alle 15 s neu laden, solange die Liste offen ist
+  clearTimeout(boardTimer);
+  boardTimer = setTimeout(() => { if (document.body.contains(host) && $('overlay').classList.contains('on')) showBoard(back, boardOnly); }, 15000);
+}
+// ---------------------------------------------------------------- Live-Bestenliste
+// Jeder Run hat eine zufällige Kennung und ein geheimes Token; nach jeder Welle wird der Stand gemeldet.
+function ensureRun() {
+  if (save.runId && save.runToken) return;
+  const hex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join('');
+  save.runId = crypto.randomUUID ? crypto.randomUUID() : `${hex(4)}-${hex(2)}-4${hex(2).slice(1)}-a${hex(2).slice(1)}-${hex(6)}`;
+  save.runToken = hex(24);
+  store();
+}
+let liveBusy = false;
+async function pushLive(entry, live = true, force = false) {
+  if (!lbEnabled() || !save.name || !liveReady() || (game && game.daily)) return false;
+  if (liveBusy && !force) return false;
+  ensureRun();
+  liveBusy = true;
+  const e = { run: save.runId, token: save.runToken, name: save.name, lvl: DIFFS[save.diff || 'normal'].lvl, live, ...entry };
+  save.liveLast = { nights: e.nights, wave: e.wave, killed: e.killed, leaked: e.leaked };
+  try { return await liveScore(e); } catch (err) { if (force) throw err; return false; } finally { liveBusy = false; }
 }
 // ---------------------------------------------------------------- Talismane
 let charmOffer = null;
@@ -1975,6 +2018,9 @@ function boardScreen(which) {
 const runEntry = (nights, wave) => ({ nights, wave, killed: save.total.killed + (game?.stats.killed || 0), leaked: save.total.leaked + (game?.stats.leaked || 0) });
 
 function newRun(diff) {
+  // alter Run ist vorbei: in der Bestenliste nicht mehr „live“
+  if (save.runId && save.liveLast) pushLive(save.liveLast, false, true).catch(() => {});
+  save.runId = null; save.runToken = null; save.liveLast = null;
   if (diff) save.diff = diff;
   save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.scale = 1; store();
   startNight(1, 0);
@@ -1989,6 +2035,7 @@ function checkEnd() {
     save.night = game.night + 1; save.bonus = bonus; save.seed = null; save.run = null; save.scale = game.scale;
     save.total.killed += game.stats.killed; save.total.leaked += game.stats.leaked;
     store();
+    if (!game.daily) pushLive({ nights: game.night, wave: 0, killed: save.total.killed, leaked: save.total.leaked });
     sfx('win');
     if (game.night === FINAL_NIGHT) {
       save.finished = true; store();
@@ -2021,6 +2068,7 @@ function checkEnd() {
     game.ended = true;
     sfx('lose');
     save.run = null; save.life.killed += game.stats.killed; store();
+    pushLive(runEntry(game.night - 1, game.wave), false, true).catch(() => {});
     if (save.life.killed >= 2000) unlock('hunter');
     overlay(`
       <h2 class="bad">${tr('lTitle')}</h2>

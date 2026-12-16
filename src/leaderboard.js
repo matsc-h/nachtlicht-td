@@ -16,10 +16,13 @@ function headers() {
 
 // Mit Schwierigkeitsstufe (lvl, siehe supabase/difficulty.sql) zuerst nach Stufe sortiert.
 // Ist die Spalte noch nicht angelegt, geht es ohne weiter.
-export async function topScores(limit = 20) {
-  const q = (lvl) => `select=name,nights,wave,leaked,finished,created_at${lvl ? ',lvl' : ''}&order=${lvl ? 'lvl.desc,' : ''}nights.desc,wave.desc,leaked.asc,created_at.asc&limit=${limit}`;
-  let r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(true)}`, { headers: headers() });
-  if (!r.ok) r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(false)}`, { headers: headers() });
+// only: nur eine Stufe (0–3), sonst alle. Mit Live-Spalten (supabase/live.sql) kommen run_id, live und updated_at dazu.
+export async function topScores(limit = 20, only = null) {
+  const filt = only != null ? `&lvl=eq.${only | 0}` : '';
+  const q = (lvl, live) => `select=name,nights,wave,leaked,finished,created_at${lvl ? ',lvl' : ''}${live ? ',run_id,live,updated_at' : ''}&order=${lvl ? 'lvl.desc,' : ''}nights.desc,wave.desc,leaked.asc,created_at.asc&limit=${limit}${lvl ? filt : ''}`;
+  let r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(true, true)}`, { headers: headers() });
+  if (!r.ok) r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(true, false)}`, { headers: headers() });
+  if (!r.ok) r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(false, false)}`, { headers: headers() });
   if (!r.ok) throw new Error(tr('lbUnreachable'));
   return r.json();
 }
@@ -34,6 +37,30 @@ export async function submitScore({ name, nights, wave, killed, leaked, lvl = 1 
     const t = await r.text();
     throw new Error(/zu schnell/.test(t) ? tr('lbWait') : tr('lbFailed'));
   }
+}
+
+// Live-Eintrag des laufenden Runs (supabase/live.sql). Gibt false zurück, wenn die Datenbank das noch nicht kann.
+let liveMissing = false;
+export const liveReady = () => !liveMissing;
+export async function liveScore({ run, token, name, nights, wave, killed, leaked, lvl = 1, live = true }) {
+  if (liveMissing) return false;
+  const r = await fetch(`${CONFIG.url}/rest/v1/rpc/live_score`, {
+    method: 'POST', headers: headers(),
+    body: JSON.stringify({ p_run: run, p_token: token, p_name: name, p_nights: nights, p_wave: wave, p_killed: killed, p_leaked: leaked, p_lvl: lvl, p_live: live }),
+  });
+  if (r.status === 404) { liveMissing = true; return false; }
+  if (!r.ok) {
+    const t = await r.text();
+    throw new Error(/zu schnell/.test(t) ? tr('lbWait') : tr('lbFailed'));
+  }
+  return true;
+}
+// Eigener Eintrag (falls er nicht unter den ersten steht)
+export async function ownScore(run) {
+  const r = await fetch(`${CONFIG.url}/rest/v1/scores?select=name,nights,wave,leaked,finished,lvl,run_id,live,updated_at&run_id=eq.${encodeURIComponent(run)}`, { headers: headers() });
+  if (!r.ok) return null;
+  const a = await r.json();
+  return a[0] || null;
 }
 
 // Tägliches Zimmer (siehe supabase/daily.sql)

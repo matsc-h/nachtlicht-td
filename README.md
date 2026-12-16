@@ -149,6 +149,13 @@ die Bestenliste ausgeblendet. Lesen darf jeder, Schreiben geht nur über die Fun
 Unsinnswerte und Spam (gleicher Name innerhalb von 20 s) abfängt. Da das Spiel im Browser rechnet, lässt sich
 Schummeln nicht ganz verhindern. Im Claude-Artefakt ist die Liste nicht erreichbar (fremde Server sind dort gesperrt).
 
+**Live:** Wer beim Start eines Durchlaufs (Schwierigkeitswahl) einen Namen angibt, steht sofort in der Liste und wird
+nach jeder Welle und Nacht aktualisiert. Laufende Runs tragen „● live“ (bis 20 Minuten nach der letzten Meldung),
+der eigene Eintrag ist hervorgehoben und erscheint auch unter den Top 20. Die offene Liste lädt alle 15 s neu.
+Über Reiter lässt sich nach Schwierigkeit filtern, „Alle“ ist die Standardansicht. Dafür einmal `supabase/live.sql`
+ausführen: jeder Run bekommt eine zufällige Kennung und ein geheimes Token (nicht lesbar), nur damit lässt sich der
+Eintrag über `live_score` ändern. Ohne live.sql trägt das Spiel wie bisher erst am Ende ein.
+
 ## Sprachen
 
 Deutsch, Englisch, Spanisch und Französisch. Beim ersten Start nimmt das Spiel die erste passende Browsersprache,
