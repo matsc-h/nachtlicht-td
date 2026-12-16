@@ -3,26 +3,41 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.24.0', d: '2026-12-16',
+    de: [
+      'Neues Startfenster: oben „Spielen“ (Weiter, Neuer Durchlauf, Tägliches Zimmer) mit kurzer Erklärung je Knopf, darunter „Mehr“, die Anleitung zum Aufklappen.',
+      'Die Liste oben links ist in kleine Blöcke geteilt (Welle, Handy-Buffs, Nacht). Am Handy läuft immer einer durch, Antippen springt weiter.',
+      'Überall heißt es jetzt „Lichter“ statt „Türme“.',
+      'Das Kaufmenü leuchtet am Anfang deutlich kräftiger.',
+    ],
+    en: [
+      'New start window: “Play” at the top (Continue, New run, Daily room) with a short note on each button, “More” below, and the how-to as a fold-out.',
+      'The list at the top left is split into small blocks (wave, phone buffs, night). On phones one at a time rotates through, tap to skip.',
+      'Everything now says “lights” instead of “towers”.',
+      'The shop glows much more strongly at the start.',
+    ],
+  },
+  {
     v: '0.23.0', d: '2026-12-16',
     de: [
       'Erste Schritte: Beim Start eines Durchlaufs wartet die erste Welle, bis du auf den großen Knopf in der Mitte drückst, auch mit „Auto“.',
-      'Kurze Hinweise beim allerersten Spiel: wie man Türme baut, die Welle startet und Türme aufwertet. Das Kaufmenü leuchtet, bis dein erster Turm steht.',
+      'Kurze Hinweise beim allerersten Spiel: wie man Lichter aufstellt, die Welle startet und Lichter aufwertet. Das Kaufmenü leuchtet, bis dein erstes Licht steht.',
       'Neu im Menü: diese Neuigkeiten.',
     ],
     en: [
       'First steps: at the start of a run the first wave waits until you press the big button in the middle, even with “Auto”.',
-      'Short tips in your very first game: how to build towers, start the wave and upgrade towers. The shop glows until your first tower stands.',
+      'Short tips in your very first game: how to place lights, start the wave and upgrade lights. The shop glows until your first light stands.',
       'New in the menu: these news.',
     ],
   },
   {
     v: '0.22.1', d: '2026-12-16',
     de: [
-      'Behoben: Das Spiel hing sich beim Aufwerten mancher neuer Türme (z. B. Lavalampe) auf Stufe II auf.',
+      'Behoben: Das Spiel hing sich beim Aufwerten mancher neuer Lichter (z. B. Lavalampe) auf Stufe II auf.',
       'Talismane: Du kannst nach einer Nacht frei umwählen. Es zählt der, der beim Start der nächsten Nacht ausgewählt ist.',
     ],
     en: [
-      'Fixed: the game froze when upgrading some new towers (e.g. Lava Lamp) to level II.',
+      'Fixed: the game froze when upgrading some new lights (e.g. Lava Lamp) to level II.',
       'Charms: after a night you can switch freely. The one selected when the next night starts counts.',
     ],
   },
@@ -51,24 +66,24 @@ export const CHANGELOG = [
   {
     v: '0.20.1 – 0.20.4', d: '2026-12-16',
     de: [
-      'Kaufmenü immer offen, mit Kategorien und einem Schalter für die Turmtexte.',
+      'Kaufmenü immer offen, mit Kategorien und einem Schalter für die Beschreibungen.',
       'Der Auto-Knopf ist dunkel, sein Ring zeigt gut sichtbar, wann die nächste Welle kommt.',
-      'Behoben: Turmliste am iPhone wieder wischbar, Kamera springt nicht mehr beim Umschalten der Texte.',
+      'Behoben: Liste der Lichter am iPhone wieder wischbar, Kamera springt nicht mehr beim Umschalten der Texte.',
     ],
     en: [
-      'The shop is always open, with categories and a switch for tower texts.',
+      'The shop is always open, with categories and a switch for descriptions.',
       'The Auto button is dark, and its ring clearly shows when the next wave comes.',
-      'Fixed: the tower list scrolls again on iPhone, and the camera no longer jumps when toggling texts.',
+      'Fixed: the list of lights scrolls again on iPhone, and the camera no longer jumps when toggling texts.',
     ],
   },
   {
     v: '0.20.0', d: '2026-12-16',
     de: [
-      'Acht neue Türme: Kerze, Spieluhr, Lavalampe (legt Wachsblasen als Minen auf den Weg), Sternenprojektor, Kuscheltier, Wecker, Traumfänger und Wärme-Drohne.',
+      'Acht neue Lichter: Kerze, Spieluhr, Lavalampe (legt Wachsblasen als Minen auf den Weg), Sternenprojektor, Kuscheltier, Wecker, Traumfänger und Wärme-Drohne.',
       'Der Talisman „Spieluhr“ heißt jetzt „Schäfchen zählen“.',
     ],
     en: [
-      'Eight new towers: Candle, Music Box, Lava Lamp (lays wax bubbles as mines on the path), Star Projector, Teddy Bear, Alarm Clock, Dreamcatcher and Warm Drone.',
+      'Eight new lights: Candle, Music Box, Lava Lamp (lays wax bubbles as mines on the path), Star Projector, Teddy Bear, Alarm Clock, Dreamcatcher and Warm Drone.',
       'The charm “Music Box” is now called “Counting Sheep”.',
     ],
   },
@@ -92,25 +107,25 @@ export const CHANGELOG = [
     de: [
       'Jede Nacht können Geister stärker, schneller oder gefährlicher sein. Das steht unter der Wellenliste.',
       'Kram auf dem Boden versperrt dem Leuchtturm die Sicht, verdeckte Felder werden rot.',
-      'Auf Hart und Nightmare ist manchmal ein Turm für die Nacht gesperrt. Es bleibt aber immer schaffbar.',
+      'Auf Hart und Nightmare ist manchmal ein Licht für die Nacht gesperrt. Es bleibt aber immer schaffbar.',
     ],
     en: [
       'Each night ghosts may be stronger, faster or more dangerous. It is shown under the wave list.',
       'Clutter on the floor blocks the Lighthouse’s view, hidden tiles turn red.',
-      'On Hard and Nightmare a tower is sometimes locked for the night. It always stays beatable.',
+      'On Hard and Nightmare a light is sometimes locked for the night. It always stays beatable.',
     ],
   },
   {
     v: '0.17.0 – 0.17.2', d: '2026-12-16',
     de: [
-      'Besondere Felder ab Nacht 5 machen Türme darauf stärker oder schwächer.',
-      'Neuer Turm Leuchtturm, der fast das ganze Zimmer sieht, und neuer Geist Gedankensprung, der direkt zum Bett fliegt.',
-      'Einstellungen öffnen sich als Fenster, Turmpreise der Nacht bleiben sichtbar.',
+      'Besondere Felder ab Nacht 5 machen Lichter darauf stärker oder schwächer.',
+      'Neues Licht Leuchtturm, der fast das ganze Zimmer sieht, und neuer Geist Gedankensprung, der direkt zum Bett fliegt.',
+      'Einstellungen öffnen sich als Fenster, Preise der Lichter bleiben sichtbar.',
     ],
     en: [
-      'Special tiles from night 5 make towers on them stronger or weaker.',
-      'New tower Lighthouse, which sees almost the whole room, and new ghost Leap of Thought, which flies straight to the bed.',
-      'Settings open as a window, tower prices of the night stay visible.',
+      'Special tiles from night 5 make lights on them stronger or weaker.',
+      'New light Lighthouse, which sees almost the whole room, and new ghost Leap of Thought, which flies straight to the bed.',
+      'Settings open as a window, light prices of the night stay visible.',
     ],
   },
   {
@@ -156,7 +171,7 @@ export const CHANGELOG = [
       'Lichtschalter, Kram wegräumen, Handys, Wetter, Angebote zwischen den Wellen, guter Gedanke, Talismane, Herzschlag bei wenig Ruhe, tägliches Zimmer und Errungenschaften.',
       'Deutsch, Englisch, Spanisch und Französisch.',
       'Bestenliste, Handy-Oberfläche, Nacht 15 als großes Finale mit optionalem Endlosmodus.',
-      'Sechs Türme mit drei Schadensarten und Upgrade-Wegen, Geister mit Spezialfähigkeiten und Resistenzen.',
+      'Sechs Lichter mit drei Schadensarten und Upgrade-Wegen, Geister mit Spezialfähigkeiten und Resistenzen.',
       'Die erste spielbare Version von Nachtlicht.',
     ],
     en: [
@@ -164,7 +179,7 @@ export const CHANGELOG = [
       'Light switch, clearing clutter, phones, weather, offers between waves, good thought, charms, heartbeat at low calm, daily room and achievements.',
       'German, English, Spanish and French.',
       'Leaderboard, phone layout, night 15 as the big finale with optional endless mode.',
-      'Six towers with three damage types and upgrade paths, ghosts with special abilities and resistances.',
+      'Six lights with three damage types and upgrade paths, ghosts with special abilities and resistances.',
       'The first playable version of Nachtlicht.',
     ],
   },

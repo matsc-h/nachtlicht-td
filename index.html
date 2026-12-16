@@ -73,7 +73,8 @@ header{padding-right:640px;column-gap:14px}
 #waveBtn{font-weight:700;border-color:var(--warm);min-width:170px}
 #waveBtn:not(:disabled){box-shadow:0 0 0 3px rgba(255,210,122,.25)}
 #topleft{position:absolute;left:16px;top:calc(var(--hdr,64px) + 10px);display:grid;gap:8px;justify-items:start;pointer-events:none}#topleft>*{pointer-events:auto}
-#next{max-width:min(560px,70vw);font-size:13px;color:var(--mute);background:var(--card);border-radius:8px;padding:6px 10px}
+#next{max-width:min(520px,60vw);font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+#next .iblk{background:var(--card);border-radius:8px;padding:5px 10px;line-height:1.45}#next .idots{display:none}
 .gh{cursor:help}.gh i{color:var(--acc);font-style:normal}
 #next:empty,#next.off{display:none}
 #infoBar{display:flex;gap:6px}#infoBar button{min-height:30px;padding:3px 10px;font-size:13px;background:var(--card)}#infoToggle .chev{display:inline-block;transition:transform .15s}#infoToggle[aria-expanded=true] .chev{transform:rotate(90deg)}#infoPin{opacity:.55;filter:grayscale(1)}#infoPin[aria-pressed=true]{opacity:1;filter:none;border-color:var(--warm)}
@@ -100,8 +101,8 @@ header{padding-right:640px;column-gap:14px}
 #tutHint p{margin:0}#tutHint button{margin-top:10px}
 #startMid{pointer-events:auto;font-size:20px;padding:14px 30px;border-radius:14px;box-shadow:0 0 0 3px rgba(255,210,122,.35),0 10px 30px rgba(0,0,0,.45)}
 @keyframes tutIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes tutBreath{0%,100%{box-shadow:0 0 0 0 rgba(255,210,122,0)}50%{box-shadow:0 0 0 3px rgba(255,210,122,.75),0 0 22px rgba(255,210,122,.55)}}
-#towers.tutGlow .tbtn:not(.poor){animation:tutBreath 1.8s ease-in-out infinite;border-color:#ffd27a}
+@keyframes tutBreath{0%,100%{box-shadow:0 0 0 1px rgba(255,210,122,.35),0 0 6px rgba(255,210,122,.2);transform:scale(1)}50%{box-shadow:0 0 0 4px rgba(255,210,122,1),0 0 36px 6px rgba(255,210,122,.8);transform:scale(1.035);background-color:rgba(255,210,122,.16)}}
+#towers.tutGlow .tbtn:not(.poor){animation:tutBreath 1.2s ease-in-out infinite;border-color:#ffd27a;position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){#towers.tutGlow .tbtn:not(.poor),#towers.tutGlow #sheetBtn{animation:none;box-shadow:0 0 0 3px rgba(255,210,122,.75)}}
 
 .tcat{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--c);padding:6px 2px 0}
@@ -152,6 +153,14 @@ header{padding-right:640px;column-gap:14px}
 #ovBox .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .note{font-size:14px;color:var(--mute)}
 .help{padding-left:18px;font-size:14px;color:var(--mute)}
+.tsec{margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.tplay{display:grid;gap:8px}
+.tcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;width:100%}
+.tcard b{font-size:16px}.tcard small{font-size:13px;font-weight:400;opacity:.8}
+.tcard.primary b{font-size:18px}
+.tmore{display:flex;flex-wrap:wrap;gap:8px}
+#newsBtn.new::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warm);margin-left:6px;vertical-align:middle}
+.howto{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}.howto summary{cursor:pointer;font-weight:700}
 .help b{color:var(--ink)}
 #hintMobile{display:none}
 /* Werte und Knöpfe mit festen Breiten, damit nichts springt, wenn sich Zahlen oder Texte ändern */
@@ -224,7 +233,8 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   #ctl button{flex:none;padding:4px 8px;font-size:13px;min-height:40px}
   #waveBtn{flex:1 1 auto!important;min-width:0;font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #ctl .long{display:none}#ctl .short{display:inline}
-  #next{max-width:none;white-space:nowrap;overflow-x:auto;font-size:12px;padding:4px 8px;scrollbar-width:none}
+  #next{max-width:calc(100vw - 24px);font-size:12px;gap:3px;cursor:pointer}#next .iblk{display:none;padding:4px 8px}#next .iblk.cur{display:block}
+  #next .idots{display:flex;gap:4px;padding-left:8px}#next .idots i{width:5px;height:5px;border-radius:50%;background:var(--mute);opacity:.45}#next .idots i.on{opacity:1;background:var(--warm)}
   /* Handy: Kaufmenü als Fach. Zu: nur der Knopf unten. Auf: halbe Höhe, Kategorien, zwei Spalten, scrollt senkrecht */
   #towers{top:auto;width:auto;display:block;left:0;right:0;bottom:0;pointer-events:auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(8,11,22,.95);border-top:1px solid var(--line)}
   #sheetBtn{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;font-weight:700;font-size:14px;text-align:left}
@@ -238,7 +248,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   #towers.sheet #bpBtn{display:inline-block;margin-left:auto;flex:none;background:transparent;border-color:var(--line);color:var(--mute)}#towers.sheet #bpBtn[aria-pressed=true]{color:var(--warm);border-color:var(--warm);background:rgba(255,210,122,.1)}
   #towers.sheet #bpNote:not([hidden]){display:block;border:1.5px solid var(--warm);border-radius:10px;padding:8px 10px;font-size:13px}#bpNote p{margin:0 0 6px}#bpNote div{display:flex;gap:6px}#bpNote button{flex:1}
   #sheetBtn,#sheetBtn:hover,#sheetBtn:active{background:var(--card);color:var(--ink)}
-  #towers.tutGlow #sheetBtn{animation:tutBreath 1.8s ease-in-out infinite;border-color:#ffd27a}
+  #towers.tutGlow #sheetBtn{animation:tutBreath 1.2s ease-in-out infinite;border-color:#ffd27a}
   #tutBox{top:112px;left:12px;right:12px;width:auto;transform:none;gap:8px}#tutHint{font-size:14px;padding:8px 12px;line-height:1.35}#startMid{font-size:16px;padding:9px 22px}
   #towers.sheet .tlist{grid-auto-rows:min-content}#towers.sheet .tbtn{min-height:54px;padding:8px 10px}
   #towers.sheet .tcats{overflow-x:auto;scrollbar-width:none}
@@ -329,7 +339,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.23.0 <span id="build">__BUILD__</span></div>
+<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.24.0 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>

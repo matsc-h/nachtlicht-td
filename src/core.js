@@ -297,10 +297,10 @@ export const TOWERS = {
   },
   kuscheltier: {
     name: 'Kuscheltier', cost: 80, dtype: null, dmg: 0, rate: 0, range: 1.5, kind: 'buff', color: 0xd9a27a,
-    desc: 'Macht selbst nichts, aber Türme direkt daneben machen 15 % mehr Schaden.',
+    desc: 'Macht selbst nichts, aber Lichter direkt daneben machen 15 % mehr Schaden.',
     paths: {
-      a: { name: 'Kuschelbande', desc: 'Türme daneben machen noch einmal 15 % mehr Schaden.' },
-      b: { name: 'Gute-Nacht-Kuss', desc: 'Türme daneben feuern zusätzlich 20 % schneller, auf Stufe IV 30 %.' },
+      a: { name: 'Kuschelbande', desc: 'Lichter daneben machen noch einmal 15 % mehr Schaden.' },
+      b: { name: 'Gute-Nacht-Kuss', desc: 'Lichter daneben feuern zusätzlich 20 % schneller, auf Stufe IV 30 %.' },
     },
   },
   wecker: {
@@ -321,7 +321,7 @@ export const TOWERS = {
   },
   drohne: {
     name: 'Wärme-Drohne', cost: 105, dtype: 'waerme', dmg: 22, rate: 2, range: 2.1, kind: 'drone', color: 0xff9a5a,
-    desc: 'Eine kleine Drohne kreist um den Turm und wärmt alles, was sie streift. Fliegende Geister trifft sie doppelt.',
+    desc: 'Eine kleine Drohne kreist um das Licht und wärmt alles, was sie streift. Fliegende Geister trifft sie doppelt.',
     paths: {
       a: { name: 'Schwarm', desc: 'Eine zweite Drohne kreist gegenüber.' },
       b: { name: 'Turbo', desc: 'Kreist schneller, 60 % mehr Schaden, größerer Wärmebereich.' },
@@ -446,10 +446,10 @@ export const WHISPERS = [
 // Wetter je Nacht (aus dem Seed, also für alle im gleichen Zimmer gleich). Nacht 1 ist immer klar.
 export const WEATHER = {
   klar: { name: 'Klare Nacht', info: 'Nichts Besonderes.' },
-  vollmond: { name: 'Vollmond', info: 'Licht-Türme reichen 15 % weiter.' },
+  vollmond: { name: 'Vollmond', info: 'Lichter mit Licht-Schaden reichen 15 % weiter.' },
   gewitter: { name: 'Gewitter', info: 'Funken springen einmal mehr.' },
   regen: { name: 'Regen', info: 'Alles ist ruhiger: Geister 8 % langsamer.' },
-  nebel: { name: 'Nebel', info: 'Alle Türme reichen 8 % weniger weit, dafür gibt es 15 % mehr Mut pro Geist.' },
+  nebel: { name: 'Nebel', info: 'Alle Lichter reichen 8 % weniger weit, dafür gibt es 15 % mehr Mut pro Geist.' },
 };
 // Handys: pingen alle paar Sekunden und geben Geistern im Umkreis einen Buff für ein paar Sekunden.
 // Welche Art kommt, sieht man erst, wenn es auf dem Boden liegt.
@@ -473,7 +473,7 @@ export const EVENTS = {
   klopf: { name: 'Ein Gedanke klopft an', info: 'Lass ihn rein: +{mut} Mut, aber bis zum Ende der Nacht kommen in jeder Welle 2 Schatten mehr.', mut: (n) => 30 + 6 * n },
   tee: { name: 'Tee kochen', info: 'Kurz aufstehen und Tee machen: +2 Ruhe für {cost} Mut.', cost: (n) => 20 + 4 * n },
   fenster: { name: 'Fenster auf', info: 'Frische Luft: Die nächste Welle ist 15 % langsamer. Kostet {cost} Mut.', cost: (n) => 15 + 3 * n },
-  fotos: { name: 'Alte Fotos', info: 'Schöne Erinnerungen: Alle Türme machen in der nächsten Welle 20 % mehr Schaden. Kostet 1 Ruhe.' },
+  fotos: { name: 'Alte Fotos', info: 'Schöne Erinnerungen: Alle Lichter machen in der nächsten Welle 20 % mehr Schaden. Kostet 1 Ruhe.' },
   gruebeln: { name: 'Lieber grübeln', info: 'Statt zu schlafen nachdenken: +{mut} Mut, aber die nächste Welle hat 20 % mehr Leben.', mut: (n) => 50 + 8 * n },
 };
 export const EVENT_ORDER = ['klopf', 'tee', 'fenster', 'fotos', 'gruebeln'];
@@ -569,9 +569,9 @@ export const DIFFS = {
     mut: 1.2, tileGood: 0.75, tileBuff: 1.15, tileBad: 0.7, gUp: 1, gDown: 2, gUpMul: 0.6, gDownMul: 1.3 },
   normal: { name: 'Normal', info: 'Wellen wachsen mit, bis 1,8-fach. Handy-Buffs wie gewohnt, 20 Ruhe.', lvl: 1, count: 1, adapt: true, max: 1.8, buff: 1, dur: 1, ruhe: 20,
     mut: 1, tileGood: 0.6, tileBuff: 1, tileBad: 1, gUp: 1, gDown: 1, gUpMul: 1, gDownMul: 1 },
-  hard: { name: 'Hart', info: '25 % mehr Geister, Wellen wachsen bis 2,5-fach, Handy-Buffs 30 % stärker, 10 % weniger Mut, mehr schlechte Felder, jede Nacht ein Turm teurer und einer billiger, selten einer gesperrt, 20 Ruhe.', lvl: 2, count: 1.25, adapt: true, max: 2.5, buff: 1.3, dur: 1, ruhe: 20,
+  hard: { name: 'Hart', info: '25 % mehr Geister, Wellen wachsen bis 2,5-fach, Handy-Buffs 30 % stärker, 10 % weniger Mut, mehr schlechte Felder, jede Nacht ein Licht teurer und eines billiger, selten eines gesperrt, 20 Ruhe.', lvl: 2, count: 1.25, adapt: true, max: 2.5, buff: 1.3, dur: 1, ruhe: 20,
     mut: 0.9, tileGood: 0.45, tileBuff: 0.85, tileBad: 1.25, towerUp: 1.3, towerDown: 0.85, lock: 0.25, gUp: 2, gDown: 1, gUpMul: 1.3, gDownMul: 0.8 },
-  nightmare: { name: 'Nightmare', info: '50 % mehr Geister, Wellen wachsen bis 3-fach und werden nie kleiner, Handy-Buffs 30 % stärker und dauerhaft, 20 % weniger Mut, meist schlechte Felder, Türme teurer und manchmal einer gesperrt, 15 Ruhe.', lvl: 3, count: 1.5, adapt: true, max: 3, noDown: true, buff: 1.3, dur: 1, perm: true, ruhe: 15,
+  nightmare: { name: 'Nightmare', info: '50 % mehr Geister, Wellen wachsen bis 3-fach und werden nie kleiner, Handy-Buffs 30 % stärker und dauerhaft, 20 % weniger Mut, meist schlechte Felder, Lichter teurer und manchmal eines gesperrt, 15 Ruhe.', lvl: 3, count: 1.5, adapt: true, max: 3, noDown: true, buff: 1.3, dur: 1, perm: true, ruhe: 15,
     mut: 0.8, tileGood: 0.3, tileBuff: 0.7, tileBad: 1.5, towerUp: 1.5, towerDown: 0.85, lock: 0.5, gUp: 2, gDown: 1, gUpMul: 1.6, gDownMul: 0.6 },
 };
 export const DIFF_ORDER = ['easy', 'normal', 'hard', 'nightmare'];

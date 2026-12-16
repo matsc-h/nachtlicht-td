@@ -1355,13 +1355,13 @@ function towerModSummary(g) {
     // rot = gut für die Geister (schlecht für dich), grün = schlecht für die Geister
     return `<span class="tmod ${m.up ? 'up' : 'down'}">${who} ${what}</span>`;
   });
-  return (parts.length ? `<br><b>${tr('nightMods')}</b> ${parts.join(' ')}` : '') + (gm.length ? `<br><b>${tr('ghostMods')}</b> ${gm.join(' ')}` : '');
+  return [parts.length ? `<b>${tr('nightMods')}</b> ${parts.join(' ')}` : '', gm.length ? `<b>${tr('ghostMods')}</b> ${gm.join(' ')}` : ''].filter(Boolean).join('<br>');
 }
 // Aktive Handy-Buffs, feste Reihenfolge, ganze Sekunden, damit die Zeile ruhig bleibt
 function buffSummary(g) {
   const b = g.activeBuffs(), ks = Object.keys(PHONES).filter((k) => b[k]);
   if (!ks.length) return '';
-  return `<br><b>${tr('buffsLbl')}</b> ` + ks.map((k) => `<span class="gh" style="--c:#${PHONES[k].color.toString(16).padStart(6, '0')}" title="${PHONES[k].info}">📱 ${PHONES[k].name} <i>${PHONES[k].fx}</i> ${b[k].n}× · ${isFinite(b[k].t) ? Math.ceil(b[k].t) + ' s' : '∞'}</span>`).join(' ');
+  return `<b>${tr('buffsLbl')}</b> ` + ks.map((k) => `<span class="gh" style="--c:#${PHONES[k].color.toString(16).padStart(6, '0')}" title="${PHONES[k].info}">📱 ${PHONES[k].name} <i>${PHONES[k].fx}</i> ${b[k].n}× · ${isFinite(b[k].t) ? Math.ceil(b[k].t) + ' s' : '∞'}</span>`).join(' ');
 }
 function waveSummary(list) {
   if (!list) return tr('lastWaveDone');
@@ -1375,6 +1375,17 @@ function waveSummary(list) {
   }).join(' ');
 }
 let hudCache = '';
+// Info-Blöcke am Handy: alle 4 s der nächste, Antippen springt weiter
+let infoIdx = 0, infoBlocks = 0, infoRot = 0;
+const narrowInfo = matchMedia('(max-width:760px),(max-height:500px)');
+function rotateInfo(step = 1) {
+  if (infoBlocks < 2) return;
+  infoIdx = (infoIdx + step) % infoBlocks;
+  const bs = $('next').querySelectorAll('.iblk'), ds = $('next').querySelectorAll('.idots i');
+  bs.forEach((b, i) => b.classList.toggle('cur', i === infoIdx));
+  ds.forEach((d, i) => d.classList.toggle('on', i === infoIdx));
+}
+$('next').addEventListener('click', () => { if (narrowInfo.matches) { rotateInfo(); infoRot = performance.now(); } });
 function renderHud() {
   const g = game;
   const key = [g.night, g.wave, g.ruhe, Math.floor(g.mut), g.state, speed, paused, g.offer && g.offer.id, g.light.used, g.charms.length, g.state === 'wave' ? g.queue.length + ':' + g.ghosts.length + ':' + buffSummary(g) : ''].join('|');
@@ -1410,8 +1421,12 @@ function renderHud() {
   // In der Bauphase die nächste Welle, während der Welle was noch kommt und was noch unterwegs ist
   // (der gute Gedanke bleibt eine Überraschung, bis er da ist)
   const left = g.state === 'wave' ? g.queue.filter(([, k]) => k !== 'gold').concat(g.ghosts.map((h) => [0, h.type])) : null;
-  $('next').innerHTML = (g.state === 'build' ? `<b>${tr('nextWave')}</b>${scaleTag(g)} ${waveSummary(g.preview)}`
-    : left && left.length ? `<b>${tr('waveLeft')}</b> ${waveSummary(left)}${buffSummary(g)}` : '') + towerModSummary(g);
+  // Drei Blöcke: Welle, Handy-Buffs, Nacht (Preise und Geister). Am Handy läuft immer einer durch.
+  const blocks = [g.state === 'build' ? `<b>${tr('nextWave')}</b>${scaleTag(g)} ${waveSummary(g.preview)}`
+    : left && left.length ? `<b>${tr('waveLeft')}</b> ${waveSummary(left)}` : '', g.state === 'wave' ? buffSummary(g) : '', towerModSummary(g)].filter(Boolean);
+  infoBlocks = blocks.length;
+  $('next').innerHTML = blocks.map((h, i) => `<div class="iblk${i === infoIdx % blocks.length ? ' cur' : ''}">${h}</div>`).join('')
+    + (blocks.length > 1 ? `<div class="idots" aria-hidden="true">${blocks.map((_, i) => `<i class="${i === infoIdx % blocks.length ? 'on' : ''}"></i>`).join('')}</div>` : '');
   speedLabel();
   pauseLabel();
   document.querySelectorAll('.tbtn').forEach((b) => b.classList.toggle('poor', g.mut < g.costOf(b.dataset.type)));
@@ -1566,12 +1581,12 @@ $('menuCharms').onclick = () => { setOpen(false); charmScreen(); };
 // Neuigkeiten (Changelog in Spielersprache); ein Punkt am Knopf zeigt, dass es Neues gibt
 const newsDot = () => $('menuNews').classList.toggle('new', save.newsSeen !== LATEST);
 function newsScreen() {
-  const was = paused; paused = true;
+  const was = paused, fromTitle = onTitle || !game; paused = true;
   save.newsSeen = LATEST; store(); newsDot();
   const L = lang() === 'de' ? 'de' : 'en';
   overlay(`<h2>${tr('news')}</h2><div class="news">${CHANGELOG.map((e) => `<h3>v${e.v}<small>${e.d}</small></h3><ul>${e[L].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}</div>
     <div class="acts"><button class="primary" id="newsBack">${tr('back')}</button></div>`);
-  $('newsBack').onclick = () => { if (game) { overlay(null); paused = was; } else titleScreen(); };
+  $('newsBack').onclick = () => { if (fromTitle) { paused = was; titleScreen(); } else { overlay(null); paused = was; } };
 }
 $('menuNews').onclick = () => { setOpen(false); newsScreen(); };
 $('menuTips').onclick = () => { save.tut = {}; store(); tutHide(false); $('menuTips').textContent = tr('tipsDone'); setTimeout(() => ($('menuTips').textContent = tr('tipsReset')), 2500); };
@@ -1832,10 +1847,27 @@ $('ovBox').addEventListener('click', (e) => { const b = e.target.closest('[data-
 applyStatic();
 function titleScreen() {
   const cont = save.night > 1 || !!save.run;
+  const nCh = save.charms ? save.charms.length : 0;
+  const big = (id, cls, title, sub) => `<button class="tcard ${cls}" id="${id}"><b>${title}</b><small>${sub}</small></button>`;
+  // Oben: Spielen (Weiter, Neu, Tageszimmer), darunter Mehr, die Anleitung zum Aufklappen
   overlay(`
     <h1>Nachtlicht</h1>
     ${langPicker()}
     <p>${tr('intro')}</p>
+    <h3 class="tsec">${tr('tPlay')}</h3>
+    <div class="tplay">
+      ${cont ? big('contBtn', 'primary', tr('cont', { n: save.night, w: save.run && save.run.wave ? save.run.wave + 1 : 0 }), tr('subCont', { d: DIFFS[save.diff || 'normal'].name, c: nCh })) : ''}
+      ${big('newBtn', cont ? '' : 'primary', tr('newRunT'), cont ? tr('subNewWarn') : tr('subNew'))}
+      ${big('dailyBtn', '', tr('daily'), tr('subDaily', { d: today() }))}
+    </div>
+    <h3 class="tsec">${tr('tMore')}</h3>
+    <div class="tmore">
+      ${lbEnabled() ? `<button id="boardBtn" class="small">${tr('board')}</button>` : ''}
+      <button id="achBtn" class="small">${tr('achTitle')} ${ACH_ORDER.filter((k) => save.ach[k]).length}/${ACH_ORDER.length}</button>
+      <button id="newsBtn" class="small${save.newsSeen !== LATEST ? ' new' : ''}">${tr('news')}</button>
+      ${lbEnabled() ? `<button id="codeBtn" class="small">${tr('saveCode')}</button>` : ''}
+    </div>
+    <details class="howto"${cont || save.best ? '' : ' open'}><summary>${tr('tHow')}</summary>
     <p class="note">${tr('introNote')}</p>
     <ul class="help">
       ${isTouch ? '' : `<li>${tr('hBuild')}</li>`}
@@ -1844,17 +1876,9 @@ function titleScreen() {
       <li>${tr('hDtypes')} ${isTouch ? tr('hDtypesTouch') : tr('hDtypesMouse')}</li>
       <li>${isTouch ? tr('hMobile') : tr('hCamera')}</li>
       ${isTouch ? '' : `<li>${tr('hKeys')}</li>`}
-    </ul>
-    <div class="acts">
-      ${cont ? `<button class="primary" id="contBtn">${tr('cont', { n: save.night, w: save.run && save.run.wave ? save.run.wave + 1 : 0 })}</button>` : ''}
-      <button class="${cont ? '' : 'primary'}" id="newBtn">${tr('newRun')}</button>
-      <button id="dailyBtn">${tr('daily')} · ${today()}</button>
-      ${lbEnabled() ? `<button id="boardBtn">${tr('board')}</button>` : ''}
-      ${lbEnabled() ? `<button id="codeBtn">${tr('saveCode')}</button>` : ''}
-      <button id="achBtn">${tr('achTitle')} ${ACH_ORDER.filter((k) => save.ach[k]).length}/${ACH_ORDER.length}</button>
-    </div>
-    ${save.charms && save.charms.length && cont ? `<p class="note">${tr('sCharms')}: ${save.charms.map((k) => CHARMS[k].name).join(', ')}</p>` : ''}
+    </ul></details>
     ${save.best ? `<p class="note">${tr('best', { n: save.best })}${save.finished ? tr('bestDone') : ''}</p>` : ''}`);
+  $('newsBtn').onclick = () => newsScreen();
   onTitle = true;
   $('newBtn').onclick = () => diffScreen(titleScreen);
   if ($('boardBtn')) $('boardBtn').onclick = () => boardScreen('all');
@@ -2155,6 +2179,7 @@ function frame(now) {
     const oc = $('offerCount');
     autoRing(limit);
     updateInfo(dt);
+    if (narrowInfo.matches && !paused && now - infoRot > 4000) { infoRot = now; rotateInfo(); }
     updateTut();
     if (oc) oc.textContent = game.offer && save.auto && game.state === 'build' ? tr('offerAuto', { s: Math.max(0, Math.ceil(limit - autoT)) }) : '';
     animate(dt);
