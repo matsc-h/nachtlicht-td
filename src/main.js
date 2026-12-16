@@ -8,7 +8,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
-  Game, FINAL_NIGHT, THEMES, themeGhosts, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
+  Game, FINAL_NIGHT, THEMES, themeGhosts, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, GHOST_WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
   WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
@@ -903,7 +903,7 @@ function handleEvents() {
     if (e.t === 'spawn' || e.t === 'split') {
       const v = makeGhost(e.g);
       if (e.t === 'split') v.g.scale.multiplyScalar(0.3);
-      if (e.t === 'spawn' && !GHOSTS[e.g.type].gold && (GHOSTS[e.g.type].boss || Math.random() < (game.ruhe <= 6 ? 0.35 : 0.12))) whisper(e.g);
+      if (e.t === 'spawn' && (GHOSTS[e.g.type].boss || Math.random() < (GHOSTS[e.g.type].gold ? 0.5 : game.ruhe <= 6 ? 0.35 : 0.12))) whisper(e.g);
       if (e.g.type === 'grossalb') { banner(tr('bossBig'), 4000); sfx('boss'); }
       else if (GHOSTS[e.g.type].boss) { banner(tr('boss'), 2600); sfx('boss'); }
       else if (e.isNew && !save.seenTypes.includes(e.g.type)) {
@@ -1019,7 +1019,11 @@ const bubbles = [];
 function whisper(g) {
   const el = document.createElement('div');
   el.className = 'whisper';
-  el.textContent = g.type === 'grossalb' ? tr('whisperBig') : GHOSTS[g.type].boss ? tr('whisperBoss') : WHISPERS[Math.floor(Math.random() * WHISPERS.length)];
+  // Farbe des Geistes für den Schein der Gedankenblase
+  el.style.setProperty('--c', '#' + GHOSTS[g.type].color.toString(16).padStart(6, '0'));
+  // eigene Sprüche der Geisterart, sonst die allgemeinen; Bosse und der gute Gedanke nur ihre eigenen
+  const d = GHOSTS[g.type], own = GHOST_WHISPERS[g.type], pick = (a) => a[Math.floor(Math.random() * a.length)];
+  el.textContent = own && (d.boss || d.gold || g.type === 'grossalb' || Math.random() < 0.55) ? pick(own) : pick(WHISPERS);
   $('ui').appendChild(el);
   bubbles.push({ el, g, life: 3.2 });
 }
@@ -1030,7 +1034,7 @@ function updateBubbles(dt) {
     const v = ghostViews.get(b.g.id);
     if (b.life <= 0 || !v) { b.el.remove(); bubbles.splice(i, 1); continue; }
     const p = v.root.position.clone().setY(1.3).project(camera);
-    b.el.style.transform = `translate(${(p.x * 0.5 + 0.5) * innerWidth}px, ${(-p.y * 0.5 + 0.5) * innerHeight}px) translate(-20px, -100%)`;
+    b.el.style.transform = `translate(${(p.x * 0.5 + 0.5) * innerWidth}px, ${(-p.y * 0.5 + 0.5) * innerHeight}px) translate(-20px, calc(-100% - 14px))`;
     b.el.style.opacity = Math.min(1, b.life * 2);
   }
 }

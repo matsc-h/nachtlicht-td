@@ -472,7 +472,28 @@ export const WHISPERS = [
   'Das war so peinlich damals.', 'Du schaffst das eh nicht.', 'Warum hast du das gesagt?',
   'Was war das für ein Geräusch?', 'Noch 4 Stunden Schlaf. Noch 3 …', 'Die Mail klang irgendwie sauer.',
   'Und wenn es doch was Schlimmes ist?', 'Alle anderen haben es im Griff.', 'Hast du abgeschlossen?',
+  'Hast du die Rechnung bezahlt?', 'Was, wenn du verschläfst?', 'Die haben bestimmt ohne dich geplant.',
+  'Du hättest anrufen sollen.', 'Was denken eigentlich die Nachbarn?', 'Ist das Fenster wirklich zu?',
+  'Hast du den Termin vergessen?', 'Du bist zu spät dran. Mit allem.', 'Warum schreibt keiner zurück?',
+  'Morgen musst du früh raus.', 'War der Fleck am Arm gestern schon da?', 'Was, wenn das Geld nicht reicht?',
+  'Du hast heute schon wieder nichts geschafft.', 'Weißt du noch, die fünfte Klasse?', 'Gleich klingelt der Wecker.',
+  'Lädt das Handy überhaupt?', 'Die anderen sind alle schon weiter.', 'Psst. Bist du noch wach?',
 ];
+// Eigene Sprüche je Geisterart (Bosse und der gute Gedanke sagen nur ihre eigenen)
+export const GHOST_WHISPERS = {
+  gruebel: ['Warum eigentlich …?', 'Lass uns das nochmal durchgehen.', 'Was hättest du anders machen können?', 'Moment, da war doch noch was.'],
+  fluester: ['Psst …', 'Nur ganz kurz …', 'Hast du das gehört?', 'Ich sag ja nur …'],
+  zweifel: ['Bist du dir sicher?', 'Das kannst du doch gar nicht.', 'Vielleicht war es doch falsch.', 'Und wenn du dich irrst?'],
+  schatten: ['Ich war schon immer hier.', 'Was ist da unterm Bett?', 'Mach bloß kein Licht an …', 'Im Dunkeln sieht alles größer aus.'],
+  wolke: ['Was, wenn … und dann … und dann?', 'Das wird alles zu viel.', 'Da braut sich was zusammen.', 'Die Sorgen werden mehr, nicht weniger.'],
+  abwehr: ['Mir geht’s gut. Wirklich.', 'Darüber reden wir nicht.', 'Ist doch alles halb so wild.', 'Lass mich einfach in Ruhe.'],
+  schleife: ['Und nochmal von vorne.', 'Herd aus? Herd aus? Herd aus?', 'Immer dasselbe, immer dasselbe.', 'Nur noch eine Runde.'],
+  verdraengt: ['Daran denkst du jetzt nicht.', 'Das hast du doch vergessen, oder?', 'Ich bin gar nicht da.', 'Später. Irgendwann.'],
+  flug: ['Ach, und übrigens …', 'Ganz anderes Thema!', 'Weißt du noch, damals?', 'Zack, schon bin ich da.'],
+  albtraum: ['Was, wenn es nie aufhört?', 'Du kannst nicht weglaufen.', 'Ich komme jede Nacht wieder.', 'Hier endet jeder Gedanke.'],
+  grossalb: ['Du warst nie gut genug. Du wirst es nie sein.', 'Alles, wovor du Angst hast, bin ich.', 'Diese Nacht gehört mir.', 'Jetzt sind nur noch wir zwei da.'],
+  gold: ['Heute war eigentlich gar nicht so schlecht.', 'Du hast heute jemandem geholfen.', 'Morgen ist ein neuer Tag.', 'Du hast es bis hierhin geschafft.'],
+};
 
 // ---------------------------------------------------------------- Wetter, Ereignisse, Talismane
 // Wetter je Nacht (aus dem Seed, also für alle im gleichen Zimmer gleich). Nacht 1 ist immer klar.

@@ -1,7 +1,7 @@
 // Nachtlicht – Sprachen. Deutsch ist die Grundlage: fehlt ein Text in einer Sprache, steht dort der deutsche.
 // Die Inhalte aus core.js (Türme, Geister, Flüstern) werden beim Umstellen direkt in den Objekten ersetzt,
 // damit der übrige Code einfach TOWERS[k].name usw. lesen kann.
-import { TOWERS, GHOSTS, DTYPES, WHISPERS, WEATHER, EVENTS, CHARMS, PHONES, DIFFS, RARITY, TILE_STATS } from './core.js';
+import { TOWERS, GHOSTS, DTYPES, WHISPERS, GHOST_WHISPERS, WEATHER, EVENTS, CHARMS, PHONES, DIFFS, RARITY, TILE_STATS } from './core.js';
 
 export const LANGS = { de: 'Deutsch', en: 'English', es: 'Español', fr: 'Français' };
 const LOCALES = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR' };
@@ -402,7 +402,27 @@ const C = {
       'That was so embarrassing back then.', 'You won’t manage anyway.', 'Why did you say that?',
       'What was that noise?', '4 more hours of sleep. 3 more …', 'That email sounded kind of angry.',
       'What if it really is something bad?', 'Everyone else has it together.', 'Did you lock the door?',
+      'Did you pay that bill?', 'What if you oversleep?', 'They probably made plans without you.',
+      'You should have called.', 'What do the neighbours think?', 'Is the window really closed?',
+      'Did you forget the appointment?', 'You’re late. With everything.', 'Why is nobody texting back?',
+      'You have to get up early tomorrow.', 'Was that spot on your arm there yesterday?', 'What if the money isn’t enough?',
+      'You got nothing done again today.', 'Remember fifth grade?', 'The alarm goes off soon.',
+      'Is your phone even charging?', 'Everyone else is further along.', 'Psst. Are you still awake?',
     ],
+    gwhispers: {
+      gruebel: ['Why, though …?', 'Let’s go over it one more time.', 'What could you have done differently?', 'Wait, there was something else.'],
+      fluester: ['Psst …', 'Just a quick one …', 'Did you hear that?', 'I’m just saying …'],
+      zweifel: ['Are you sure?', 'You can’t do that anyway.', 'Maybe it was wrong after all.', 'And what if you’re wrong?'],
+      schatten: ['I’ve always been here.', 'What’s under the bed?', 'Don’t you dare turn on the light …', 'Everything looks bigger in the dark.'],
+      wolke: ['What if … and then … and then?', 'It’s all getting too much.', 'Something’s brewing.', 'The worries grow, they never shrink.'],
+      abwehr: ['I’m fine. Really.', 'We don’t talk about that.', 'It’s not that bad.', 'Just leave me alone.'],
+      schleife: ['And once more from the top.', 'Stove off? Stove off? Stove off?', 'Same thing, same thing, same thing.', 'Just one more lap.'],
+      verdraengt: ['You’re not thinking about that now.', 'You forgot about that, right?', 'I’m not even here.', 'Later. Some day.'],
+      flug: ['Oh, and by the way …', 'Completely different topic!', 'Remember back then?', 'Whoosh, here I am.'],
+      albtraum: ['What if it never stops?', 'You can’t run away.', 'I come back every night.', 'Every thought ends here.'],
+      grossalb: ['You were never good enough. You never will be.', 'Everything you fear is me.', 'This night belongs to me.', 'Now it’s just the two of us.'],
+      gold: ['Today wasn’t actually that bad.', 'You helped someone today.', 'Tomorrow is a new day.', 'You made it this far.'],
+    },
     weather: {
       klar: ['Clear night', 'Nothing special.'], vollmond: ['Full moon', 'Lights with light damage reach 15 % farther.'],
       gewitter: ['Thunderstorm', 'Sparks jump one more time.'], regen: ['Rain', 'Everything is calmer: ghosts 8 % slower.'],
@@ -506,7 +526,27 @@ const C = {
       'Aquello fue tan vergonzoso.', 'Total, no lo vas a conseguir.', '¿Por qué dijiste eso?',
       '¿Qué fue ese ruido?', 'Quedan 4 horas de sueño. Quedan 3 …', 'Ese correo sonaba algo enfadado.',
       '¿Y si de verdad es algo grave?', 'Todos los demás lo tienen controlado.', '¿Cerraste con llave?',
+      '¿Pagaste esa factura?', '¿Y si te quedas dormido?', 'Seguro que hicieron planes sin ti.',
+      'Deberías haber llamado.', '¿Qué pensarán los vecinos?', '¿Seguro que la ventana está cerrada?',
+      '¿Se te olvidó la cita?', 'Llegas tarde. A todo.', '¿Por qué nadie contesta?',
+      'Mañana tienes que madrugar.', '¿Esa mancha del brazo estaba ayer?', '¿Y si no llega el dinero?',
+      'Hoy tampoco has hecho nada.', '¿Te acuerdas de quinto de primaria?', 'El despertador suena enseguida.',
+      '¿Se está cargando el móvil?', 'Todos los demás van más adelantados.', 'Psst. ¿Sigues despierto?',
     ],
+    gwhispers: {
+      gruebel: ['Pero ¿por qué …?', 'Repasémoslo otra vez.', '¿Qué podrías haber hecho distinto?', 'Espera, había algo más.'],
+      fluester: ['Psst …', 'Solo un momento …', '¿Has oído eso?', 'Yo solo digo …'],
+      zweifel: ['¿Estás seguro?', 'Si tú no sabes hacer eso.', 'Quizás sí estuvo mal.', '¿Y si te equivocas?'],
+      schatten: ['Siempre he estado aquí.', '¿Qué hay debajo de la cama?', 'Ni se te ocurra encender la luz …', 'En la oscuridad todo parece más grande.'],
+      wolke: ['¿Y si … y luego … y luego?', 'Todo esto es demasiado.', 'Algo se está gestando.', 'Las preocupaciones crecen, nunca menguan.'],
+      abwehr: ['Estoy bien. De verdad.', 'De eso no se habla.', 'No es para tanto.', 'Déjame en paz.'],
+      schleife: ['Y otra vez desde el principio.', '¿Cocina apagada? ¿Cocina apagada? ¿Cocina apagada?', 'Siempre lo mismo, siempre lo mismo.', 'Solo una vuelta más.'],
+      verdraengt: ['Ahora no piensas en eso.', 'Eso ya lo olvidaste, ¿no?', 'Ni siquiera estoy aquí.', 'Luego. Algún día.'],
+      flug: ['Ah, y por cierto …', '¡Cambio total de tema!', '¿Te acuerdas de aquella vez?', 'Zas, ya estoy aquí.'],
+      albtraum: ['¿Y si nunca termina?', 'No puedes huir.', 'Vuelvo cada noche.', 'Aquí termina todo pensamiento.'],
+      grossalb: ['Nunca fuiste suficiente. Nunca lo serás.', 'Todo lo que temes soy yo.', 'Esta noche es mía.', 'Ahora solo quedamos tú y yo.'],
+      gold: ['Hoy no ha estado tan mal.', 'Hoy has ayudado a alguien.', 'Mañana es otro día.', 'Has llegado hasta aquí.'],
+    },
     weather: {
       klar: ['Noche despejada', 'Nada especial.'], vollmond: ['Luna llena', 'Las luces con daño de luz llegan un 15 % más lejos.'],
       gewitter: ['Tormenta', 'Las chispas saltan una vez más.'], regen: ['Lluvia', 'Todo está más tranquilo: fantasmas un 8 % más lentos.'],
@@ -610,7 +650,27 @@ const C = {
       'C’était tellement gênant, cette fois-là.', 'De toute façon tu n’y arriveras pas.', 'Pourquoi tu as dit ça ?',
       'C’était quoi, ce bruit ?', 'Encore 4 heures de sommeil. Encore 3 …', 'Ce mail avait l’air un peu fâché.',
       'Et si c’était vraiment grave ?', 'Tous les autres s’en sortent.', 'Tu as fermé à clé ?',
+      'Tu as payé cette facture ?', 'Et si tu ne te réveilles pas ?', 'Ils ont sûrement fait des plans sans toi.',
+      'Tu aurais dû appeler.', 'Qu’est-ce que pensent les voisins ?', 'La fenêtre est vraiment fermée ?',
+      'Tu as oublié le rendez-vous ?', 'Tu es en retard. Pour tout.', 'Pourquoi personne ne répond ?',
+      'Demain tu dois te lever tôt.', 'Cette tache sur le bras, elle était là hier ?', 'Et si l’argent ne suffit pas ?',
+      'Tu n’as encore rien fait aujourd’hui.', 'Tu te souviens du CM2 ?', 'Le réveil va bientôt sonner.',
+      'Ton téléphone charge, au moins ?', 'Les autres sont tous plus avancés.', 'Psst. Tu ne dors pas encore ?',
     ],
+    gwhispers: {
+      gruebel: ['Mais pourquoi …?', 'On repasse tout une fois de plus.', 'Qu’aurais-tu pu faire autrement ?', 'Attends, il y avait autre chose.'],
+      fluester: ['Psst …', 'Juste une seconde …', 'Tu as entendu ?', 'Je dis ça, je dis rien …'],
+      zweifel: ['Tu es sûr ?', 'Tu n’y arriveras pas de toute façon.', 'C’était peut-être une erreur.', 'Et si tu te trompes ?'],
+      schatten: ['J’ai toujours été là.', 'Qu’y a-t-il sous le lit ?', 'N’allume surtout pas …', 'Dans le noir, tout paraît plus grand.'],
+      wolke: ['Et si … et puis … et puis ?', 'Tout ça devient trop.', 'Quelque chose se prépare.', 'Les soucis grandissent, jamais l’inverse.'],
+      abwehr: ['Je vais bien. Vraiment.', 'On n’en parle pas.', 'Ce n’est pas si grave.', 'Laisse-moi tranquille.'],
+      schleife: ['Et on recommence.', 'Plaque éteinte ? Plaque éteinte ? Plaque éteinte ?', 'Toujours pareil, toujours pareil.', 'Encore un tour.'],
+      verdraengt: ['Tu n’y penses pas maintenant.', 'Tu avais oublié ça, non ?', 'Je ne suis même pas là.', 'Plus tard. Un jour.'],
+      flug: ['Ah, et au fait …', 'Rien à voir !', 'Tu te souviens, à l’époque ?', 'Hop, me voilà.'],
+      albtraum: ['Et si ça ne s’arrêtait jamais ?', 'Tu ne peux pas fuir.', 'Je reviens chaque nuit.', 'Toute pensée finit ici.'],
+      grossalb: ['Tu n’as jamais été à la hauteur. Tu ne le seras jamais.', 'Tout ce qui te fait peur, c’est moi.', 'Cette nuit m’appartient.', 'Maintenant, il n’y a plus que nous deux.'],
+      gold: ['Aujourd’hui n’était pas si mal.', 'Tu as aidé quelqu’un aujourd’hui.', 'Demain est un autre jour.', 'Tu es arrivé jusqu’ici.'],
+    },
     weather: {
       klar: ['Nuit claire', 'Rien de spécial.'], vollmond: ['Pleine lune', 'Les lumières à dégâts de lumière portent 15 % plus loin.'],
       gewitter: ['Orage', 'Les étincelles rebondissent une fois de plus.'], regen: ['Pluie', 'Tout est plus calme : fantômes 8 % plus lents.'],
@@ -684,6 +744,7 @@ C.de = {
   towers: Object.fromEntries(Object.entries(TOWERS).map(([k, d]) => [k, [d.name, d.desc, [d.paths.a.name, d.paths.a.desc], [d.paths.b.name, d.paths.b.desc]]])),
   ghosts: Object.fromEntries(Object.entries(GHOSTS).map(([k, d]) => [k, [d.name, d.info]])),
   whispers: WHISPERS.slice(),
+  gwhispers: Object.fromEntries(Object.entries(GHOST_WHISPERS).map(([k, v]) => [k, v.slice()])),
 };
 
 let cur = 'de';
@@ -703,6 +764,7 @@ export function setLang(l) {
     for (const k in obj) { const [name, info, fx] = (c[key] || {})[k] || base[key][k]; obj[k].name = name; if (info !== undefined) obj[k].info = info; if (fx) obj[k].fx = fx; }
   }
   WHISPERS.splice(0, WHISPERS.length, ...c.whispers);
+  for (const k in GHOST_WHISPERS) GHOST_WHISPERS[k] = (c.gwhispers || base.gwhispers)[k] || base.gwhispers[k];
   if (typeof document !== 'undefined') document.documentElement.lang = cur;
 }
 
@@ -729,6 +791,7 @@ export const _check = () => {
     for (const key of ['weather', 'phones', 'diffs', 'rarity', 'tstats', 'events', 'charms']) for (const k in { weather: WEATHER, phones: PHONES, diffs: DIFFS, rarity: RARITY, tstats: TILE_STATS, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
     if (l !== 'de') for (const k of ACH_ORDER) if (!C[l].ach[k]) miss.push(l + ':ach:' + k);
     if (C[l].whispers.length !== C.de.whispers.length) miss.push(l + ':whispers');
+    for (const k in C.de.gwhispers) if (!C[l].gwhispers || !(C[l].gwhispers[k] || []).length) miss.push(l + ':gwhispers:' + k);
   }
   return miss;
 };

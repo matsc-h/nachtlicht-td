@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.27.2', d: '2026-12-16',
+    de: ['Die Geister haben viel mehr zu sagen: 18 neue allgemeine Sprüche und eigene Sprüche für jede Geisterart, auch für die Bosse und den guten Gedanken.', 'Neue Sprechblasen: halbdurchsichtige Gedankenblasen mit einem Schein in der Farbe des Geistes.'],
+    en: ['Ghosts have a lot more to say: 18 new general lines plus their own lines for every ghost type, including bosses and the good thought.', 'New speech bubbles: translucent thought bubbles with a glow in the ghost’s colour.'],
+  },
+  {
     v: '0.27.1', d: '2026-12-16',
     de: ['Mit der Maus über einem Handy siehst du, was es gerade bei den Geistern bewirkt und dass Antippen es stumm schaltet.'],
     en: ['Hovering a phone shows what it does to ghosts right now, and that tapping it silences it.'],
