@@ -1399,9 +1399,14 @@ function thumbOf(key, build) {
     sc.add(new HemisphereLight(0xdfe6ff, 0x30283a, 1.6));
     const dl = new DirectionalLight(0xffffff, 1.4); dl.position.set(3, 4, 2); sc.add(dl);
     const g = new Group(); build(g); sc.add(g);
-    const box = new Box3().setFromObject(g), c = box.getCenter(new Vector3()), sz = box.getSize(new Vector3()).length();
+    const box = new Box3();
+    g.updateMatrixWorld(true);
+    // nur sichtbare, echte Teile zählen: unsichtbare Reichweiten-Glows und flache Schein-Flächen würden das Bild winzig machen
+    g.traverse((o) => { if (!o.isMesh || o.geometry === planeGeo) return; for (let p = o; p; p = p.parent) if (!p.visible) return; box.expandByObject(o); });
+    if (box.isEmpty()) box.setFromObject(g);
+    const c = box.getCenter(new Vector3()), sz = box.getSize(new Vector3()).length();
     const cam = new PerspectiveCamera(32, 1, 0.01, 100);
-    cam.position.set(c.x + sz * 1.45, c.y + sz * 0.55, c.z + sz * 0.75); cam.lookAt(c);
+    cam.position.set(c.x + sz * 1.3, c.y + sz * 0.5, c.z + sz * 0.68); cam.lookAt(c);
     thumbR.render(sc, cam);
     thumbCache[type] = thumbR.domElement.toDataURL();
   } catch (e) { thumbCache[type] = ''; }
