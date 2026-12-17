@@ -81,7 +81,7 @@ header{padding-right:640px;column-gap:14px}
 #next b{color:var(--ink)}
 .gh{white-space:nowrap;margin-right:6px}
 .gh::before{content:"";display:inline-block;width:9px;height:11px;border-radius:5px 5px 2px 2px;background:var(--c);margin-right:4px;vertical-align:-1px;border:1px solid #0008}
-#hDiff{font-style:normal;font-weight:700}#hDiff.d0{color:#8fe0b0}#hDiff.d2{color:#ffb86a}#hDiff.d3{color:#ff6a8a}.diffs{display:grid;gap:8px;margin:10px 0}.diffs button{text-align:left;display:grid;gap:2px;padding:10px 12px}.diffs button small{opacity:.8;font-weight:400}.diffs button.cur{outline:2px solid var(--acc)}
+#hDiff{font-style:normal;font-weight:700;display:inline-flex;align-items:center;gap:3px;vertical-align:middle;margin-left:2px;padding:0 6px 0 4px;border-radius:9px;font-size:12px;line-height:17px;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);cursor:help}#hDiff:empty{display:none}#hDiff span{color:inherit;font-size:12px}#hDiff b{font-size:15px;line-height:1}#hDiff.d0{--c:#8fe0b0}#hDiff.d2{--c:#ffb86a}#hDiff.d3{--c:#ff6a8a}.diffs{display:grid;gap:8px;margin:10px 0}.diffs button{text-align:left;display:grid;gap:2px;padding:10px 12px}.diffs button small{opacity:.8;font-weight:400}.diffs button.cur{outline:2px solid var(--acc)}
 .tmod{white-space:nowrap;margin-right:10px;font-weight:600}.gh+.tmod{margin-left:-2px}#next .ilist{display:flex;flex-wrap:wrap;gap:1px 14px;margin-top:2px}#next .ient{white-space:nowrap}#next .ient .tmod{margin-right:0}
 .gh.all::before{background:linear-gradient(135deg,#eef2ff,#b9d7ff 50%,#3a2d55)}.gh.lt::before{border-radius:50%;width:9px;height:9px}.gh.dt::before{border-radius:3px;width:9px;height:9px}.tmod.up{color:#ff9a8a}.tmod.down{color:#8fe0b0}.tmod.lock{color:#ff6a8a}
 .scl{cursor:help;font-weight:700;font-size:.85em;padding:0 5px;border-radius:6px;margin-right:4px}.scl.up{color:#ff9a8a;background:#ff6a5a22}.scl.down{color:#8fe0b0;background:#6fe0a022}
@@ -238,7 +238,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   #topleft{left:8px;right:8px;top:calc(54px + env(safe-area-inset-top));justify-items:stretch}
 
   #toast{bottom:calc(180px + env(safe-area-inset-bottom));font-size:13px}
-  .stat b{font-size:17px}.stat span{font-size:11px}
+  .stat b{font-size:17px}.stat span{font-size:11px}#hDiff{padding:0 4px}#hDiff span{display:none}
   #hRuheBox{min-width:64px}
   header{padding-right:10px}
   .ctl-main{display:contents}
@@ -359,7 +359,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.28.6 <span id="build">__BUILD__</span></div>
+<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.28.7 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>

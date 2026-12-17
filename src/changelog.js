@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.28.7', d: '2026-12-17',
+    de: ['Zusätzliche Geister geben in frühen Nächten mehr Mut: Nacht 1 noch 20 % von einem normalen Geist, danach jede Nacht etwas weniger, ab Nacht 11 nur noch 10 %.', 'Der Schwierigkeitsgrad steht jetzt gut sichtbar als farbiges Abzeichen neben „Nacht“ (zum Beispiel ▴ Hart). Drüberfahren zeigt, was er bedeutet.'],
+    en: ['Extra ghosts give more courage in early nights: 20 % of a normal ghost in night 1, a bit less every night, down to 10 % from night 11.', 'The difficulty now shows as a clear coloured badge next to "Night" (for example ▴ Hard). Hover it to see what it means.'],
+  },
+  {
     v: '0.28.6', d: '2026-12-17',
     de: ['Zusätzliche Geister (mitwachsende Wellen, Schatten vom Anklopfen) geben wieder etwas Mut: 15 % von einem normalen Geist statt gar nichts.'],
     en: ['Extra ghosts (growing waves, shadows from a knocking thought) give some courage again: 15 % of a normal ghost instead of nothing.'],

@@ -467,8 +467,9 @@ export const GHOSTS = {
     info: 'Boss. Lässt sich nicht bremsen und ruft Geister herbei. Kostet 5 Ruhe.' },
 };
 
-// Zusätzliche Geister (mitwachsende Wellen, Schatten vom Anklopfen, ihre Abspaltungen) geben nur einen kleinen Teil Mut
-export const EXTRA_MUT = 0.15;
+// Zusätzliche Geister (mitwachsende Wellen, Schatten vom Anklopfen, ihre Abspaltungen) geben nur einen kleinen Teil Mut:
+// Nacht 1 noch 20 %, je Nacht 1 Punkt weniger, ab Nacht 11 nur noch 10 %.
+export const extraMut = (night) => Math.max(0.1, 0.2 - 0.01 * (night - 1));
 
 export const WHISPERS = [
   'Hab ich den Herd ausgemacht?', 'Was, wenn alle über mich reden?', 'Morgen wird schrecklich.',
@@ -652,7 +653,7 @@ export function themeGhosts(night, themes) {
 }
 
 // Eine Welle als Liste [Zeitpunkt, Geisterart, hp-Faktor]
-// scale: dynamische Geisterzahl (siehe Game.adapt). Geister über der normalen Zahl geben nur EXTRA_MUT (15 %) Mut.
+// scale: dynamische Geisterzahl (siehe Game.adapt). Geister über der normalen Zahl geben nur extraMut(night) (20 % → 10 %) Mut.
 // countMul: Schwierigkeitsstufe (zählt zur Grundzahl, diese Geister geben normal Mut).
 export function makeWave(night, wave, r, scale = 1, countMul = 1, without = [], themes = null) {
   const total = nightWaves(night);
@@ -1065,9 +1066,15 @@ export class Game {
   kill(g, noSplit = false) {
     g.alive = false;
     const def = GHOSTS[g.type];
-    const base = (def.gold ? 40 + 8 * this.night : def.reward * this.diff.mut) * (g.extra ? EXTRA_MUT : 1);
+    const base = (def.gold ? 40 + 8 * this.night : def.reward * this.diff.mut) * (g.extra ? extraMut(this.night) : 1);
     if (!def.gold) this.prog.push(g.d / (g.route.tiles.length - 1));
-    this.mut += Math.round(base * (this.weather === 'nebel' ? 1.15 : 1) * Math.pow(1.15, this.cc.stein || 0));
+    const mv = base * (this.weather === 'nebel' ? 1.15 : 1) * Math.pow(1.15, this.cc.stein || 0);
+    if (g.extra) {
+      // Bruchteile sammeln, damit auch kleine Geister bei 10–20 % genau so viel geben wie gedacht
+      this.mutRest = (this.mutRest || 0) + mv;
+      const w = Math.floor(this.mutRest + 1e-9);
+      this.mutRest -= w; this.mut += w;
+    } else this.mut += Math.round(mv);
     if (def.gold) this.stats.gold++;
     else this.stats.killed++;
     this.events.push({ t: 'die', g });

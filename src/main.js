@@ -1644,8 +1644,8 @@ function renderHud() {
   });
   $('hNight').textContent = g.night > FINAL_NIGHT ? `${g.night} ∞` : `${g.night}/${FINAL_NIGHT}`;
   // kurzes Zeichen statt Namen, damit die Leiste nicht umbricht; der Name steht im Tooltip
-  $('hDiff').textContent = ['▾', '', '▴', '▴▴'][g.diff.lvl];
-  $('hDiff').className = 'diff d' + g.diff.lvl; $('hDiff').title = g.diff.name + ': ' + g.diff.info;
+  setHtml($('hDiff'), g.diff.lvl === 1 ? '' : `<b>${['▾', '', '▴', '▴▴'][g.diff.lvl]}</b><span>${esc(g.diff.name)}</span>`);
+  $('hDiff').className = 'diff d' + g.diff.lvl; $('hDiff').dataset.tip = g.diff.name + ': ' + g.diff.info;
   $('hWave').textContent = `${g.wave}/${g.waves}`;
   $('hRuhe').textContent = g.ruhe;
   $('hMut').textContent = fmt(g.mut);
