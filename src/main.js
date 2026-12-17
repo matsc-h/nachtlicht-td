@@ -730,6 +730,22 @@ function makeTower(t) {
       const a = (i / 12) * Math.PI * 2, el = (i % 3 - 1) * 0.5;
       const dot = new Mesh(new SphereGeometry(0.025, 6, 5), lightMat); dot.position.set(Math.cos(a) * Math.cos(el) * 0.22, Math.sin(el) * 0.22, Math.sin(a) * Math.cos(el) * 0.22); head.add(dot);
     }
+    // Sternenhimmel auf dem Boden: dunkelblaue Scheibe, funkelnde Sterne, Rand aus Licht; dreht sich langsam mit
+    const sky = new Group(); sky.position.y = 0.035 - 0.0; g.add(sky);
+    const disc = new Mesh(new CircleGeometry(1, 48), new MeshBasicMaterial({ color: 0x1b2a6a, transparent: true, opacity: 0.32, depthWrite: false }));
+    disc.rotation.x = -Math.PI / 2; sky.add(disc);
+    const haze = new Mesh(planeGeo, glowMat(0x7f9cff, 0.35)); haze.rotation.x = -Math.PI / 2; haze.scale.setScalar(2.1); haze.position.y = 0.002; sky.add(haze);
+    const edge = new Mesh(new RingGeometry(0.97, 1, 64), new MeshBasicMaterial({ color: 0xbfd0ff, transparent: true, opacity: 0.45, depthWrite: false, blending: AdditiveBlending, side: DoubleSide }));
+    edge.rotation.x = -Math.PI / 2; edge.position.y = 0.004; sky.add(edge);
+    const N = 46, stars = new InstancedMesh(planeGeo, new MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide }), N);
+    const o = new Object3D(), cs = [0xffffff, 0xdfe8ff, 0xfff2c4, 0xbfd0ff], tw = [];
+    for (let i = 0; i < N; i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 0.93, sz = i < 6 ? 0.2 + Math.random() * 0.08 : 0.06 + Math.random() * 0.08;
+      o.position.set(Math.cos(a) * r, 0.006, Math.sin(a) * r); o.rotation.set(-Math.PI / 2, 0, 0); o.scale.setScalar(sz); o.updateMatrix();
+      stars.setMatrixAt(i, o.matrix); stars.setColorAt(i, new Color(cs[i % cs.length])); tw.push([Math.random() * 6, 1.5 + Math.random() * 3, cs[i % cs.length]]);
+    }
+    sky.add(stars);
+    head.userData.sky = { sky, stars, tw, edge, haze, col: new Color() };
   } else if (t.type === 'kuscheltier') {
     // Teddy: Bauch, Kopf, Ohren, Schnauze
     const fur = std(0xb07a52), light2 = std(0xe0b890);
@@ -817,6 +833,7 @@ function refreshTower(t) {
   // Lichter mit Reichweite übers ganze Zimmer (Leuchtturm) bekommen nur einen kleinen Schein, sonst hellt er das ganze Feld auf
   const rg = towerStats(t.type, t.level, t.path).range;
   v.glow.scale.setScalar(rg >= 20 ? 2.4 : rg * 1.1);
+  if (v.head.userData.sky) { v.head.userData.sky.sky.scale.setScalar(rg); v.glow.visible = false; }
   v.pop = 1.35;
 }
 
@@ -1466,6 +1483,7 @@ function towerThumb(type) {
     world.remove(v.g); towerViews.delete(fake.id);
     for (const d of v.drones) { world.remove(d); d.visible = true; d.position.set(0.35, 0.75, 0.2); g.add(d); }
     v.glow.visible = false; v.up.visible = false; v.g.position.set(0, 0, 0);
+    if (v.head.userData.sky) v.head.userData.sky.sky.visible = false;
     g.add(v.g);
   });
 }
@@ -2615,7 +2633,18 @@ function animate(dt) {
     else if (t.type === 'spieluhr') v.head.rotation.y += dt * (v.pulse > 0 ? 4 : 0.7);
     else if (t.type === 'kerze') { const f = 1 + Math.sin(clock * 13 + t.id) * 0.08 + Math.sin(clock * 7.3) * 0.05; v.head.userData.flame.scale.set(0.8 * f, 1.6 * f, 0.8 * f); }
     else if (t.type === 'lavalampe') v.head.children.forEach((b, i) => { b.position.y = ((clock * 0.12 + i * 0.33) % 1) * 0.42 - 0.12 + 0.05; });
-    else if (t.type === 'projektor') v.head.rotation.y += dt * 0.35;
+    else if (t.type === 'projektor') {
+      v.head.rotation.y += dt * 0.35;
+      const sk = v.head.userData.sky;
+      if (sk) {
+        // Sternenhimmel dreht sich mit dem Kopf, die Sterne funkeln einzeln, der Rand atmet
+        sk.sky.rotation.y = v.head.rotation.y * 0.5;
+        sk.tw.forEach(([ph, sp, c], i) => { const k = save.low ? 0.8 : 0.45 + 0.55 * Math.max(0, Math.sin(clock * sp + ph)); sk.stars.setColorAt(i, sk.col.setHex(c).multiplyScalar(k)); });
+        sk.stars.instanceColor.needsUpdate = true;
+        sk.edge.material.opacity = 0.3 + 0.2 * Math.sin(clock * 1.6 + t.id);
+        sk.haze.material.opacity = 0.28 + 0.1 * Math.sin(clock * 0.9 + t.id);
+      }
+    }
     else if (t.type === 'wecker') { v.head.userData.hand.rotation.z = -clock * 1.2; v.head.rotation.z = v.pulse > 0 ? Math.sin(clock * 50) * 0.12 * v.pulse : 0; }
     else if (t.type === 'traumfaenger') v.head.rotation.y = Math.sin(clock * 0.8 + t.id) * 0.4;
     else if (t.type === 'plasma') {
