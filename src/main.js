@@ -121,7 +121,7 @@ let game = null, world = null, W2 = 0, H2 = 0;
 let speed = 1, paused = false, buildType = null, selected = null;
 const ghostViews = new Map(), towerViews = new Map(), fx = [], clutterViews = new Map(), phoneViews = new Map();
 let rain = null, thunderT = 6, flashT = 0;
-let wisps = null, hover = null, rangeRing = null, bedView = null, clock = 0;
+let wisps = null, hover = null, rangeRing = null, upRing = null, upFill = null, bedView = null, clock = 0;
 const toWorld = (x, y, h = 0) => new Vector3(x - W2, h, y - H2);
 
 // ---------------------------------------------------------------- Welt bauen
@@ -242,6 +242,11 @@ function buildWorld() {
   hover.rotation.x = -Math.PI / 2; hover.scale.setScalar(0.96); hover.visible = false; world.add(hover);
   rangeRing = new Mesh(new RingGeometry(0.96, 1, 64), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, side: DoubleSide, depthWrite: false }));
   rangeRing.rotation.x = -Math.PI / 2; rangeRing.visible = false; world.add(rangeRing);
+  // Vorschau der Reichweite nach dem Verbessern: Ring plus zarte Fläche
+  upRing = new Mesh(new RingGeometry(0.94, 1, 64), new MeshBasicMaterial({ color: 0x7cf0a0, transparent: true, opacity: 0.7, side: DoubleSide, depthWrite: false }));
+  upRing.rotation.x = -Math.PI / 2; upRing.visible = false; world.add(upRing);
+  upFill = new Mesh(new CircleGeometry(1, 64), new MeshBasicMaterial({ color: 0x7cf0a0, transparent: true, opacity: 0.08, side: DoubleSide, depthWrite: false }));
+  upFill.rotation.x = -Math.PI / 2; upFill.visible = false; world.add(upFill);
 
   // Kamera und Mondlicht an die Kartengröße anpassen
   const span = Math.max(L.W, L.H * 1.4);
@@ -2645,6 +2650,24 @@ function animate(dt) {
   if (selected && !selected.clutter) { const r = game.stats_(selected).range; showRange = r < 50 ? { x: selected.x, y: selected.y, r } : null; }
   rangeRing.visible = !!showRange;
   if (showRange) { rangeRing.position.copy(toWorld(showRange.x, showRange.y, 0.03)); rangeRing.scale.setScalar(showRange.r); }
+  // Maus über Verbessern oder einem Pfad: neue Reichweite als zweiter, pulsierender Ring (auch wenn noch zu teuer)
+  let nextR = null;
+  if (selected && !selected.clutter && selected.level < MAX_LEVEL && showRange) {
+    const hb = $('panel').querySelector('.pathbtn:hover,#upBtn:hover');
+    if (hb) {
+      const path = hb.dataset.p || selected.path;
+      const r = game.statsFor(selected.type, selected.level + 1, path, selected.x, selected.y).range;
+      if (r < 50 && Math.abs(r - showRange.r) > 0.01) nextR = r;
+    }
+  }
+  upRing.visible = nextR != null;
+  if (nextR != null) {
+    upRing.position.copy(toWorld(selected.x, selected.y, 0.035)); upRing.scale.setScalar(nextR);
+    upRing.material.color.setHex(nextR > showRange.r ? 0x7cf0a0 : 0xff8a7a);
+    upRing.material.opacity = 0.55 + 0.3 * Math.sin(clock * 5);
+    upFill.visible = true; upFill.position.copy(upRing.position); upFill.scale.setScalar(nextR);
+    upFill.material.color.copy(upRing.material.color);
+  } else upFill.visible = false;
   renderer.domElement.style.cursor = buildType ? 'crosshair' : hoverTile && (game.towerAt(hoverTile.x, hoverTile.y) || game.phoneAt(hoverTile.x, hoverTile.y) || game.tileAt(hoverTile.x, hoverTile.y) === CLUTTER) ? 'pointer' : 'grab';
   animTileMarks();
   // Handys blinken
