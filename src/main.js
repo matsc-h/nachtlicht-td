@@ -902,6 +902,11 @@ function zzz(g) {
 }
 function handleEvents() {
   for (const e of game.events) {
+    if (e.t === 'spawn') {
+      const gd = GHOSTS[e.g.type];
+      if (gd.flies) tutShow('fly', 14);
+      else if (e.g.shieldMax > 0) tutShow('shield', 14);
+    }
     if (e.t === 'spawn' || e.t === 'split') {
       const v = makeGhost(e.g);
       if (e.t === 'split') v.g.scale.multiplyScalar(0.3);
@@ -1419,7 +1424,13 @@ function themeLine(g) {
   if (!g.themes) return '';
   const dt = (d, cls, key) => `<span class="gh dt" style="--c:${DTYPES[d].color}">${DTYPES[d].name}</span><span class="tmod ${cls}">${tr(key)}</span>`;
   const items = [...g.advice.good.map((d) => dt(d, 'down', 'goodVs')), ...g.advice.bad.map((d) => dt(d, 'up', 'weakTonight'))];
-  return `<b>${tr('themeLbl')}:</b> ${g.themes.map((k) => tr('theme_' + k)).join(' + ')}${items.length ? `<div class="ilist">${items.map((x) => `<span class="ient">${x}</span>`).join('')}</div>` : ''}`;
+  const row = (its) => `<div class="ilist">${its.map((x) => `<span class="ient">${x}</span>`).join('')}</div>`;
+  // Widersprüchliche Themen: jedes Thema mit eigener Zeile, darunter was unterm Strich am meisten bringt
+  if (g.advice.weighted) {
+    const per = g.themes.map((k) => `<div class="ilist"><span class="ient"><i>${tr('theme_' + k)}:</i></span><span class="ient">${dt(THEMES[k].good, 'down', 'goodVs')}</span><span class="ient">${dt(THEMES[k].bad, 'up', 'badShort')}</span></div>`).join('');
+    return `<b>${tr('themeLbl')}:</b> ${g.themes.map((k) => tr('theme_' + k)).join(' + ')}${per}${items.length ? `<div class="ilist"><span class="ient"><b>${tr('overall')}:</b></span>${items.map((x) => `<span class="ient">${x}</span>`).join('')}</div>` : ''}`;
+  }
+  return `<b>${tr('themeLbl')}:</b> ${g.themes.map((k) => tr('theme_' + k)).join(' + ')}${items.length ? row(items) : ''}`;
 }
 // Kaufmenü: Rand links grün (empfohlen) oder rot (schwach heute Nacht), Kategorie-Chips genauso
 function applyAdvice() {
@@ -1595,6 +1606,7 @@ function renderHud() {
   const key = [g.night, g.wave, g.ruhe, Math.floor(g.mut), g.state, speed, paused, g.offer && g.offer.id, g.light.used, g.charms.length, g.state === 'wave' ? g.queue.length + ':' + g.ghosts.length + ':' + buffSummary(g) : ''].join('|');
   if (key === hudCache) return;
   hudCache = key;
+  stateTips(g);
   requestAnimationFrame(() => {
     const st = document.documentElement.style;
     st.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px');
@@ -1645,12 +1657,15 @@ function renderHud() {
 const tutSeen = (k) => !!(save.tut && save.tut[k]);
 function tutDone(k) { if (tutSeen(k)) return; save.tut = { ...(save.tut || {}), [k]: true }; store(); }
 let tutCur = null, tutTimer = 0;
-function tutShow(k, autoHide = 0) {
+// Spätere Tipps (einmal pro Spielstand, genau im passenden Moment); im Menü abschaltbar
+const LATE_TIPS = ['shield', 'fly', 'lowruhe', 'tile', 'weather', 'upbuy', 'sell', 'keys'];
+function tutShow(k, autoHide = 0, vars = {}) {
   if (tutSeen(k) || tutCur === k) return;
+  if (LATE_TIPS.includes(k) && (save.tipsOff || tutCur || $('overlay').classList.contains('on'))) return;
   tutCur = k;
   const el = $('tutHint');
-  const ok = k === 'upgrade' || k === 'leak';
-  el.innerHTML = `<p>${tr('tut_' + k)}</p>${ok ? `<button class="small" id="tutOk">${tr('tutOk')}</button>` : ''}`;
+  const ok = k === 'upgrade' || k === 'leak' || LATE_TIPS.includes(k);
+  el.innerHTML = `<p>${tr('tut_' + k, vars)}</p>${ok ? `<button class="small" id="tutOk">${tr('tutOk')}</button>` : ''}`;
   el.hidden = false;
   if (ok) $('tutOk').onclick = () => tutHide(true);
   clearTimeout(tutTimer);
@@ -1802,6 +1817,9 @@ $('menuNews').onclick = () => { setOpen(false); newsScreen(); };
 const introLabel = () => { $('menuIntro').textContent = tr(save.introOff ? 'introOff' : 'introOn'); $('menuIntro').setAttribute('aria-pressed', String(!save.introOff)); };
 $('menuIntro').onclick = () => { save.introOff = !save.introOff; store(); introLabel(); };
 introLabel();
+const tipsLabel = () => { $('menuTipsOff').textContent = tr(save.tipsOff ? 'tipsOffLbl' : 'tipsOnLbl'); $('menuTipsOff').setAttribute('aria-pressed', String(!save.tipsOff)); };
+$('menuTipsOff').onclick = () => { save.tipsOff = !save.tipsOff; store(); tipsLabel(); };
+tipsLabel();
 $('menuTips').onclick = () => { save.tut = {}; store(); tutHide(false); $('menuTips').textContent = tr('tipsDone'); setTimeout(() => ($('menuTips').textContent = tr('tipsReset')), 2500); };
 newsDot();
 $('menuCode').onclick = () => {
@@ -1950,7 +1968,11 @@ function startNight(night, bonus, seed = null, run = null) {
   }
   const th = save.themeHist || {};
   const themeHist = Object.keys(th).map(Number).filter((n) => n < night).sort((a, b) => a - b).map((n) => th[n]);
-  game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1, diff: save.diff || 'normal', themeHist });
+  // Start-Ruhe: beim Neustart derselben Nacht wie damals, sonst aus dem Ende der Nacht davor
+  const ra = save.ruheAt || {}, re = save.ruheEnd;
+  const ruheOpt = ra[night] != null ? { ruhe: ra[night] } : re && re.night === night - 1 ? { prevRuhe: re.ruhe } : {};
+  game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1, diff: save.diff || 'normal', themeHist, ...ruheOpt });
+  save.ruheAt = { ...ra, [night]: game.ruhe };
   save.themeHist = { ...th, [night]: game.themes };
   flashInfo();
   if (run && run.night === night && run.seed === seed) restoreRun(run);
@@ -2044,6 +2066,21 @@ function setupNight() {
   $('hSeed').textContent = game.daily ? game.day : seedName(game.seed);
   applyAdvice();
   setTimeout(nightOverview, 300);
+  setTimeout(nightTips, 2500);
+}
+// Tipps zum Nachtbeginn: verlorene Nacht davor, besondere Felder, Wetter, Tastenkürzel (der Reihe nach, einer pro Nacht)
+function nightTips() {
+  if (!game || game.daily || game.night === 1 && game.wave === 0 && !tutSeen('upgrade')) return;
+  if (save.sellTip) { save.sellTip = false; store(); return tutShow('sell', 16); }
+  if (game.tileMods.length && !tutSeen('tile')) return tutShow('tile', 14);
+  if (game.weather !== 'klar' && !tutSeen('weather')) return tutShow('weather', 14, { w: WEATHER[game.weather].name, i: WEATHER[game.weather].info });
+  if (!isTouch && game.night >= 2) tutShow('keys', 14);
+}
+// Tipps während der Bauphase und Welle (aus dem HUD-Takt)
+function stateTips(g) {
+  if (g.daily) return;
+  if (g.state === 'wave' && g.ruhe <= 6 && !g.light.used) tutShow('lowruhe', 14);
+  if (g.state === 'build' && g.night >= 2 && g.towers.length && g.towers.every((t) => t.level === 1) && g.towers.some((t) => g.mut >= g.upCost(t))) tutShow('upbuy', 14);
 }
 // Sprachwahl: Knöpfe auf dem Titelbildschirm, kleine Auswahl oben in der Leiste
 const langPicker = () => `<div class="langs" role="group" aria-label="${tr('lang')}">${Object.entries(LANGS).map(([k, n]) => `<button class="small" data-lang="${k}" aria-pressed="${k === lang()}">${n}</button>`).join('')}</div>`;
@@ -2051,7 +2088,7 @@ let onTitle = false;
 function changeLang(l) {
   if (!LANGS[l]) return;
   save.lang = l; store(); setLang(l);
-  applyStatic(); soundLabel(); gfxLabel(); applyBuildLabel();
+  applyStatic(); soundLabel(); gfxLabel(); applyBuildLabel(); introLabel(); tipsLabel();
   $('langSel').value = lang();
   if (game) {
     buildBar();
@@ -2326,7 +2363,7 @@ function newRun(diff) {
   if (save.runId && save.liveLast) pushLive(save.liveLast, false, true).catch(() => {});
   save.runId = null; save.runToken = null; save.liveLast = null;
   if (diff) save.diff = diff;
-  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.themeHist = {}; save.introRun = []; save.ovShown = null; save.scale = 1; store();
+  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.themeHist = {}; save.ruheAt = {}; save.ruheEnd = null; save.introRun = []; save.ovShown = null; save.scale = 1; store();
   startNight(1, 0);
 }
 function checkEnd() {
@@ -2337,6 +2374,7 @@ function checkEnd() {
     const bonus = carryOver(game);
     save.best = Math.max(save.best, game.night);
     save.night = game.night + 1; save.bonus = bonus; save.seed = null; save.run = null; save.scale = game.scale;
+    save.ruheEnd = { night: game.night, ruhe: game.ruhe };
     save.total.killed += game.stats.killed; save.total.leaked += game.stats.leaked;
     store();
     if (!game.daily) pushLive({ nights: game.night, wave: 0, killed: save.total.killed, leaked: save.total.leaked });
@@ -2371,7 +2409,7 @@ function checkEnd() {
   } else if (game.state === 'lost' && !game.ended) {
     game.ended = true;
     sfx('lose');
-    save.run = null; save.life.killed += game.stats.killed; store();
+    save.run = null; save.life.killed += game.stats.killed; if (!tutSeen('sell')) save.sellTip = true; store();
     pushLive(runEntry(game.night - 1, game.wave), false, true).catch(() => {});
     if (save.life.killed >= 2000) unlock('hunter');
     overlay(`

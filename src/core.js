@@ -623,10 +623,22 @@ export function pickThemes(night, seed, diffId = 'normal', hist = [], daily = fa
   return pair;
 }
 // Empfehlung für die Nacht: gute und schlechte Schadensarten (heben sich bei Mischung gegenseitig auf)
-export function themeAdvice(themes) {
+export function themeAdvice(themes, night = 2) {
   const good = new Set(themes.map((k) => THEMES[k].good)), bad = new Set(themes.map((k) => THEMES[k].bad));
-  for (const d of [...good]) if (bad.has(d)) { good.delete(d); bad.delete(d); }
-  return { good: [...good], bad: [...bad] };
+  let clash = false;
+  for (const d of [...good]) if (bad.has(d)) { good.delete(d); bad.delete(d); clash = true; }
+  if (!clash) return { good: [...good], bad: [...bad] };
+  // Widersprüchliche Themen (z. B. alle drei): nach den Geistern der Nacht gewichten. Früh eingeführte Geister
+  // kommen in mehr Wellen vor und zählen mehr. Positiv = Geister nehmen von dieser Art mehr Schaden.
+  const gs = themeGhosts(night, themes), score = {};
+  let tot = 0;
+  gs.forEach((k, i) => { const w = gs.length - i; tot += w; for (const d in DTYPES) score[d] = (score[d] || 0) + w * (((GHOSTS[k].res || {})[d] || 1) - 1); });
+  const out = { good: [], bad: [], weighted: true };
+  // die beste Art gilt als gut, die schlechteste als schwach, wenn sie sich klar abheben
+  const ds = Object.keys(DTYPES).map((d) => [d, score[d] / Math.max(1, tot)]).sort((a, b) => b[1] - a[1]);
+  if (ds[0][1] > 0.04) out.good.push(ds[0][0]);
+  if (ds[ds.length - 1][1] < -0.04) out.bad.push(ds[ds.length - 1][0]);
+  return out;
 }
 // Reihenfolge, in der die Geister der Themen eingeführt werden (bei mehreren Themen abwechselnd)
 export function themeGhosts(night, themes) {
@@ -780,7 +792,7 @@ export class Game {
     this.diff = DIFFS[this.diffId];
     this.towerMods = rollTowerMods(night, seed, this.diff);
     this.themes = pickThemes(night, seed, this.diffId, opts.themeHist || [], this.daily);
-    this.advice = themeAdvice(this.themes);
+    this.advice = themeAdvice(this.themes, night);
     this.ghostMods = rollGhostMods(night, seed, this.diff, this.themes);
     this.charms = opts.charms || [];
     // Gleiche Talismane stapeln abnehmend: 1 → 1, 2 → 1,5, 3 → 1,75 (jeder weitere halb so stark)
@@ -790,7 +802,11 @@ export class Game {
     this.r = rng(seed ^ 0x9e3779b9);
     this.mut = startMut(night) + bonus + 30 * (this.cc.spardose || 0);
     this.maxRuhe = this.diff.ruhe + Math.round(2 * (this.cc.kakao || 0));
-    this.ruhe = this.maxRuhe;
+    // Ruhe wird über die Nächte mitgenommen: zu Beginn einer Nacht kommt die Hälfte der verlorenen Ruhe zurück.
+    // opts.ruhe = fester Startwert (Neustart derselben Nacht), opts.prevRuhe = Ruhe am Ende der Nacht davor
+    if (opts.ruhe != null) this.ruhe = Math.min(this.maxRuhe, opts.ruhe);
+    else if (opts.prevRuhe != null) this.ruhe = Math.min(this.maxRuhe, opts.prevRuhe + Math.ceil((this.maxRuhe - opts.prevRuhe) / 2));
+    else this.ruhe = this.maxRuhe;
     this.light = { used: false, t: 0 }; // Lichtschalter: einmal pro Nacht, ab Welle 3
     this.phones = [];
     this.cleared = [];

@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.28.0', d: '2026-12-17',
+    de: ['Ruhe wird jetzt über die Nächte mitgenommen. Zu Beginn jeder Nacht kommt die Hälfte der verlorenen Ruhe zurück, nicht mehr alles. Startest du eine Nacht neu, beginnt sie mit der Ruhe von damals.', 'Nächte mit gemischten Themen zeigen für jedes Thema eine eigene Zeile, was gut und was schwach ist, und darunter, was unterm Strich am meisten bringt. Danach richten sich auch die grünen und roten Ränder im Kaufmenü.', '8 neue Hilfe-Tipps, jeweils einmal und genau im passenden Moment: Schilde, fliegende Geister, knappe Ruhe, besondere Felder, Wetter, Verbessern statt Kaufen, Verkaufen nach einer verlorenen Nacht und Tastenkürzel. Im Menü abschaltbar.'],
+    en: ['Calm now carries over between nights. At the start of each night you get back half of the calm you lost, not all of it. Restarting a night begins with the calm you had back then.', 'Nights with mixed themes show one line per theme with what works well and poorly, plus what helps most overall. The green and red edges in the shop follow that.', '8 new help tips, each shown once at the right moment: shields, flying ghosts, low calm, special tiles, weather, upgrading instead of buying, selling after a lost night, and shortcuts. Can be turned off in the menu.'],
+  },
+  {
     v: '0.27.4', d: '2026-12-17',
     de: ['Wärme-Drohne: Die Pfade erklären jetzt klar, wann welcher besser ist. Schwarm ist stark gegen Fliegende, Turbo gegen normale Geister.'],
     en: ['Warm Drone: the paths now clearly say when each one is better. Swarm is strong against flyers, Turbo against normal ghosts.'],
