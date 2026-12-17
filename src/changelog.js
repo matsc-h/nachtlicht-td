@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.29.0', d: '2026-12-17',
+    de: ['Endlos-Modus mit Nachtregeln: Ab Nacht 16 gilt jede Nacht eine Regel, ab Nacht 20 zwei, zum Beispiel Stromausfall, Gewusel, Geisterstunde, Wiedergänger oder Albtraum-Parade. Die Regeln stehen im Popup zum Nachtbeginn und oben links.', 'Alle 5 Nächte im Endlos-Modus (20, 25, 30 …) ist Boss-Nacht: Am Ende kommt wieder der Große Albtraum.'],
+    en: ['Endless mode with night rules: from night 16 one rule applies each night, from night 20 two, e.g. power cut, swarm, witching hour, revenants or nightmare parade. The rules show in the night-start popup and in the top left.', 'Every 5 nights in endless mode (20, 25, 30 …) is a boss night: the Great Nightmare returns at the end.'],
+  },
+  {
     v: '0.28.10', d: '2026-12-17',
     de: ['Handy hochkant: Wählst du ein Licht, rückt die Karte kurz nach, damit Licht, Reichweite und Weg über dem Panel sichtbar bleiben. Die Info-Liste blendet sich solange aus, Verkaufen und Verbessern bleiben unten im Panel immer sichtbar.', 'Hinweise in der Bildmitte überdecken auf dem Handy nicht mehr die Info-Liste oben links.'],
     en: ['Phone in portrait: selecting a light nudges the map so the light, its range and the path stay visible above the panel. The info list hides meanwhile, and sell/upgrade stay pinned at the bottom of the panel.', 'On phones, messages in the middle no longer cover the info list in the top left.'],

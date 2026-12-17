@@ -589,6 +589,34 @@ export function dailySeed(day) { let h = 2166136261; for (const c of 'nachtlicht
 
 // Nacht 15 ist die letzte: großer Endgegner, danach Abspann. Wer will, spielt danach endlos weiter.
 export const FINAL_NIGHT = 15;
+// Endlos-Modus: ab Nacht 16 eine Nachtregel, ab Nacht 20 zwei. Alle 5 Nächte (20, 25, …) eine Boss-Nacht.
+export const RULES = {
+  strom: { icon: '🌑', name: 'Stromausfall', info: 'Alle Lichter reichen 15 % weniger weit, dafür gibt jeder Geist 25 % mehr Mut.' },
+  gewusel: { icon: '🐜', name: 'Gewusel', info: 'Doppelt so viele Geister mit je halbem Leben (und halbem Mut).' },
+  schwer: { icon: '🪨', name: 'Schwere Gedanken', info: 'Halb so viele Geister mit je doppeltem Leben (und doppeltem Mut).' },
+  geisterstunde: { icon: '👻', name: 'Geisterstunde', info: 'Jeder vierte Geist ist unsichtbar. Das Tagebuch deckt sie auf.' },
+  wiedergaenger: { icon: '🔁', name: 'Wiedergänger', info: 'Aufgelöste Geister kommen mit 20 % Chance als kleiner Schatten zurück. Der gibt nur Bonus-Mut.' },
+  dauerklingeln: { icon: '📱', name: 'Dauerklingeln', info: 'Doppelt so viele Handys, dafür gibt jedes stumm geschaltete Handy 15 Mut.' },
+  snack: { icon: '🍪', name: 'Mitternachtssnack', info: 'Zwei Kleinigkeiten pro Welle, dafür sind die Geister 10 % schneller.' },
+  liebling: { icon: '⭐', name: 'Lieblingslicht', info: 'Ein Licht kostet heute die Hälfte, das Verbessern auch.' },
+  wucht: { icon: '🌪', name: 'Volle Wucht', info: 'Stärken und Schwächen der Geister wirken doppelt so stark.' },
+  parade: { icon: '😈', name: 'Albtraum-Parade', info: 'Jede Welle endet mit einem Albtraum, nicht nur die letzte.' },
+};
+export const isBossNight = (night) => night > FINAL_NIGHT && night % 5 === 0;
+export function pickRules(night, seed, prev = [], noInvis = false) {
+  if (night <= FINAL_NIGHT) return [];
+  const r = rng(seed ^ 0x5e1e ^ night * 7741);
+  const n = night >= 20 ? 2 : 1;
+  let cand = Object.keys(RULES).filter((k) => !prev.includes(k) && !(k === 'geisterstunde' && noInvis));
+  const out = [];
+  while (out.length < n && cand.length) {
+    const k = cand[Math.floor(r() * cand.length)];
+    out.push(k);
+    // Gewusel und Schwere Gedanken heben sich auf: nie zusammen
+    cand = cand.filter((x) => x !== k && !(k === 'gewusel' && x === 'schwer') && !(k === 'schwer' && x === 'gewusel'));
+  }
+  return out;
+}
 export function nightWaves(night) { return 5 + Math.min(5, Math.floor(night / 2)); }
 export const startMut = (night) => 110 + 20 * Math.min(night - 1, 12);
 // Was man aus der letzten Nacht mitnimmt: 20 % von übrigem Mut und Turmwert
@@ -694,7 +722,7 @@ export function makeWave(night, wave, r, scale = 1, countMul = 1, without = [], 
     t += big + (bursty ? (i % 5 === 4 ? 3.2 : 0.35) : Math.max(0.45, 1.1 - night * 0.03 - wave * 0.02));
   }
   // Jede Nacht endet mit einem Albtraum, in Nacht 1 ein kleiner
-  if (wave === total && night === FINAL_NIGHT) {
+  if (wave === total && (night === FINAL_NIGHT || isBossNight(night))) {
     out.push([t + 2, 'albtraum', hpMul * (0.7 + night * 0.08)]);
     out.push([t + 14, 'grossalb', hpMul * (0.7 + night * 0.08) * 2.6]);
   } else if (wave === total) out.push([t + 2, 'albtraum', hpMul * (night === 1 ? 0.45 : 0.7 + night * 0.08)]);
@@ -808,6 +836,12 @@ export class Game {
     this.diffId = this.daily || !DIFFS[opts.diff] ? 'normal' : opts.diff;
     this.diff = DIFFS[this.diffId];
     this.towerMods = rollTowerMods(night, seed, this.diff);
+    this.rules = this.daily ? [] : pickRules(night, seed, opts.prevRules || [], this.towerMods.locked === 'tagebuch');
+    if (this.rules.includes('liebling')) {
+      const c = TOWER_ORDER.filter((k) => k !== this.towerMods.locked);
+      this.ruleFav = c[Math.floor(rng(seed ^ 0xfa7)() * c.length)];
+    }
+    this.spawnN = 0;
     this.themes = pickThemes(night, seed, this.diffId, opts.themeHist || [], this.daily);
     this.advice = themeAdvice(this.themes, night);
     this.ghostMods = rollGhostMods(night, seed, this.diff, this.themes);
@@ -853,7 +887,8 @@ export class Game {
     this.tileMods = rollTileMods(this.level, night, seed, this.diff);
   }
   tileModAt(x, y) { return this.tileMods.find((m) => m.x === x && m.y === y); }
-  costOf(type) { return Math.round(TOWERS[type].cost * (this.towerMods.cost[type] || 1)); }
+  rule(k) { return this.rules.includes(k); }
+  costOf(type) { return Math.round(TOWERS[type].cost * (this.towerMods.cost[type] || 1) * (this.ruleFav === type ? 0.5 : 1)); }
   isLocked(type) { return this.towerMods.locked === type; }
   gmod(type, stat) { let v = 0; for (const m of this.ghostMods) if (m.stat === stat && (m.type === '*' || m.type === type) && !GHOSTS[type].gold) v += m.v; return v; }
 
@@ -893,6 +928,7 @@ export class Game {
     if (this.pbOn('tee')) s.rate *= 1.25;
     if (this.pbOn('kakao')) { s.dmg *= 1.25; s.burn *= 1.25; s.heat *= 1.25; s.star *= 1.25; s.spark *= 1.25; }
     if (this.pbOn('lavendel') && s.range < 50) s.range *= 1.15;
+    if (this.rule('strom') && s.range < 50) s.range *= 0.85;
     if (this.state === 'wave' && this.waveMods.dmg) { s.dmg *= 1 + this.waveMods.dmg; s.burn *= 1 + this.waveMods.dmg; s.heat *= 1 + this.waveMods.dmg; s.star *= 1 + this.waveMods.dmg; s.spark *= 1 + this.waveMods.dmg; }
     return s;
   }
@@ -910,7 +946,7 @@ export class Game {
   upCost(t, path = null) {
     const p = path || t.path;
     if (!p && t.level === 2) return Math.min(this.upCost(t, 'a'), this.upCost(t, 'b'));
-    return Math.round(upgradeCost(t.type, t.level, p) * (this.towerMods.cost[t.type] || 1) * Math.pow(0.9, this.cc.werkzeug || 0));
+    return Math.round(upgradeCost(t.type, t.level, p) * (this.towerMods.cost[t.type] || 1) * (this.ruleFav === t.type ? 0.5 : 1) * Math.pow(0.9, this.cc.werkzeug || 0));
   }
   clearCost() { return 25 + 5 * this.night; }
   // Kram wegräumen: aus dem Feld wird bebaubarer Boden
@@ -949,6 +985,7 @@ export class Game {
     if (!this.phones.includes(p)) return false;
     this.phones = this.phones.filter((o) => o !== p);
     this.stats.phones++;
+    if (this.rule('dauerklingeln')) this.mut += 15;
     this.events.push({ t: 'phoneOff', p });
     return true;
   }
@@ -1031,12 +1068,18 @@ export class Game {
     this.phonePlan = [];
     if (this.night >= 2 && wr() < 0.5) this.phonePlan.push([3 + wr() * Math.max(2, end * 0.6), this.pickPhone(wr)]);
     if (this.night >= 8 && wr() < 0.35) this.phonePlan.push([6 + wr() * Math.max(2, end * 0.7), this.pickPhone(wr)]);
+    if (this.rule('dauerklingeln')) {
+      const more = this.phonePlan.length ? this.phonePlan.map(([t]) => [t + 4 + wr() * 3, this.pickPhone(wr)]) : [[3 + wr() * Math.max(2, end * 0.5), this.pickPhone(wr)]];
+      this.phonePlan.push(...more);
+    }
     this.phonePlan.sort((a, b) => a[0] - b[0]);
     this.phoneR = this.waveRng(this.wave, 0xca11);
     // Kleinigkeit für dich: eigener Zufall, damit Handys und Geister gleich bleiben
     const sr = this.waveRng(this.wave, 0x7ea5);
     this.snackPlan = [];
     if (this.night >= 2 && this.wave >= 2) this.snackPlan.push([2 + sr() * Math.max(2, end * 0.5), this.pickSnack(sr)]);
+    if (this.rule('snack') && this.wave >= 2) this.snackPlan.push([4 + sr() * Math.max(2, end * 0.8), this.pickSnack(sr)]);
+    this.snackPlan.sort((a, b) => a[0] - b[0]);
     this.snackR = sr;
     this.prog = [];
     this.waveTime = 0;
@@ -1080,7 +1123,9 @@ export class Game {
   hurt(g, dmg, dtype, opt = {}) {
     if (!g.alive || dmg <= 0) return 0;
     const def = GHOSTS[g.type];
-    let d = dmg * (dtype ? def.res[dtype] ?? 1 : 1) * (1 + g.mark + (g.glueT > 0 ? g.glueMark : 0)) * (1 + this.gmod(g.type, 'dmg'));
+    let rs = dtype ? def.res[dtype] ?? 1 : 1;
+    if (this.rule('wucht') && rs !== 1) rs = rs > 1 ? 1 + 2 * (rs - 1) : rs * rs;
+    let d = dmg * rs * (1 + g.mark + (g.glueT > 0 ? g.glueMark : 0)) * (1 + this.gmod(g.type, 'dmg'));
     if (!opt.dot) g.lastHit = this.waveTime;
     if (def.boss && opt.bossMul) d *= opt.bossMul;
     if (g.bf && g.bf.news > 0) d *= 1 - Math.min(0.6, 0.3 * this.diff.buff);
@@ -1111,7 +1156,7 @@ export class Game {
   kill(g, noSplit = false) {
     g.alive = false;
     const def = GHOSTS[g.type];
-    const base = (def.gold ? 40 + 8 * this.night : def.reward * this.diff.mut) * (g.extra ? extraMut(this.night) : 1);
+    const base = (def.gold ? 40 + 8 * this.night : def.reward * this.diff.mut) * (g.extra ? extraMut(this.night) : 1) * (g.mutMul || 1) * (this.rule('strom') && !def.gold ? 1.25 : 1);
     if (!def.gold) this.prog.push(g.d / (g.route.tiles.length - 1));
     const mv = base * (this.weather === 'nebel' ? 1.15 : 1) * Math.pow(1.15, this.cc.stein || 0);
     if (g.extra) {
@@ -1125,6 +1170,11 @@ export class Game {
     this.events.push({ t: 'die', g });
     const n = noSplit ? 0 : def.splits || def.burst || 0;
     for (let i = 0; i < n; i++) this.spawnGhost('fluester', g.hpMul * (def.burst ? 0.5 : 0.8), { route: g.route, d: Math.max(0, g.d - 0.18 * i) }, g.extra);
+    // Wiedergänger: kommt manchmal als kleiner Schatten zurück (nur Bonus-Mut, kommt nicht nochmal)
+    if (this.rule('wiedergaenger') && !def.boss && !def.gold && !g.revenant && this.r() < 0.2) {
+      const s = this.spawnGhost('schatten', g.hpMul * 0.4, { route: g.route, d: Math.max(0, g.d - 0.3) }, 1);
+      s.revenant = true;
+    }
   }
 
   inRange(t, range, needVisible = true) {
@@ -1143,8 +1193,11 @@ export class Game {
     if (this.state !== 'wave') return;
     this.waveTime += dt;
     while (this.queue.length && this.queue[0][0] <= this.waveTime) {
-      const [, type, hpMul, extra] = this.queue.shift();
-      this.spawnGhost(type, hpMul, null, extra);
+      const [, type, hpMul, extra, mm] = this.queue.shift();
+      const gh = this.spawnGhost(type, hpMul, null, extra);
+      if (mm) gh.mutMul = mm;
+      // Geisterstunde: jeder vierte normale Geist ist unsichtbar
+      if (this.rule('geisterstunde') && !GHOSTS[type].boss && !GHOSTS[type].gold && ++this.spawnN % 4 === 0) { gh.invis = true; gh.visible = false; }
     }
     while (this.phonePlan && this.phonePlan.length && this.phonePlan[0][0] <= this.waveTime) {
       const [, kind] = this.phonePlan.shift();
@@ -1164,7 +1217,7 @@ export class Game {
     if (this.light.t > 0) this.light.t = Math.max(0, this.light.t - dt);
 
     // Zustände zurücksetzen, dann Hilfstürme (Bremsen, Aufdecken, Markieren) zuerst
-    for (const g of this.ghosts) { g.slow = 0; g.mark = 0; g.visible = (!GHOSTS[g.type].invisible && !(g.bf && g.bf.feed > 0)) || this.light.t > 0; }
+    for (const g of this.ghosts) { g.slow = 0; g.mark = 0; g.visible = (!GHOSTS[g.type].invisible && !g.invis && !(g.bf && g.bf.feed > 0)) || this.light.t > 0; }
     for (const t of this.towers) {
       const s = this.stats_(t), kind = TOWERS[t.type].kind;
       if (kind === 'aura') {
@@ -1435,6 +1488,7 @@ export class Game {
     if (this.weather === 'regen') m *= 0.92;
     if (this.waveMods.slow) m *= 1 - this.waveMods.slow;
     if (this.pbOn('decke')) m *= 0.75;
+    if (this.rule('snack')) m *= 1.1;
     if (g.bf) { const b = this.diff.buff; if (g.bf.msg > 0) m *= 1 + 0.4 * b; if (g.bf.alarm > 0) m *= 1 + 0.25 * b; }
     return m;
   }
@@ -1511,7 +1565,17 @@ export class Game {
     this.scale = Math.min(this.diff.max, Math.max(ADAPT.min, this.scale + ch));
   }
   // Gesperrter Turm darf eine Nacht nie unschaffbar machen: ohne Tagebuch keine unsichtbaren Geister
-  makeWave(w) { return makeWave(this.night, w, this.r, this.scale, this.diff.count, this.isLocked('tagebuch') ? ['verdraengt'] : [], this.themes); }
+  makeWave(w) {
+    let q = makeWave(this.night, w, this.r, this.scale, this.diff.count, this.isLocked('tagebuch') ? ['verdraengt'] : [], this.themes);
+    const plain = (e) => !GHOSTS[e[1]].boss && !GHOSTS[e[1]].gold;
+    if (this.rule('gewusel')) q = q.flatMap((e) => plain(e) ? [[e[0], e[1], e[2] * 0.5, e[3], 0.5], [e[0] + 0.3, e[1], e[2] * 0.5, e[3], 0.5]] : [e]);
+    if (this.rule('schwer')) { let i = 0; q = q.filter((e) => !plain(e) || i++ % 2 === 0).map((e) => plain(e) ? [e[0], e[1], e[2] * 2, e[3], 2] : e); }
+    if (this.rule('parade') && w < this.waves && q.length) {
+      const hp = Math.pow(BALANCE.hpNight, this.night - 1) * (1 + BALANCE.hpWave * (w - 1));
+      q.push([q[q.length - 1][0] + 2, 'albtraum', hp * (0.7 + this.night * 0.08) * 0.5]);
+    }
+    return q.sort((a, b) => a[0] - b[0]);
+  }
   pickPhone(r) {
     const opts = Object.entries(PHONES).filter(([k, d]) => this.night >= d.from && !(k === 'feed' && this.isLocked('tagebuch')));
     // später in der Nacht werden die stärkeren Handys häufiger

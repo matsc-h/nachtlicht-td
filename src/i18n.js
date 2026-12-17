@@ -1,7 +1,7 @@
 // Nachtlicht – Sprachen. Deutsch ist die Grundlage: fehlt ein Text in einer Sprache, steht dort der deutsche.
 // Die Inhalte aus core.js (Türme, Geister, Flüstern) werden beim Umstellen direkt in den Objekten ersetzt,
 // damit der übrige Code einfach TOWERS[k].name usw. lesen kann.
-import { TOWERS, GHOSTS, DTYPES, WHISPERS, GHOST_WHISPERS, WEATHER, EVENTS, CHARMS, PHONES, DIFFS, RARITY, TILE_STATS, SNACKS } from './core.js';
+import { TOWERS, GHOSTS, DTYPES, WHISPERS, GHOST_WHISPERS, WEATHER, EVENTS, CHARMS, PHONES, DIFFS, RARITY, TILE_STATS, SNACKS, RULES } from './core.js';
 
 export const LANGS = { de: 'Deutsch', en: 'English', es: 'Español', fr: 'Français' };
 const LOCALES = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR' };
@@ -43,6 +43,7 @@ const S = {
     tipsOffLbl: 'Hilfe-Tipps: aus',
     fStunCh: 'Betäubungschance', cc1: 'Etwas schwerer zu betäuben.', cc2: 'Schwer zu betäuben.', cc3: 'Lässt sich kaum betäuben.',
     snackMsg: 'Da liegt eine Kleinigkeit für dich! Antippen, bevor sie weg ist.', snackTap: 'Antippen sammelt es ein.', pbuffsLbl: 'Für dich:', snackGone: 'Verpasst: {n}',
+    rulesLbl: 'Nachtregel heute:', bossNight: 'Boss-Nacht: Am Ende wartet der Große Albtraum.', favToday: 'heute: {t}',
     news: 'Neuigkeiten', tipsReset: 'Tipps nochmal zeigen', tipsDone: 'Tipps kommen wieder',
     tut_build: 'Benutze deinen Mut, um Lichter zu kaufen, und stell sie an den Weg, damit die Geister nicht bis zu deinem Bett kommen.', tut_start: 'Gut! Stell noch mehr Lichter, wenn du magst. Bist du bereit, starte die erste Welle.', tut_upgrade: 'Geschafft! Klick ein Licht an, um es mit Mut aufzuwerten. Ab Stufe III wählst du einen von zwei Wegen. Mit „Auto“ starten die Wellen von selbst.', tut_leak: 'Ein Geist hat dein Bett erreicht und dich Ruhe gekostet. Ist deine Ruhe aufgebraucht, kommt die Panikattacke.', tutOk: 'Verstanden',
     startWave: 'Welle {n} starten', waveRunning: 'Welle läuft …', waveLeft: 'Diese Welle noch:', nextWave: 'Nächste Welle:',
@@ -142,6 +143,7 @@ const S = {
     tipsOffLbl: 'Help tips: off',
     fStunCh: 'Stun chance', cc1: 'A bit harder to stun.', cc2: 'Hard to stun.', cc3: 'Can barely be stunned.',
     snackMsg: 'A little treat for you! Tap it before it’s gone.', snackTap: 'Tap to pick it up.', pbuffsLbl: 'For you:', snackGone: 'Missed: {n}',
+    rulesLbl: 'Tonight’s rule:', bossNight: 'Boss night: the Great Nightmare waits at the end.', favToday: 'tonight: {t}',
     news: 'What’s new', tipsReset: 'Show tips again', tipsDone: 'Tips will show again',
     tut_build: 'Use your courage to buy lights and place them along the path so the ghosts never reach your bed.', tut_start: 'Nice! Place more lights if you like. When you are ready, start the first wave.', tut_upgrade: 'Made it! Click a light to upgrade it with courage. From level III you pick one of two paths. With “Auto” waves start by themselves.', tut_leak: 'A ghost reached your bed and cost you calm. When your calm runs out, the panic attack comes.', tutOk: 'Got it',
     startWave: 'Start wave {n}', waveRunning: 'Wave running …', waveLeft: 'Left this wave:', nextWave: 'Next wave:',
@@ -236,6 +238,7 @@ const S = {
     tipsOffLbl: 'Consejos: no',
     fStunCh: 'Probabilidad de aturdir', cc1: 'Algo más difícil de aturdir.', cc2: 'Difícil de aturdir.', cc3: 'Casi no se deja aturdir.',
     snackMsg: '¡Hay un detalle para ti! Tócalo antes de que desaparezca.', snackTap: 'Tócalo para recogerlo.', pbuffsLbl: 'Para ti:', snackGone: 'Se fue: {n}',
+    rulesLbl: 'Regla de esta noche:', bossNight: 'Noche de jefe: al final espera la Gran Pesadilla.', favToday: 'hoy: {t}',
     news: 'Novedades', tipsReset: 'Mostrar consejos otra vez', tipsDone: 'Los consejos volverán',
     tut_build: 'Usa tu valor para comprar luces y colócalas junto al camino para que los fantasmas no lleguen a tu cama.', tut_start: '¡Bien! Coloca más luces si quieres. Cuando estés listo, empieza la primera oleada.', tut_upgrade: '¡Lo lograste! Haz clic en una luz para mejorarla con valor. Desde el nivel III eliges uno de dos caminos. Con «Auto» las oleadas empiezan solas.', tut_leak: 'Un fantasma llegó a tu cama y te costó calma. Si se acaba la calma, llega el ataque de pánico.', tutOk: 'Entendido',
     startWave: 'Empezar oleada {n}', waveRunning: 'Oleada en curso …', waveLeft: 'Quedan en esta oleada:', nextWave: 'Siguiente oleada:',
@@ -330,6 +333,7 @@ const S = {
     tipsOffLbl: 'Conseils : non',
     fStunCh: 'Chance d’étourdir', cc1: 'Un peu plus dur à étourdir.', cc2: 'Dur à étourdir.', cc3: 'Ne se laisse presque pas étourdir.',
     snackMsg: 'Une petite douceur pour toi ! Touche-la avant qu’elle disparaisse.', snackTap: 'Touche-la pour la ramasser.', pbuffsLbl: 'Pour toi :', snackGone: 'Ratée : {n}',
+    rulesLbl: 'Règle de la nuit :', bossNight: 'Nuit du boss : le Grand Cauchemar attend à la fin.', favToday: 'ce soir : {t}',
     news: 'Nouveautés', tipsReset: 'Revoir les conseils', tipsDone: 'Les conseils reviendront',
     tut_build: 'Utilise ton courage pour acheter des lumières et place-les le long du chemin pour que les fantômes n’atteignent pas ton lit.', tut_start: 'Bien ! Place d’autres lumières si tu veux. Quand tu es prêt, lance la première vague.', tut_upgrade: 'Réussi ! Clique sur une lumière pour l’améliorer avec du courage. Dès le niveau III, tu choisis l’une de deux voies. Avec « Auto », les vagues démarrent toutes seules.', tut_leak: 'Un fantôme a atteint ton lit et t’a coûté du calme. Quand ton calme est épuisé, c’est la crise de panique.', tutOk: 'Compris',
     startWave: 'Lancer la vague {n}', waveRunning: 'Vague en cours …', waveLeft: 'Encore dans cette vague :', nextWave: 'Vague suivante :',
@@ -499,6 +503,18 @@ const C = {
       lavendel: ['Lavender sachet', 'All lights reach 15 % farther for 10 s.', '+15 % range'],
       milch: ['Glass of warm milk', 'Gives back 2 calm right away.', '+2 calm'],
     },
+    rules: {
+      strom: ['Power cut', 'All lights reach 15 % less far, but every ghost gives 25 % more courage.'],
+      gewusel: ['Swarm', 'Twice as many ghosts with half the life each (and half the courage).'],
+      schwer: ['Heavy thoughts', 'Half as many ghosts with double the life each (and double the courage).'],
+      geisterstunde: ['Witching hour', 'Every fourth ghost is invisible. The diary reveals them.'],
+      wiedergaenger: ['Revenants', 'Dissolved ghosts come back as a small shadow with a 20 % chance. It only gives bonus courage.'],
+      dauerklingeln: ['Constant ringing', 'Twice as many phones, but every silenced phone gives 15 courage.'],
+      snack: ['Midnight snack', 'Two treats per wave, but ghosts are 10 % faster.'],
+      liebling: ['Favourite light', 'One light costs half tonight, upgrades too.'],
+      wucht: ['Full force', 'Ghost strengths and weaknesses count twice as much.'],
+      parade: ['Nightmare parade', 'Every wave ends with a nightmare, not just the last one.'],
+    },
     rarity: { 0: ['Common'], 1: ['Rare'], 2: ['Epic'], 3: ['Legendary'] },
     tstats: { power: ['power'], range: ['range'], speed: ['speed'] },
     diffs: {
@@ -630,6 +646,18 @@ const C = {
       decke: ['Mantita', 'Todos los fantasmas van un 25 % más lentos durante 8 s.', '−25 % ritmo fantasmas'],
       lavendel: ['Saquito de lavanda', 'Todas las luces llegan un 15 % más lejos durante 10 s.', '+15 % alcance'],
       milch: ['Vaso de leche caliente', 'Devuelve 2 de calma al instante.', '+2 calma'],
+    },
+    rules: {
+      strom: ['Apagón', 'Todas las luces llegan un 15 % menos lejos, pero cada fantasma da un 25 % más de valor.'],
+      gewusel: ['Enjambre', 'El doble de fantasmas con la mitad de vida cada uno (y la mitad de valor).'],
+      schwer: ['Pensamientos pesados', 'La mitad de fantasmas con el doble de vida cada uno (y el doble de valor).'],
+      geisterstunde: ['Hora de las brujas', 'Uno de cada cuatro fantasmas es invisible. El diario los revela.'],
+      wiedergaenger: ['Aparecidos', 'Los fantasmas disueltos vuelven como una pequeña sombra con un 20 % de probabilidad. Solo da valor extra.'],
+      dauerklingeln: ['Timbre sin fin', 'El doble de móviles, pero cada móvil silenciado da 15 de valor.'],
+      snack: ['Tentempié de medianoche', 'Dos detalles por oleada, pero los fantasmas son un 10 % más rápidos.'],
+      liebling: ['Luz favorita', 'Una luz cuesta la mitad esta noche, mejorarla también.'],
+      wucht: ['Con todo', 'Las fortalezas y debilidades de los fantasmas cuentan el doble.'],
+      parade: ['Desfile de pesadillas', 'Cada oleada termina con una pesadilla, no solo la última.'],
     },
     rarity: { 0: ['Común'], 1: ['Rara'], 2: ['Épica'], 3: ['Legendaria'] },
     tstats: { power: ['de fuerza'], range: ['de alcance'], speed: ['de velocidad'] },
@@ -763,6 +791,18 @@ const C = {
       lavendel: ['Sachet de lavande', 'Toutes les lumières portent 15 % plus loin pendant 10 s.', '+15 % portée'],
       milch: ['Verre de lait chaud', 'Rend tout de suite 2 de calme.', '+2 calme'],
     },
+    rules: {
+      strom: ['Coupure de courant', 'Toutes les lumières portent 15 % moins loin, mais chaque fantôme donne 25 % de courage en plus.'],
+      gewusel: ['Fourmillement', 'Deux fois plus de fantômes, chacun avec moitié moins de vie (et de courage).'],
+      schwer: ['Pensées lourdes', 'Deux fois moins de fantômes, chacun avec deux fois plus de vie (et de courage).'],
+      geisterstunde: ['Heure des fantômes', 'Un fantôme sur quatre est invisible. Le journal les révèle.'],
+      wiedergaenger: ['Revenants', 'Les fantômes dissous reviennent en petite ombre avec 20 % de chance. Elle ne donne que du courage bonus.'],
+      dauerklingeln: ['Sonnerie sans fin', 'Deux fois plus de téléphones, mais chaque téléphone mis en silencieux donne 15 de courage.'],
+      snack: ['En-cas de minuit', 'Deux douceurs par vague, mais les fantômes sont 10 % plus rapides.'],
+      liebling: ['Lumière préférée', 'Une lumière coûte moitié prix cette nuit, ses améliorations aussi.'],
+      wucht: ['Pleine force', 'Les forces et faiblesses des fantômes comptent deux fois plus.'],
+      parade: ['Parade des cauchemars', 'Chaque vague se termine par un cauchemar, pas seulement la dernière.'],
+    },
     rarity: { 0: ['Commune'], 1: ['Rare'], 2: ['Épique'], 3: ['Légendaire'] },
     tstats: { power: ['de puissance'], range: ['de portée'], speed: ['de cadence'] },
     diffs: {
@@ -816,6 +856,7 @@ C.de = {
   weather: Object.fromEntries(Object.entries(WEATHER).map(([k, d]) => [k, [d.name, d.info]])),
   phones: Object.fromEntries(Object.entries(PHONES).map(([k, d]) => [k, [d.name, d.info, d.fx]])),
   snacks: Object.fromEntries(Object.entries(SNACKS).map(([k, d]) => [k, [d.name, d.info, d.fx]])),
+  rules: Object.fromEntries(Object.entries(RULES).map(([k, d]) => [k, [d.name, d.info]])),
   diffs: Object.fromEntries(Object.entries(DIFFS).map(([k, d]) => [k, [d.name, d.info]])),
   rarity: Object.fromEntries(Object.entries(RARITY).map(([k, d]) => [k, [d.name]])),
   tstats: Object.fromEntries(Object.entries(TILE_STATS).map(([k, d]) => [k, [d.name]])),
@@ -841,7 +882,7 @@ export function setLang(l) {
     d.paths.a.name = a[0]; d.paths.a.desc = a[1]; d.paths.b.name = b[0]; d.paths.b.desc = b[1];
   }
   for (const k in GHOSTS) { const [name, info] = (k === 'gold' ? c.gold : c.ghosts[k]) || base.ghosts[k]; GHOSTS[k].name = name; GHOSTS[k].info = info; }
-  for (const [obj, key] of [[WEATHER, 'weather'], [PHONES, 'phones'], [SNACKS, 'snacks'], [DIFFS, 'diffs'], [RARITY, 'rarity'], [TILE_STATS, 'tstats'], [EVENTS, 'events'], [CHARMS, 'charms']]) {
+  for (const [obj, key] of [[WEATHER, 'weather'], [PHONES, 'phones'], [SNACKS, 'snacks'], [RULES, 'rules'], [DIFFS, 'diffs'], [RARITY, 'rarity'], [TILE_STATS, 'tstats'], [EVENTS, 'events'], [CHARMS, 'charms']]) {
     for (const k in obj) { const [name, info, fx] = (c[key] || {})[k] || base[key][k]; obj[k].name = name; if (info !== undefined) obj[k].info = info; if (fx) obj[k].fx = fx; }
   }
   WHISPERS.splice(0, WHISPERS.length, ...c.whispers);
@@ -869,7 +910,7 @@ export const _check = () => {
     for (const k of Object.keys(S.de)) if (!(k in S[l])) miss.push(l + ':' + k);
     for (const k in TOWERS) if (!C[l].towers[k]) miss.push(l + ':tower:' + k);
     for (const k in GHOSTS) if (!(k === 'gold' ? C[l].gold || C[l].ghosts.gold : C[l].ghosts[k])) miss.push(l + ':ghost:' + k);
-    for (const key of ['weather', 'phones', 'snacks', 'diffs', 'rarity', 'tstats', 'events', 'charms']) for (const k in { weather: WEATHER, phones: PHONES, snacks: SNACKS, diffs: DIFFS, rarity: RARITY, tstats: TILE_STATS, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
+    for (const key of ['weather', 'phones', 'snacks', 'rules', 'diffs', 'rarity', 'tstats', 'events', 'charms']) for (const k in { weather: WEATHER, phones: PHONES, snacks: SNACKS, rules: RULES, diffs: DIFFS, rarity: RARITY, tstats: TILE_STATS, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
     if (l !== 'de') for (const k of ACH_ORDER) if (!C[l].ach[k]) miss.push(l + ':ach:' + k);
     if (C[l].whispers.length !== C.de.whispers.length) miss.push(l + ':whispers');
     for (const k in C.de.gwhispers) if (!C[l].gwhispers || !(C[l].gwhispers[k] || []).length) miss.push(l + ':gwhispers:' + k);

@@ -9,7 +9,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   Game, FINAL_NIGHT, THEMES, themeGhosts, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, GHOST_WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
-  WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, SNACKS, SNACK_LIFE, snackMut, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
+  WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, SNACKS, SNACK_LIFE, snackMut, RULES, isBossNight, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
 import { enabled as lbEnabled, topScores, submitScore, liveScore, liveReady, ownScore, topDaily, submitDaily, CONFIG as LB, newCode, cleanCode, showCode, cloudSave, cloudLoad } from './leaderboard.js';
@@ -1652,13 +1652,14 @@ function nightOverview() {
   if (save.ovShown === key) return ghostIntro();
   save.ovShown = key;
   const types = ['gruebel', ...themeGhosts(game.night, game.themes).filter((k) => !(k === 'verdraengt' && game.isLocked('tagebuch')))];
-  types.push('albtraum'); if (game.night === FINAL_NIGHT) types.push('grossalb');
+  types.push('albtraum'); if (game.night === FINAL_NIGHT || isBossNight(game.night)) types.push('grossalb');
   const run = save.introRun || (save.introRun = []);
   types.forEach((k) => { if (!run.includes(k)) run.push(k); if (!save.seenTypes.includes(k)) save.seenTypes.push(k); });
   store();
   const was = paused; paused = true;
   overlay(`<h2>${tr('sNight')} ${game.night} · ${game.themes.map((k) => tr('theme_' + k)).join(' + ')}</h2>
     <p class="gvs">${game.advice.good.length ? `${game.advice.good.map((d) => dtChip(d, 'good')).join(' ')} ${tr('goodVs')}` : ''}${game.advice.good.length && game.advice.bad.length ? ' · ' : ''}${game.advice.bad.length ? `${game.advice.bad.map((d) => dtChip(d, 'bad')).join(' ')} ${tr('weakTonight')}` : ''}</p>
+    ${game.rules.map((k) => `<p class="rule"><b>${RULES[k].icon} ${RULES[k].name}</b>${k === 'liebling' ? ` (${tr('favToday', { t: TOWERS[game.ruleFav].name })})` : ''}: ${RULES[k].info}</p>`).join('')}${isBossNight(game.night) ? `<p class="rule"><b>😱 ${tr('bossNight')}</b></p>` : ''}
     <div class="ggrid">${types.map(ghostCard).join('')}</div>
     <p class="note">${tr('ovNote')}</p>
     <div class="acts"><button class="primary" id="introOk">${tr('newGhostsGo')}</button></div>`);
@@ -1693,7 +1694,9 @@ function towerModSummary(g) {
   });
   // Überschrift in eigener Zeile, Einträge darunter als saubere Liste (Name + Wert bleiben zusammen)
   const list = (label, items) => `<b>${label}</b><div class="ilist">${items.map((x) => `<span class="ient">${x}</span>`).join('')}</div>`;
-  return [themeLine(g), parts.length ? list(tr('nightMods'), parts) : '', gm.length ? list(tr('ghostMods'), gm) : ''].filter(Boolean);
+  const rl = g.rules.map((k) => `<span class="gh rl" data-tip="${esc(RULES[k].info)}">${RULES[k].icon} ${RULES[k].name}${k === 'liebling' ? ` <i data-tower="${g.ruleFav}">${tr('favToday', { t: TOWERS[g.ruleFav].name })}</i>` : ''}</span>`);
+  if (isBossNight(g.night)) rl.push(`<span class="gh rl">😱 ${tr('bossNight')}</span>`);
+  return [rl.length ? list(tr('rulesLbl'), rl) : '', themeLine(g), parts.length ? list(tr('nightMods'), parts) : '', gm.length ? list(tr('ghostMods'), gm) : ''].filter(Boolean);
 }
 // Aktive Handy-Buffs, feste Reihenfolge, ganze Sekunden, damit die Zeile ruhig bleibt
 function buffSummary(g) {
@@ -2098,7 +2101,9 @@ function startNight(night, bonus, seed = null, run = null) {
   // Start-Ruhe: beim Neustart derselben Nacht wie damals, sonst aus dem Ende der Nacht davor
   const ra = save.ruheAt || {}, re = save.ruheEnd;
   const ruheOpt = ra[night] != null ? { ruhe: ra[night] } : re && re.night === night - 1 ? { prevRuhe: re.ruhe } : {};
-  game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1, diff: save.diff || 'normal', themeHist, ...ruheOpt });
+  const rh = save.rulesHist || {};
+  game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1, diff: save.diff || 'normal', themeHist, prevRules: rh[night - 1] || [], ...ruheOpt });
+  save.rulesHist = { ...rh, [night]: game.rules };
   save.ruheAt = { ...ra, [night]: game.ruhe };
   save.themeHist = { ...th, [night]: game.themes };
   flashInfo();
@@ -2110,7 +2115,7 @@ function startNight(night, bonus, seed = null, run = null) {
   const n = game.level.branches, sp = game.level.spawns.length;
   const wegeText = tr('wege', { n, sp });
   if (night === FINAL_NIGHT) banner(tr('lastNight', { wege: wegeText }), 5200);
-  else banner(tr('nightBanner', { n: night, endless: night > FINAL_NIGHT, wege: wegeText }), 4200);
+  else banner(tr('nightBanner', { n: night, endless: night > FINAL_NIGHT, wege: wegeText }) + (game.rules.length ? ' · ' + game.rules.map((k) => RULES[k].icon + ' ' + RULES[k].name).join(', ') : '') + (isBossNight(night) ? ' · ' + tr('bossNight') : ''), 5200);
   weatherBanner(4400);
   extrasBanner(game.weather === 'klar' ? 4400 : 8200);
 }
@@ -2497,7 +2502,7 @@ function newRun(diff) {
   if (save.runId && save.liveLast) pushLive(save.liveLast, false, true).catch(() => {});
   save.runId = null; save.runToken = null; save.liveLast = null;
   if (diff) save.diff = diff;
-  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.themeHist = {}; save.ruheAt = {}; save.ruheEnd = null; save.introRun = []; save.ovShown = null; save.scale = 1; store();
+  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.themeHist = {}; save.rulesHist = {}; save.ruheAt = {}; save.ruheEnd = null; save.introRun = []; save.ovShown = null; save.scale = 1; store();
   startNight(1, 0);
 }
 function checkEnd() {
