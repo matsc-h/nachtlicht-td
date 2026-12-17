@@ -1890,6 +1890,8 @@ function menuLabels() {
   $('menuMode').classList.toggle('sure', menuSure === 'mode');
   $('menuRestart').classList.toggle('sure', menuSure === 'restart');
   $('menuBoard').hidden = !lbEnabled();
+  $('menuName').hidden = !lbEnabled();
+  $('menuName').textContent = tr('menuName', { n: lbName() });
   $('menuCode').hidden = !lbEnabled();
   $('menuCharms').hidden = !game || game.daily;
   $('menuDiff').textContent = tr('menuDiff', { d: DIFFS[save.diff || 'normal'].name });
@@ -1959,6 +1961,11 @@ $('menuCode').onclick = () => {
   setOpen(false);
   const was = paused; paused = true;
   codeScreen(() => { overlay(null); paused = was; });
+};
+$('menuName').onclick = () => {
+  setOpen(false);
+  const was = paused; paused = true;
+  nameScreen(() => { overlay(null); paused = was; });
 };
 $('menuBoard').onclick = () => {
   setOpen(false);
@@ -2371,11 +2378,13 @@ async function showBoard(back, only = boardOnly) {
       const me = await ownScore(save.runId).catch(() => null);
       if (me && (only == null || me.lvl === only)) mine = row(me, '…');
     }
-    host.innerHTML = tabs + (rows.length ? `<table class="lb"><thead><tr><th>#</th><th>${tr('cName')}</th><th>${tr('cDiff')}</th><th>${tr('cNights')}</th><th>${tr('cWave')}</th><th>${tr('cLeaked')}</th></tr></thead><tbody>${
+    const who = `<p class="note lbwho">${tr('lbYou', { n: esc(lbName()) })} <button class="small" id="lbRename">${tr('nameChange')}</button></p>`;
+    host.innerHTML = tabs + who + (rows.length ? `<table class="lb"><thead><tr><th>#</th><th>${tr('cName')}</th><th>${tr('cDiff')}</th><th>${tr('cNights')}</th><th>${tr('cWave')}</th><th>${tr('cLeaked')}</th></tr></thead><tbody>${
       rows.map((r, i) => row(r, i + 1)).join('') + mine
     }</tbody></table>` : `<p class="note">${tr('lbEmpty')}</p>`);
   } catch (e) { host.innerHTML = tabs + `<p class="note">${esc(e.message)}</p>`; }
   host.querySelectorAll('[data-lvl]').forEach((b) => (b.onclick = () => showBoard(back, b.dataset.lvl === '' ? null : +b.dataset.lvl)));
+  if ($('lbRename')) $('lbRename').onclick = () => { clearTimeout(boardTimer); const ret = boardReturn; nameScreen(() => { boardReturn = ret; boardScreen('all'); }); };
   if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = `<button id="lbBack">${tr('back')}</button>`; host.appendChild(b); $('lbBack').onclick = () => boardReturn(); }
   // Live: alle 15 s neu laden, solange die Liste offen ist
   clearTimeout(boardTimer);
@@ -2390,13 +2399,37 @@ function ensureRun() {
   save.runToken = hex(24);
   store();
 }
+// Ohne eigenen Namen steht der Run als „anonymous-“ plus kurzer Kennung des Runs in der Liste
+function lbName() {
+  if (save.name) return save.name;
+  ensureRun();
+  return 'anonymous-' + save.runId.replace(/-/g, '').slice(0, 5);
+}
+// Name ansehen und ändern (Menü und Bestenliste). Leer = anonym. Der laufende Run wird gleich umbenannt.
+function nameScreen(back) {
+  overlay(`<h2>${tr('nameTitle')}</h2>
+    <p class="note">${tr('nameInfo')}</p>
+    <div class="lbform"><label for="nameIn">${tr('nameNow', { n: esc(lbName()) })}</label>
+      <div class="row"><input id="nameIn" maxlength="20" autocomplete="nickname" placeholder="${esc(lbName())}" value="${esc(save.name || '')}"><button id="nameSave">${tr('nameSave')}</button></div>
+      <span id="nameStatus" class="note" role="status"></span></div>
+    <div class="acts"><button id="nameBack">${tr('back')}</button></div>`);
+  $('nameBack').onclick = back;
+  const go = async () => {
+    save.name = $('nameIn').value.trim().slice(0, 20); store();
+    $('nameStatus').textContent = tr('nameSaved', { n: lbName() });
+    $('nameIn').placeholder = lbName();
+    if (game && !game.daily && save.liveLast) pushLive(save.liveLast, game.state !== 'lost', true).catch(() => {});
+  };
+  $('nameSave').onclick = go;
+  $('nameIn').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
 let liveBusy = false;
 async function pushLive(entry, live = true, force = false) {
-  if (!lbEnabled() || !save.name || !liveReady() || (game && game.daily)) return false;
+  if (!lbEnabled() || !liveReady() || (game && game.daily)) return false;
   if (liveBusy && !force) return false;
   ensureRun();
   liveBusy = true;
-  const e = { run: save.runId, token: save.runToken, name: save.name, lvl: DIFFS[save.diff || 'normal'].lvl, live, ...entry };
+  const e = { run: save.runId, token: save.runToken, name: lbName(), lvl: DIFFS[save.diff || 'normal'].lvl, live, ...entry };
   save.liveLast = { nights: e.nights, wave: e.wave, killed: e.killed, leaked: e.leaked };
   try { return await liveScore(e); } catch (err) { if (force) throw err; return false; } finally { liveBusy = false; }
 }

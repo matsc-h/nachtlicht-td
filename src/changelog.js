@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.29.3', d: '2026-12-17',
+    de: ['Bestenliste: Auch Runs ohne Namen werden jetzt eingetragen, als „anonymous-“ mit einer kurzen Kennung.', 'Im Menü steht unter „Name“, wie du gerade in der Bestenliste heißt. Dort und in der Bestenliste selbst kannst du ihn jederzeit ändern, auch mitten im Run.'],
+    en: ['Leaderboard: runs without a name are now listed too, as “anonymous-” with a short ID.', 'The menu shows under “Name” how you currently appear on the leaderboard. You can change it there or on the leaderboard itself at any time, even mid-run.'],
+  },
+  {
     v: '0.29.2', d: '2026-12-17',
     de: ['Auf Leicht und Normal kommen nie mehr alle drei Themen in einer Nacht, auch nicht im Finale. Höchstens zwei Themen mischen sich. Auf Hart und Nightmare bleibt es wie bisher.'],
     en: ['On Easy and Normal, all three themes never come in one night anymore, not even in the finale. At most two themes mix. Hard and Nightmare stay as before.'],
