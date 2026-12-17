@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.28.4', d: '2026-12-17',
+    de: ['Mit der Maus über „Verbessern“ oder einem Pfad blinken die Wegfelder, die das Licht danach neu erreicht, grün. Felder, die wegfallen, blinken rot.'],
+    en: ['Hovering “Upgrade” or a path makes the path tiles the light will newly reach blink green. Tiles it would lose blink red.'],
+  },
+  {
     v: '0.28.3', d: '2026-12-17',
     de: ['Klickst du ein Licht an (oder platzierst eins), sind die Wegfelder in seiner Reichweite leicht hervorgehoben. Dort richtet es Schaden an.'],
     en: ['When you select a light (or place one), the path tiles in its range are lightly highlighted. That is where it deals damage.'],

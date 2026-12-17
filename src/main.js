@@ -121,7 +121,7 @@ let game = null, world = null, W2 = 0, H2 = 0;
 let speed = 1, paused = false, buildType = null, selected = null;
 const ghostViews = new Map(), towerViews = new Map(), fx = [], clutterViews = new Map(), phoneViews = new Map();
 let rain = null, thunderT = 6, flashT = 0;
-let wisps = null, hover = null, rangeRing = null, hugTiles = null, pathHi = null, pathHiKey = '', upRing = null, upFill = null, bedView = null, clock = 0;
+let wisps = null, hover = null, rangeRing = null, hugTiles = null, pathHi = null, pathHiKey = '', pathNew = null, pathNewKey = '', upRing = null, upFill = null, bedView = null, clock = 0;
 const toWorld = (x, y, h = 0) => new Vector3(x - W2, h, y - H2);
 
 // ---------------------------------------------------------------- Welt bauen
@@ -246,6 +246,8 @@ function buildWorld() {
   hugTiles.visible = false; hugTiles.renderOrder = 2; world.add(hugTiles);
   pathHi = new InstancedMesh(new PlaneGeometry(0.98, 0.98), new MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.18, depthWrite: false, side: DoubleSide }), 400);
   pathHi.count = 0; pathHi.visible = false; pathHi.renderOrder = 1; world.add(pathHi); pathHiKey = '';
+  pathNew = new InstancedMesh(new PlaneGeometry(0.98, 0.98), new MeshBasicMaterial({ color: 0x7cf0a0, transparent: true, opacity: 0.4, depthWrite: false, side: DoubleSide }), 200);
+  pathNew.count = 0; pathNew.visible = false; pathNew.renderOrder = 2; world.add(pathNew); pathNewKey = '';
   // Vorschau der Reichweite nach dem Verbessern: Ring plus zarte Fläche
   upRing = new Mesh(new RingGeometry(0.94, 1, 64), new MeshBasicMaterial({ color: 0x7cf0a0, transparent: true, opacity: 0.7, side: DoubleSide, depthWrite: false }));
   upRing.rotation.x = -Math.PI / 2; upRing.visible = false; world.add(upRing);
@@ -2720,6 +2722,26 @@ function animate(dt) {
       if (r < 50 && Math.abs(r - showRange.r) > 0.01) nextR = r;
     }
   }
+  // Wegfelder, die durch das Upgrade dazukommen (grün) oder wegfallen (rot), blinken
+  const nk = nextR != null ? selected.id + ',' + nextR.toFixed(2) + ',' + showRange.r.toFixed(2) : '';
+  if (nk !== pathNewKey) {
+    pathNewKey = nk;
+    let n = 0;
+    if (nk) {
+      const minR = towerStats(selected.type, 1, null).minRange || 0, seen = new Set(), o = new Object3D();
+      const lo = Math.min(nextR, showRange.r), hi = Math.max(nextR, showRange.r);
+      for (const ro of game.level.routes) for (const [x, y] of ro.tiles) {
+        const k = x + ',' + y, d2 = (x - selected.x) ** 2 + (y - selected.y) ** 2;
+        if (seen.has(k) || d2 <= lo * lo || d2 > hi * hi || d2 < minR * minR || n >= 200) continue;
+        seen.add(k);
+        o.position.copy(toWorld(x, y, 0.03)); o.rotation.set(-Math.PI / 2, 0, 0); o.updateMatrix(); pathNew.setMatrixAt(n++, o.matrix);
+      }
+      pathNew.material.color.setHex(nextR > showRange.r ? 0x7cf0a0 : 0xff6677);
+    }
+    pathNew.count = n; pathNew.instanceMatrix.needsUpdate = true;
+  }
+  pathNew.visible = !!nk && pathNew.count > 0;
+  if (pathNew.visible) pathNew.material.opacity = 0.15 + 0.35 * (0.5 + 0.5 * Math.sin(clock * 7));
   upRing.visible = nextR != null;
   if (nextR != null) {
     upRing.position.copy(toWorld(selected.x, selected.y, 0.035)); upRing.scale.setScalar(nextR);
