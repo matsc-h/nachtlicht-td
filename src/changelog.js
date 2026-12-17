@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.28.6', d: '2026-12-17',
+    de: ['Zusätzliche Geister (mitwachsende Wellen, Schatten vom Anklopfen) geben wieder etwas Mut: 15 % von einem normalen Geist statt gar nichts.'],
+    en: ['Extra ghosts (growing waves, shadows from a knocking thought) give some courage again: 15 % of a normal ghost instead of nothing.'],
+  },
+  {
     v: '0.28.5', d: '2026-12-17',
     de: ['Sternenprojektor: Er wirft jetzt einen sichtbaren Sternenhimmel auf den Boden. Eine dunkelblaue Fläche mit funkelnden Sternen und leuchtendem Rand dreht sich langsam mit. So siehst du genau, wo Geister gebremst werden.'],
     en: ['Star Projector: it now casts a visible starry sky on the floor. A dark blue area with twinkling stars and a glowing edge slowly turns with it, so you can see exactly where ghosts get slowed.'],

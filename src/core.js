@@ -467,6 +467,9 @@ export const GHOSTS = {
     info: 'Boss. Lässt sich nicht bremsen und ruft Geister herbei. Kostet 5 Ruhe.' },
 };
 
+// Zusätzliche Geister (mitwachsende Wellen, Schatten vom Anklopfen, ihre Abspaltungen) geben nur einen kleinen Teil Mut
+export const EXTRA_MUT = 0.15;
+
 export const WHISPERS = [
   'Hab ich den Herd ausgemacht?', 'Was, wenn alle über mich reden?', 'Morgen wird schrecklich.',
   'Das war so peinlich damals.', 'Du schaffst das eh nicht.', 'Warum hast du das gesagt?',
@@ -649,7 +652,7 @@ export function themeGhosts(night, themes) {
 }
 
 // Eine Welle als Liste [Zeitpunkt, Geisterart, hp-Faktor]
-// scale: dynamische Geisterzahl (siehe Game.adapt). Geister über der normalen Zahl geben keinen Mut.
+// scale: dynamische Geisterzahl (siehe Game.adapt). Geister über der normalen Zahl geben nur EXTRA_MUT (15 %) Mut.
 // countMul: Schwierigkeitsstufe (zählt zur Grundzahl, diese Geister geben normal Mut).
 export function makeWave(night, wave, r, scale = 1, countMul = 1, without = [], themes = null) {
   const total = nightWaves(night);
@@ -1062,7 +1065,7 @@ export class Game {
   kill(g, noSplit = false) {
     g.alive = false;
     const def = GHOSTS[g.type];
-    const base = (def.gold ? 40 + 8 * this.night : def.reward * this.diff.mut) * (g.extra ? 0 : 1);
+    const base = (def.gold ? 40 + 8 * this.night : def.reward * this.diff.mut) * (g.extra ? EXTRA_MUT : 1);
     if (!def.gold) this.prog.push(g.d / (g.route.tiles.length - 1));
     this.mut += Math.round(base * (this.weather === 'nebel' ? 1.15 : 1) * Math.pow(1.15, this.cc.stein || 0));
     if (def.gold) this.stats.gold++;
