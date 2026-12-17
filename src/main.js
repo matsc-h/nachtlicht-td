@@ -2541,15 +2541,9 @@ const runEntry = (nights, wave) => ({ nights, wave, killed: save.total.killed + 
 function newRun(diff) {
   // alter Run ist vorbei: in der Bestenliste nicht mehr „live“
   if (save.runId && save.liveLast) pushLive(save.liveLast, false, true).catch(() => {});
-<<<<<<< Updated upstream
   save.runId = null; save.runToken = null; save.liveLast = null; save.over = false;
   if (typeof diff === 'string' && DIFFS[diff]) save.diff = diff;
-  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.themeHist = {}; save.rulesHist = {}; save.ruheAt = {}; save.ruheEnd = null; save.introRun = []; save.ovShown = null; save.scale = 1; store();
-=======
-  save.runId = null; save.runToken = null; save.liveLast = null;
-  if (diff) save.diff = diff;
   save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.themeHist = {}; save.rulesHist = {}; save.ruheAt = {}; save.ruheEnd = null; save.capUsed = 0; save.introRun = []; save.ovShown = null; save.scale = 1; store();
->>>>>>> Stashed changes
   startNight(1, 0);
 }
 function checkEnd() {

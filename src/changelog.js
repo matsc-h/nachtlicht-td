@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.29.5', d: '2026-12-17',
+    de: ['Der Ruhe-Schutz wird mit jedem Mal schwächer: Beim ersten Mal kostet eine Welle höchstens 5 Ruhe, beim zweiten Mal 7, dann 10, danach gibt es keinen Schutz mehr. Das gilt für den ganzen Durchlauf. Der Hinweis sagt dir, wie viel er beim nächsten Mal noch auffängt.'],
+    en: ['The calm guard gets weaker each time: the first time a wave costs at most 5 calm, the second time 7, then 10, after that there is no guard anymore. This counts for the whole run. The notice tells you how much it will catch next time.'],
+  },
+  {
     v: '0.29.4', d: '2026-12-17',
     de: ['Verloren heißt jetzt wirklich verloren: Nach einer Panikattacke ist der Durchlauf vorbei und es geht wieder bei Nacht 1 los. „Nacht nochmal“ und „Nacht neu starten“ gibt es im Durchlauf nicht mehr (im täglichen Zimmer schon).'],
     en: ['Losing now really means losing: after a panic attack the run is over and you start again at night 1. “Night again” and “Restart night” are gone in runs (the daily room still has them).'],
