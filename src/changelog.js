@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.28.3', d: '2026-12-17',
+    de: ['Klickst du ein Licht an (oder platzierst eins), sind die Wegfelder in seiner Reichweite leicht hervorgehoben. Dort richtet es Schaden an.'],
+    en: ['When you select a light (or place one), the path tiles in its range are lightly highlighted. That is where it deals damage.'],
+  },
+  {
     v: '0.28.2', d: '2026-12-17',
     de: ['Das Ende einer Nacht kommt nicht mehr schlagartig: Der Boss zittert, schrumpft und löst sich auf, danach blendet „Die Nacht ist vorbei“ langsam ein.', 'Kuscheltier: Statt eines Kreises leuchten jetzt die 8 Felder rundherum, auf denen Lichter den Bonus bekommen.', 'Lädt ein gespeicherter Durchlauf nach einem Update nicht, startet die Nacht neu, statt hängen zu bleiben.'],
     en: ['The end of a night no longer comes abruptly: the boss trembles, shrinks and dissolves, then “The night is over” fades in.', 'Teddy Bear: instead of a circle, the 8 tiles around it light up, where lights get the bonus.', 'If a saved run does not load after an update, the night restarts instead of getting stuck.'],

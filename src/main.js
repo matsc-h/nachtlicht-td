@@ -121,7 +121,7 @@ let game = null, world = null, W2 = 0, H2 = 0;
 let speed = 1, paused = false, buildType = null, selected = null;
 const ghostViews = new Map(), towerViews = new Map(), fx = [], clutterViews = new Map(), phoneViews = new Map();
 let rain = null, thunderT = 6, flashT = 0;
-let wisps = null, hover = null, rangeRing = null, hugTiles = null, upRing = null, upFill = null, bedView = null, clock = 0;
+let wisps = null, hover = null, rangeRing = null, hugTiles = null, pathHi = null, pathHiKey = '', upRing = null, upFill = null, bedView = null, clock = 0;
 const toWorld = (x, y, h = 0) => new Vector3(x - W2, h, y - H2);
 
 // ---------------------------------------------------------------- Welt bauen
@@ -244,6 +244,8 @@ function buildWorld() {
   rangeRing.rotation.x = -Math.PI / 2; rangeRing.visible = false; world.add(rangeRing);
   hugTiles = new InstancedMesh(new PlaneGeometry(0.92, 0.92), new MeshBasicMaterial({ color: 0xffb98a, transparent: true, opacity: 0.3, depthWrite: false, side: DoubleSide }), 8);
   hugTiles.visible = false; hugTiles.renderOrder = 2; world.add(hugTiles);
+  pathHi = new InstancedMesh(new PlaneGeometry(0.98, 0.98), new MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.18, depthWrite: false, side: DoubleSide }), 400);
+  pathHi.count = 0; pathHi.visible = false; pathHi.renderOrder = 1; world.add(pathHi); pathHiKey = '';
   // Vorschau der Reichweite nach dem Verbessern: Ring plus zarte Fläche
   upRing = new Mesh(new RingGeometry(0.94, 1, 64), new MeshBasicMaterial({ color: 0x7cf0a0, transparent: true, opacity: 0.7, side: DoubleSide, depthWrite: false }));
   upRing.rotation.x = -Math.PI / 2; upRing.visible = false; world.add(upRing);
@@ -2676,6 +2678,23 @@ function animate(dt) {
     hover.visible = true; hover.position.copy(toWorld(selected.x, selected.y, 0.02)); hover.material.color.setHex(0xffd27a);
   } else hover.visible = false;
   if (selected && !selected.clutter) { const r = game.stats_(selected).range; showRange = r < 50 ? { x: selected.x, y: selected.y, r, type: selected.type } : null; }
+  // Wegfelder in Reichweite leicht hervorheben (dort richtet das Licht Schaden an)
+  const pk = showRange && showRange.type !== 'kuscheltier' ? showRange.x + ',' + showRange.y + ',' + showRange.r.toFixed(2) + ',' + game.level.routes.length : '';
+  if (pk !== pathHiKey) {
+    pathHiKey = pk;
+    let n = 0;
+    if (pk) {
+      const minR = towerStats(showRange.type, 1, null).minRange || 0, seen = new Set(), o = new Object3D();
+      for (const ro of game.level.routes) for (const [x, y] of ro.tiles) {
+        const k = x + ',' + y, d2 = (x - showRange.x) ** 2 + (y - showRange.y) ** 2;
+        if (seen.has(k) || d2 > showRange.r * showRange.r || d2 < minR * minR || n >= 400) continue;
+        seen.add(k);
+        o.position.copy(toWorld(x, y, 0.025)); o.rotation.set(-Math.PI / 2, 0, 0); o.updateMatrix(); pathHi.setMatrixAt(n++, o.matrix);
+      }
+    }
+    pathHi.count = n; pathHi.instanceMatrix.needsUpdate = true;
+  }
+  pathHi.visible = !!pk && pathHi.count > 0;
   // Kuscheltier wirkt auf die 8 Felder rundherum: diese Felder markieren statt eines Kreises
   const hug = showRange && showRange.type === 'kuscheltier';
   rangeRing.visible = !!showRange && !hug;
