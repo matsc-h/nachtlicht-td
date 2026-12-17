@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.27.3', d: '2026-12-17',
+    de: ['Klicks auf Pause und Tempo kommen jetzt zuverlässig an.', 'Beim Platzieren eines Lichts lassen die Infos oben links Klicks durch, du kannst also auch dahinter bauen.', 'Der Leuchtturm hellt nicht mehr das ganze Zimmer auf, er hat nur noch einen kleinen Schein.', 'Auf Einfach und Normal: Kommt ein unsichtbarer Geist ans Bett und es steht kein Tagebuch, hält das Spiel an und erklärt, was hilft.'],
+    en: ['Clicks on Pause and Speed now register reliably.', 'While placing a light, the info at the top left lets clicks through, so you can build behind it.', 'The lighthouse no longer lights up the whole room, it only has a small glow.', 'On Easy and Normal: if an invisible ghost reaches your bed and there is no Diary, the game pauses and explains what helps.'],
+  },
+  {
     v: '0.27.2', d: '2026-12-16',
     de: ['Die Geister haben viel mehr zu sagen: 18 neue allgemeine Sprüche und eigene Sprüche für jede Geisterart, auch für die Bosse und den guten Gedanken.', 'Neue Sprechblasen: halbdurchsichtige Gedankenblasen mit einem Schein in der Farbe des Geistes.'],
     en: ['Ghosts have a lot more to say: 18 new general lines plus their own lines for every ghost type, including bosses and the good thought.', 'New speech bubbles: translucent thought bubbles with a glow in the ghost’s colour.'],

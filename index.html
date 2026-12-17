@@ -161,6 +161,7 @@ header{padding-right:640px;column-gap:14px}
 .dchip.good{box-shadow:0 0 0 2px rgba(91,224,138,.55)}.dchip.bad{box-shadow:0 0 0 2px rgba(255,102,119,.55);opacity:.9}
 .gcard{display:flex;gap:14px;align-items:center;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
 .gcard img{flex:none;width:120px;height:120px;border-radius:10px;background:radial-gradient(circle at 50% 45%,rgba(180,140,255,.25),transparent 70%)}
+body.placing #next{pointer-events:none;opacity:.4;transition:opacity .2s}
 #gtip{position:fixed;z-index:60;max-width:300px;background:rgba(14,20,30,.97);border:1.5px solid var(--warm);border-radius:10px;padding:7px 11px;font-size:13px;line-height:1.4;color:var(--ink);pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #gtip[hidden]{display:none}#gtip.card{max-width:380px;padding:4px 8px}#gtip.card .gcard{margin:4px 0;border:none;background:none;padding:4px}#gtip.card img{width:96px;height:96px}
 .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;max-height:min(56vh,520px);overflow:auto}.ggrid .gcard{margin:6px 0;align-items:flex-start}.ggrid .gcard img{width:84px;height:84px}
@@ -356,7 +357,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.27.2 <span id="build">__BUILD__</span></div>
+<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.27.3 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>

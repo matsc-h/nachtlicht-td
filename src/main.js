@@ -803,7 +803,9 @@ function refreshTower(t) {
     p.rotation.x = Math.PI / 2; p.position.y = 0.06 + i * 0.07; v.pips.add(p);
   }
   v.head.scale.setScalar(1 + (t.level - 1) * 0.12);
-  v.glow.scale.setScalar(towerStats(t.type, t.level, t.path).range * 1.1);
+  // Lichter mit Reichweite übers ganze Zimmer (Leuchtturm) bekommen nur einen kleinen Schein, sonst hellt er das ganze Feld auf
+  const rg = towerStats(t.type, t.level, t.path).range;
+  v.glow.scale.setScalar(rg >= 20 ? 2.4 : rg * 1.1);
   v.pop = 1.35;
 }
 
@@ -994,6 +996,8 @@ function handleEvents() {
       bedView.shake = 0.5;
       flash();
       sfx('leak'); if (!tutSeen('leak')) tutShow('leak', 9);
+      // Unsichtbarer Geist am Bett und kein Tagebuch auf dem Feld: auf Leicht und Normal einmal pro Nacht anhalten und erklären
+      if (!e.g.visible && (game.diffId === 'easy' || game.diffId === 'normal') && !game.invisHint && !game.towers.some((t) => t.type === 'tagebuch')) { game.invisHint = true; setTimeout(invisHint, 250); }
     } else if (e.t === 'goldGone') {
       const v = ghostViews.get(e.g.id);
       if (v) dropGhost(e.g.id);
@@ -1125,6 +1129,8 @@ function setBuild(type) {
   if (type) select(null);
   showTip(buildType ? `${TOWERS[buildType].name}: ${save.info ? TOWERS[buildType].desc + ' ' : ''}${isTouch ? tr('tapFree') : ''}` : '');
   document.querySelectorAll('.tbtn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type === buildType)));
+  // Beim Platzieren lassen die Infos oben links Klicks aufs Feld durch
+  document.body.classList.toggle('placing', !!buildType);
   if (type) setSheet(false);
   sheetLabel();
   buildPause();
@@ -1650,6 +1656,12 @@ function tutShow(k, autoHide = 0) {
   clearTimeout(tutTimer);
   if (autoHide) tutTimer = setTimeout(() => { if (tutCur === k) tutHide(true); }, autoHide * 1000);
 }
+function invisHint() {
+  if (!game || $('overlay').classList.contains('on')) return;
+  const was = paused; paused = true;
+  overlay(`<h2>${tr('invisT')}</h2><p>${tr('invisText', { t: TOWERS.tagebuch.name })}</p><div class="acts"><button class="primary" id="invisOk">${tr('tutOk')}</button></div>`);
+  $('invisOk').onclick = () => { overlay(null); paused = was; };
+}
 function tutHide(done) { if (tutCur && done) tutDone(tutCur); tutCur = null; $('tutHint').hidden = true; }
 const firstGate = () => !!(game && game.state === 'build' && game.night === 1 && game.wave === 0);
 function updateTut() {
@@ -1884,8 +1896,12 @@ function autoRing(limit) {
 }
 // Auf dem Handy nur Kurzform (×2, Lautsprecher), damit der Wellen-Knopf Platz hat
 const soundLabel = () => { const m = isMuted(), l = m ? tr('soundOff') : tr('soundOn'); $('soundBtn').innerHTML = `<span class="long">${l}</span><span class="short">${m ? '🔇' : '🔊'}</span>`; $('soundBtn').title = l; };
-function pauseLabel() { const l = paused ? tr('resume') : tr('pause'); $('pauseBtn').innerHTML = `<span class="ico ${paused ? 'play' : 'pause'}"></span><span class="long"> ${l}</span>`; $('pauseBtn').title = l + ' (P)'; $('pauseBtn').setAttribute('aria-pressed', String(paused)); }
-function speedLabel() { const l = tr('speed', { s: speed }); $('speedBtn').innerHTML = `<span class="long">${l.replace(/×\d+$/, '')}</span>×${speed}`; $('speedBtn').title = l; }
+// Knopf-Inhalt nur bei echter Änderung neu setzen: renderHud läuft während der Welle mehrmals pro Sekunde,
+// und ein zwischen Drücken und Loslassen ersetzter Inhalt verschluckt den Klick
+function setHtml(el, html) { if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } }
+function setTitle(el, t) { if (el.dataset.tip !== t && el.title !== t) el.title = t; }
+function pauseLabel() { const l = paused ? tr('resume') : tr('pause'); setHtml($('pauseBtn'), `<span class="ico ${paused ? 'play' : 'pause'}"></span><span class="long"> ${l}</span>`); setTitle($('pauseBtn'), l + ' (P)'); $('pauseBtn').setAttribute('aria-pressed', String(paused)); }
+function speedLabel() { const l = tr('speed', { s: speed }); setHtml($('speedBtn'), `<span class="long">${l.replace(/×\d+$/, '')}</span>×${speed}`); setTitle($('speedBtn'), l); }
 $('soundBtn').onclick = () => { setMuted(!isMuted()); soundLabel(); };
 soundLabel();
 // Grafik: voll oder einfach. Wirkt sofort (Kantenglättung erst nach dem nächsten Laden).
