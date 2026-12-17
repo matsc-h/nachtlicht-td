@@ -94,7 +94,7 @@ function fitCamera() {
   let dist = Math.max((across / 2) / Math.tan(hz), (deep / 2) * 0.9 / Math.tan(v)) + deep * (portrait ? 0.1 : 0.25);
   if (isSmall()) dist *= portrait ? 1.0 : innerHeight <= 500 ? 1.25 : 1.12; // Platz für die Leisten oben und unten
   const dir = portrait ? new Vector3(0.62, 0.78, 0) : new Vector3(0, 0.8, 0.6);
-  controls.target.set(portrait ? 0.4 : 0, 0, portrait ? 0 : 0.5);
+  controls.target.set(portrait ? 0.4 : 0, 0, portrait ? 0 : 0.5); camShift.set(0, 0, 0); camNudge = null;
   camera.position.copy(controls.target).addScaledVector(dir.normalize(), dist);
   controls.maxDistance = Math.max(40, dist * 1.6);
   const fogMul = game.weather === 'nebel' ? 0.62 : 1;
@@ -119,6 +119,7 @@ const std = (color, extra = {}) => new MeshStandardMaterial({ color, roughness: 
 // ---------------------------------------------------------------- Zustand
 let game = null, world = null, W2 = 0, H2 = 0;
 let speed = 1, paused = false, buildType = null, selected = null;
+let camNudge = null, camShift = new Vector3(); // Kamera-Schub fürs Panel auf dem Handy (siehe nudgeCam)
 const ghostViews = new Map(), towerViews = new Map(), fx = [], clutterViews = new Map(), phoneViews = new Map(), snackViews = new Map();
 let rain = null, thunderT = 6, flashT = 0;
 let wisps = null, hover = null, rangeRing = null, hugTiles = null, pathHi = null, pathHiKey = '', pathNew = null, pathNewKey = '', upRing = null, upFill = null, bedView = null, clock = 0;
@@ -1260,6 +1261,43 @@ function select(t) {
   selected = t;
   renderPanel();
   updateSight();
+  requestAnimationFrame(nudgeCam);
+}
+// Handy hochkant: Das Panel liegt unten über der Karte. Liegt das gewählte Licht dahinter,
+// schiebt die Kamera kurz nach, damit Licht, Reichweite und Wegmarkierung sichtbar bleiben.
+function groundAt(cx, cy) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const p = new Vector3();
+  return ray.ray.intersectPlane(floor, p) ? p : null;
+}
+function nudgeCam() {
+  const narrow = innerWidth <= 760 && innerHeight > 500;
+  let want = new Vector3();
+  if (narrow && selected && !selected.clutter) {
+    const panel = $('panel'), top = panel.hidden ? innerHeight : panel.getBoundingClientRect().top;
+    const head = 120, free = top - head;
+    const sp = toWorld(selected.x, selected.y, 0).project(camera), sy = (-sp.y + 1) / 2 * innerHeight, sx = (sp.x + 1) / 2 * innerWidth;
+    if (free > 120 && (sy > top - 30 || sy < head)) {
+      const goal = groundAt(sx, head + free * 0.5), now = groundAt(sx, sy);
+      if (goal && now) want = camShift.clone().add(now.sub(goal)).setY(0);
+    } else want = camShift.clone();
+  }
+  if (want.distanceTo(camShift) < 0.05) return;
+  camNudge = { from: camShift.clone(), to: want, t: 0 };
+}
+let selShown = false;
+function stepCamNudge(dt) {
+  // Panel offen: auf dem Handy blendet CSS die Info-Liste aus (body.hasSel), damit Platz für die Karte bleibt
+  const on = !$('panel').hidden;
+  if (on !== selShown) { selShown = on; document.body.classList.toggle('hasSel', on); if (on) requestAnimationFrame(nudgeCam); }
+  if (!camNudge) return;
+  camNudge.t = Math.min(1, camNudge.t + dt / 0.35);
+  const k = 1 - Math.pow(1 - camNudge.t, 3);
+  const next = camNudge.from.clone().lerp(camNudge.to, k), d = next.clone().sub(camShift);
+  controls.target.add(d); camera.position.add(d); camShift.copy(next);
+  if (camNudge.t >= 1) camNudge = null;
 }
 // Leuchtturm ausgewählt: Felder, die er wegen Kram nicht sieht, rötlich; die 2 Felder direkt davor grau
 // Auch schon beim Platzieren: Vorschau für das Feld unter dem Zeiger
@@ -2561,6 +2599,7 @@ function frame(now) {
     snapshot();
   }
   updateBubbles(dt);
+  stepCamNudge(dt);
   controls.update();
   if (renderer.shadowMap.enabled) {
     // Schatten neu, wenn sich Türme oder Kram ändern, sonst nur 4× pro Sekunde (drehende Turmköpfe)

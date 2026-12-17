@@ -275,11 +275,13 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   #towers.sheet .tbtn{width:auto;min-width:0}
   .tbtn{flex:0 0 auto;width:auto;min-width:0;max-width:none;padding:6px 10px;scroll-snap-align:start;grid-template-rows:auto auto}
   .tbtn kbd,.tbtn .tdesc{display:none}
-  #panel{left:8px;right:8px;width:auto;top:auto;bottom:calc(128px + env(safe-area-inset-bottom));max-height:48vh;overflow:auto;padding:10px 12px}
+  #panel{left:8px;right:8px;width:auto;top:auto;bottom:calc(128px + env(safe-area-inset-bottom));max-height:max(230px,min(48vh,calc(100vh - 430px)));overflow:auto;padding:10px 12px}
+  body.hasSel #next{display:none}body.hasSel #banner{top:calc(84px + env(safe-area-inset-top))}
+  #panel .acts{position:sticky;bottom:-10px;background:var(--card);padding:6px 0 8px;margin-bottom:-2px;z-index:1}
   #panel .facts{grid-template-columns:1fr 1fr;column-gap:10px;font-size:13px}
   #panel .facts span{min-width:0;display:block;font-size:11px}
   #tip{bottom:calc(132px + env(safe-area-inset-bottom));font-size:13px}
-  #banner{top:calc(84px + env(safe-area-inset-top));font-size:15px;padding:8px 12px}
+  #banner{top:42%;font-size:14px;padding:8px 12px;max-width:88vw}
   #ovBox{padding:18px 16px}
   #ovBox h1{font-size:34px}
   #ovBox h2{font-size:24px}
@@ -295,7 +297,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   #ctl button{min-height:36px}
   #topleft{top:calc(50px + env(safe-area-inset-top))}#next{max-width:60vw}
   #tip{bottom:calc(62px + env(safe-area-inset-bottom))}
-  #banner{top:calc(76px + env(safe-area-inset-top))}
+  #banner{top:45%;left:calc(50% + 90px);max-width:min(440px,60vw)}
   #panel{top:calc(50px + env(safe-area-inset-top));bottom:calc(60px + env(safe-area-inset-bottom));max-height:none;left:auto;width:min(360px,55vw)}
   .tbtn .cost{display:none}
 }
@@ -359,7 +361,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.28.9 <span id="build">__BUILD__</span></div>
+<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.28.10 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>

@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.28.10', d: '2026-12-17',
+    de: ['Handy hochkant: Wählst du ein Licht, rückt die Karte kurz nach, damit Licht, Reichweite und Weg über dem Panel sichtbar bleiben. Die Info-Liste blendet sich solange aus, Verkaufen und Verbessern bleiben unten im Panel immer sichtbar.', 'Hinweise in der Bildmitte überdecken auf dem Handy nicht mehr die Info-Liste oben links.'],
+    en: ['Phone in portrait: selecting a light nudges the map so the light, its range and the path stay visible above the panel. The info list hides meanwhile, and sell/upgrade stay pinned at the bottom of the panel.', 'On phones, messages in the middle no longer cover the info list in the top left.'],
+  },
+  {
     v: '0.28.9', d: '2026-12-17',
     de: ['Neu: Kleinigkeiten für dich. Ab Nacht 2 liegt ab der zweiten Welle einmal pro Welle etwas neben dem Weg: Tasse Tee (Lichter schneller), Keks (Mut), Heiße Schokolade (mehr Schaden), Kuscheldecke (Geister langsamer), Lavendelsäckchen (mehr Reichweite) oder ein Glas warme Milch (Ruhe). Antippen sammelt es ein, nach 12 Sekunden ist es weg.'],
     en: ['New: little treats for you. From night 2, from the second wave on, something lies next to the path once per wave: cup of tea (faster lights), cookie (courage), hot chocolate (more damage), cosy blanket (slower ghosts), lavender sachet (more range) or a glass of warm milk (calm). Tap to pick it up, it’s gone after 12 seconds.'],
