@@ -386,7 +386,7 @@ const C = {
       wunderkerze: ['Sparkler', 'Cheap, short range. Quickly sprays sparks in a fan and hits every ghost in it.',
         ['Fireworks', 'From every ghost hit, a spark jumps to a ghost next to it (half damage). But 15 % less range.'], ['Bengal Fire', 'Ghosts hit keep sparkling for 2 s (spark damage over time). But sprays 30 % slower.']],
       drohne: ['Warm Drone', 'A little drone circles the light and warms everything it brushes. Hits flying ghosts twice as hard.',
-        ['Swarm', 'A second drone circles opposite. But each deals 20 % less damage.'], ['Turbo', 'Circles faster, 35 % more damage, larger warm area. But no longer hits flying ghosts twice.']],
+        ['Swarm', 'A second drone circles opposite, both deal 20 % less damage. A ghost is only hit once per strike. Strong against flyers, weaker than Turbo against normal ghosts.'], ['Turbo', 'Circles faster, 35 % more damage, larger warm area. Stronger against normal ghosts, but no longer hits flyers twice.']],
     },
     ghosts: {
       gruebel: ['Brooding Ghost', 'A perfectly ordinary ghost.'],
@@ -510,7 +510,7 @@ const C = {
       wunderkerze: ['Bengala', 'Barata, poco alcance. Lanza chispas rápido en abanico y alcanza a todos los fantasmas en él.',
         ['Fuegos artificiales', 'De cada fantasma alcanzado salta una chispa a uno de al lado (mitad de daño). Pero 15 % menos alcance.'], ['Fuego de bengala', 'Los fantasmas alcanzados siguen chispeando 2 s (daño de chispas con el tiempo). Pero lanza un 30 % más lento.']],
       drohne: ['Dron cálido', 'Un pequeño dron gira alrededor de la luz y calienta todo lo que roza. A los voladores les hace el doble.',
-        ['Enjambre', 'Un segundo dron gira enfrente. Pero cada uno hace un 20 % menos de daño.'], ['Turbo', 'Gira más rápido, 35 % más daño, zona de calor mayor. Pero ya no golpea doble a los voladores.']],
+        ['Enjambre', 'Un segundo dron gira enfrente, ambos hacen un 20 % menos de daño. Cada fantasma recibe solo un golpe por ataque. Fuerte contra voladores, más débil que Turbo contra fantasmas normales.'], ['Turbo', 'Gira más rápido, 35 % más daño, zona de calor mayor. Más fuerte contra fantasmas normales, pero ya no golpea doble a los voladores.']],
     },
     ghosts: {
       gruebel: ['Fantasma rumiante', 'Un fantasma de lo más normal.'],
@@ -634,7 +634,7 @@ const C = {
       wunderkerze: ['Cierge magique', 'Pas cher, courte portée. Projette vite des étincelles en éventail et touche tous les fantômes dedans.',
         ['Feu d’artifice', 'De chaque fantôme touché, une étincelle saute sur un voisin (moitié des dégâts). Mais 15 % de portée en moins.'], ['Feu de Bengale', 'Les fantômes touchés continuent d’étinceler 2 s (dégâts d’étincelles dans le temps). Mais projette 30 % plus lentement.']],
       drohne: ['Drone chaud', 'Un petit drone tourne autour de la lumière et réchauffe tout ce qu’il frôle. Touche les volants deux fois plus fort.',
-        ['Essaim', 'Un second drone tourne en face. Mais chacun fait 20 % de dégâts en moins.'], ['Turbo', 'Tourne plus vite, 35 % de dégâts en plus, zone chaude plus grande. Mais ne touche plus les volants deux fois.']],
+        ['Essaim', 'Un second drone tourne en face, les deux font 20 % de dégâts en moins. Un fantôme n’est touché qu’une fois par frappe. Fort contre les volants, plus faible que Turbo contre les fantômes normaux.'], ['Turbo', 'Tourne plus vite, 35 % de dégâts en plus, zone chaude plus grande. Plus fort contre les fantômes normaux, mais ne touche plus les volants deux fois.']],
     },
     ghosts: {
       gruebel: ['Fantôme ruminant', 'Un fantôme tout à fait ordinaire.'],

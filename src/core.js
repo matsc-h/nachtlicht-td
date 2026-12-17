@@ -340,8 +340,8 @@ export const TOWERS = {
     name: 'Wärme-Drohne', cost: 105, dtype: 'waerme', dmg: 16, rate: 2, range: 2.1, kind: 'drone', color: 0xff9a5a,
     desc: 'Eine kleine Drohne kreist um das Licht und wärmt alles, was sie streift. Fliegende Geister trifft sie doppelt.',
     paths: {
-      a: { name: 'Schwarm', desc: 'Eine zweite Drohne kreist gegenüber. Dafür macht jede 20 % weniger Schaden.', price: 1.1 },
-      b: { name: 'Turbo', desc: 'Kreist schneller, 35 % mehr Schaden, größerer Wärmebereich. Dafür trifft sie Fliegende nicht mehr doppelt.', price: 1 },
+      a: { name: 'Schwarm', desc: 'Eine zweite Drohne kreist gegenüber, beide machen 20 % weniger Schaden. Ein Geist wird pro Treffer nur einmal getroffen. Stark gegen Fliegende, gegen normale Geister schwächer als Turbo.', price: 1.1 },
+      b: { name: 'Turbo', desc: 'Kreist schneller, 35 % mehr Schaden, größerer Wärmebereich. Stärker gegen normale Geister, trifft Fliegende aber nicht mehr doppelt.', price: 1 },
     },
   },
 };
