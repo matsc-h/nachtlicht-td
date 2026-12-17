@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '1.0.0', d: '2026-12-17',
+    de: ['Nachtlicht 1.0! 15 Nächte, 17 Lichter mit Ausbaupfaden, Themen-Nächte, Talismane, Kleinigkeiten, tägliches Zimmer, Live-Bestenliste und ein Endlos-Modus mit wechselnden Nachtregeln. Danke fürs Spielen und gute Nacht.'],
+    en: ['Nachtlicht 1.0! 15 nights, 17 lights with upgrade paths, theme nights, charms, treats, a daily room, a live leaderboard and an endless mode with changing night rules. Thanks for playing, and good night.'],
+  },
+  {
     v: '0.29.5', d: '2026-12-17',
     de: ['Der Ruhe-Schutz wird mit jedem Mal schwächer: Beim ersten Mal kostet eine Welle höchstens 5 Ruhe, beim zweiten Mal 7, dann 10, danach gibt es keinen Schutz mehr. Das gilt für den ganzen Durchlauf. Der Hinweis sagt dir, wie viel er beim nächsten Mal noch auffängt.'],
     en: ['The calm guard gets weaker each time: the first time a wave costs at most 5 calm, the second time 7, then 10, after that there is no guard anymore. This counts for the whole run. The notice tells you how much it will catch next time.'],
