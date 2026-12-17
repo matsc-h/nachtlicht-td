@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.29.2', d: '2026-12-17',
+    de: ['Auf Leicht und Normal kommen nie mehr alle drei Themen in einer Nacht, auch nicht im Finale. Höchstens zwei Themen mischen sich. Auf Hart und Nightmare bleibt es wie bisher.'],
+    en: ['On Easy and Normal, all three themes never come in one night anymore, not even in the finale. At most two themes mix. Hard and Nightmare stay as before.'],
+  },
+  {
     v: '0.29.1', d: '2026-12-17',
     de: ['Ruhe-Schutz: Eine Welle kostet höchstens 5 Ruhe, Bosse zählen voll. Kommen mehr Geister durch, steht ein Hinweis oben. So endet ein Lauf nicht mehr schlagartig, nur weil eine Geisterart durchrutscht.', 'Die mitwachsende Geisterzahl ändert sich jetzt sanfter: pro Welle nur ein kleines Stück, und zur nächsten Nacht geht sie ein Stück zurück Richtung normal. Kein Springen mehr zwischen ganz vielen und ganz wenigen Geistern.'],
     en: ['Calm guard: a wave costs at most 5 calm, bosses count fully. If more ghosts get through, a notice appears at the top. A run no longer ends abruptly just because one ghost type slips through.', 'The growing ghost count now changes more gently: only a little per wave, and it eases back toward normal for the next night. No more jumping between very many and very few ghosts.'],

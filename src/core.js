@@ -640,17 +640,18 @@ export const THEMES = {
 };
 export const THEME_ORDER = ['dunkel', 'karussell', 'sturm'];
 // Ab welcher Nacht zwei Themen gemischt kommen (Doppelnacht) und ab wann alle drei
-export const THEME_MIX = { easy: [11, 99], normal: [8, 13], hard: [6, 11], nightmare: [4, 8] };
+export const THEME_MIX = { easy: [11, 99], normal: [8, 99], hard: [6, 11], nightmare: [4, 8] };
 // hist: Themen der bisherigen Nächte dieses Durchlaufs (Liste von Listen), damit sich nichts direkt wiederholt
 // und die Nächte 2–4 jedes Thema einmal zeigen.
 export function pickThemes(night, seed, diffId = 'normal', hist = [], daily = false) {
   if (night === 1) return ['sturm'];
   // Nacht 2 sanft: Gedankenkarussell (Funken) statt der zähen Schatten
   if (night === 2 && !daily) return ['karussell'];
-  if (night >= FINAL_NIGHT) return THEME_ORDER.slice();
+  const [two, all] = THEME_MIX[diffId] || THEME_MIX.normal;
+  // Finale (und Endlos) mit allen drei Themen, außer auf Leicht und Normal: dort nie mehr als zwei auf einmal
+  if (night >= FINAL_NIGHT && all < 99) return THEME_ORDER.slice();
   const r = rng(seed ^ 0x7e3a ^ night * 7919);
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const [two, all] = THEME_MIX[diffId] || THEME_MIX.normal;
   const n = daily ? 1 : night >= all ? 3 : night >= two ? 2 : 1;
   if (n === 3) return THEME_ORDER.slice();
   const last = hist.length ? hist[hist.length - 1] : [];
