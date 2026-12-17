@@ -361,7 +361,7 @@ export function towerStats(type, level, path = null) {
     targets: 1, burn: 0, bossMul: 1, pierce: false, shieldMul: type === 'kette' ? 2 : 1, stun: 0, pause: 0,
     minRange: b.minRange || 0, splash: 0, execute: 0,
     ramp: 0, rampT: 0, cone: 0, jump: 0, spark: 0,
-    sleep: 0, heat: 0, stacks: 0, spread: 0, mines: 0, blast: 0, glue: 0, ground: 0, star: 0, buffDmg: 0, buffRate: 0, charges: 0, heal: 0, drones: 0, hitR: 0, spin: 1, stunAll: 0,
+    sleep: 0, heat: 0, stacks: 0, spread: 0, mines: 0, blast: 0, glue: 0, ground: 0, star: 0, buffDmg: 0, buffRate: 0, charges: 0, heal: 0, drones: 0, hitR: 0, spin: 1, stunAll: 0, stunCh: 0,
   };
   if (b.range >= 50) s.range = b.range;
   const p = level >= 3 ? path : null, top = level >= 4;
@@ -371,19 +371,19 @@ export function towerStats(type, level, path = null) {
   if (type === 'lampe' && p === 'a') { s.dmg *= 2.5; s.bossMul = 1.5; s.rate *= 0.7; s.range *= 0.85; }
   if (type === 'lampe' && p === 'b') { s.pierce = true; s.range *= 1.2; s.dmg *= 0.7; }
   if (type === 'kette' && p === 'a') { s.chain += top ? 4 : 2; s.dmg *= 1.3; s.range *= 0.85; }
-  if (type === 'kette' && p === 'b') { s.shieldMul = 4; s.stun = top ? 0.5 : 0.3; s.chain -= 1; }
+  if (type === 'kette' && p === 'b') { s.shieldMul = 4; s.stun = top ? 0.5 : 0.3; s.stunCh = top ? 0.45 : 0.35; s.chain -= 1; }
   if (type === 'atem' && p === 'a') { s.range *= 1.4; s.slow -= 0.05; }
-  if (type === 'atem' && p === 'b') { s.pause = top ? 1.5 : 1; s.range *= 0.8; }
+  if (type === 'atem' && p === 'b') { s.pause = top ? 1.5 : 1; s.stunCh = top ? 0.85 : 0.75; s.range *= 0.8; }
   if (type === 'waerme' && p === 'a') { s.range *= 1.35; s.dmg *= 0.85; }
   if (type === 'waerme' && p === 'b') { s.dmg *= 1.6; s.range *= 0.85; }
   if (type === 'tagebuch' && p === 'a') { s.range *= 1.5; s.mark = b.mark + 0.05; }
   if (type === 'tagebuch' && p === 'b') { s.mark += 0.2; s.range *= 0.8; }
-  if (type === 'leuchtturm' && p === 'a') { s.stun = top ? 1.5 : 1; s.splash = 0.4; s.dmg *= 0.75; }
+  if (type === 'leuchtturm' && p === 'a') { s.stun = top ? 1.5 : 1; s.stunCh = top ? 0.7 : 0.6; s.splash = 0.4; s.dmg *= 0.75; }
   if (type === 'leuchtturm' && p === 'b') { s.execute = top ? 0.45 : 0.35; s.rate *= 0.8; }
   // ---- neue Türme
   if (type === 'spieluhr') {
-    s.sleep = 1.5 + 0.15 * m;
-    if (p === 'a') { s.sleep *= 1.6; s.range *= 1.15; s.rate *= 0.75; }
+    s.sleep = 1.5 + 0.15 * m; s.stunCh = 0.65;
+    if (p === 'a') { s.stunCh = 0.8; s.sleep *= 1.6; s.range *= 1.15; s.rate *= 0.75; }
     if (p === 'b') { s.rate *= 2; s.sleep *= 0.7; s.range *= 0.9; }
   }
   if (type === 'kerze') {
@@ -407,8 +407,8 @@ export function towerStats(type, level, path = null) {
     if (p === 'b') { s.buffRate = top ? 0.3 : 0.2; s.buffDmg -= 0.1; }
   }
   if (type === 'wecker') {
-    s.targets = 5; s.stunAll = 0.3;
-    if (p === 'a') { s.rate *= 2; s.dmg *= 0.6; s.stunAll = 0.15; }
+    s.targets = 5; s.stunAll = 0.3; s.stunCh = 0.4;
+    if (p === 'a') { s.rate *= 2; s.dmg *= 0.6; s.stunAll = 0.15; s.stunCh = 0.3; }
     if (p === 'b') { s.rate *= 0.6; s.dmg *= 2.2; s.targets += 4; }
   }
   if (type === 'traumfaenger') {
@@ -445,23 +445,23 @@ export const GHOSTS = {
     info: 'Ganz normaler Geist.' },
   fluester: { name: 'Flüstern', hp: 16, speed: 1.9, reward: 2, harm: 1, size: 0.3, color: 0xb9d7ff, res: { licht: 1.6, funken: 0.7 },
     info: 'Klein und schnell.' },
-  zweifel: { name: 'Zweifel', hp: 46, speed: 1.05, reward: 5, harm: 1, size: 0.45, color: 0xc9f0b8, res: { funken: 1.6, waerme: 0.4 }, splits: 2,
+  zweifel: { name: 'Zweifel', ccRes: 0.1, hp: 46, speed: 1.05, reward: 5, harm: 1, size: 0.45, color: 0xc9f0b8, res: { funken: 1.6, waerme: 0.4 }, splits: 2,
     info: 'Teilt sich beim Auflösen in zwei Flüstern.' },
-  schatten: { name: 'Schatten', hp: 120, speed: 0.62, reward: 9, harm: 2, size: 0.55, color: 0x3a2d55, res: { waerme: 1.7, licht: 0.35 }, slowRes: 0.5,
+  schatten: { name: 'Schatten', ccRes: 0.5, hp: 120, speed: 0.62, reward: 9, harm: 2, size: 0.55, color: 0x3a2d55, res: { waerme: 1.7, licht: 0.35 }, slowRes: 0.5,
     info: 'Zäh und schwer zu bremsen. Kostet 2 Ruhe.' },
-  wolke: { name: 'Sorgenwolke', hp: 170, speed: 0.55, reward: 8, harm: 2, size: 0.7, color: 0x8b93b8, res: { licht: 1.6, funken: 0.4 }, burst: 5,
+  wolke: { name: 'Sorgenwolke', ccRes: 0.3, hp: 170, speed: 0.55, reward: 8, harm: 2, size: 0.7, color: 0x8b93b8, res: { licht: 1.6, funken: 0.4 }, burst: 5,
     info: 'Groß und langsam. Platzt beim Auflösen in 5 Flüstern.' },
-  abwehr: { name: 'Abwehr', hp: 60, speed: 0.9, reward: 7, harm: 1, size: 0.48, color: 0x9fc3d8, res: { funken: 1.5, waerme: 0.45 }, shield: 0.8,
+  abwehr: { name: 'Abwehr', ccRes: 0.4, hp: 60, speed: 0.9, reward: 7, harm: 1, size: 0.48, color: 0x9fc3d8, res: { funken: 1.5, waerme: 0.45 }, shield: 0.8,
     info: 'Trägt einen Schild, den Funken schneller brechen.' },
-  schleife: { name: 'Grübelschleife', hp: 70, speed: 0.85, reward: 8, harm: 1, size: 0.46, color: 0x7fe0b0, res: { funken: 1.6, waerme: 0.4 }, heal: 0.06,
+  schleife: { name: 'Grübelschleife', ccRes: 0.25, hp: 70, speed: 0.85, reward: 8, harm: 1, size: 0.46, color: 0x7fe0b0, res: { funken: 1.6, waerme: 0.4 }, heal: 0.06,
     info: 'Heilt Geister in ihrer Nähe.' },
-  verdraengt: { name: 'Verdrängung', hp: 55, speed: 1.1, reward: 7, harm: 1, size: 0.44, color: 0xdad6ff, res: { waerme: 1.6, licht: 0.4 }, invisible: true,
+  verdraengt: { name: 'Verdrängung', ccRes: 0.2, hp: 55, speed: 1.1, reward: 7, harm: 1, size: 0.44, color: 0xdad6ff, res: { waerme: 1.6, licht: 0.4 }, invisible: true,
     info: 'Unsichtbar. Nur in Reichweite eines Tagebuchs angreifbar.' },
-  flug: { name: 'Gedankensprung', hp: 30, speed: 0.85, reward: 5, harm: 1, size: 0.38, color: 0xffb3de, res: { licht: 1.6, funken: 0.4 }, flies: true,
+  flug: { name: 'Gedankensprung', ccRes: 0.2, hp: 30, speed: 0.85, reward: 5, harm: 1, size: 0.38, color: 0xffb3de, res: { licht: 1.6, funken: 0.4 }, flies: true,
     info: 'Fliegt in Luftlinie vom Schrank zum Bett, über alles hinweg.' },
   grossalb: { name: 'Der große Albtraum', hp: 650, speed: 0.4, reward: 200, harm: 10, size: 1.3, color: 0x3a0816, res: { licht: 0.8 }, slowRes: 1, boss: true, summon: true, summonAt: [0.75, 0.5, 0.25],
     info: 'Endgegner der letzten Nacht. Ruft dreimal Verstärkung. Kostet 10 Ruhe.' },
-  gold: { name: 'Guter Gedanke', hp: 34, speed: 2.5, reward: 0, harm: 0, size: 0.36, color: 0xffd84a, res: {}, gold: true,
+  gold: { name: 'Guter Gedanke', ccRes: 0.5, hp: 34, speed: 2.5, reward: 0, harm: 0, size: 0.36, color: 0xffd84a, res: {}, gold: true,
     info: 'Selten und schnell. Erwischst du ihn, gibt es viel Mut. Sonst ist er einfach weg.' },
   albtraum: { name: 'Albtraum', hp: 650, speed: 0.48, reward: 40, harm: 5, size: 0.85, color: 0x5a1020, res: { licht: 0.8 }, slowRes: 1, boss: true, summon: true,
     info: 'Boss. Lässt sich nicht bremsen und ruft Geister herbei. Kostet 5 Ruhe.' },
@@ -469,6 +469,7 @@ export const GHOSTS = {
 
 // Zusätzliche Geister (mitwachsende Wellen, Schatten vom Anklopfen, ihre Abspaltungen) geben nur einen kleinen Teil Mut:
 // Nacht 1 noch 20 %, je Nacht 1 Punkt weniger, ab Nacht 11 nur noch 10 %.
+export const STUN_IMM = 5;
 export const extraMut = (night) => Math.max(0.1, 0.2 - 0.01 * (night - 1));
 
 export const WHISPERS = [
@@ -1063,6 +1064,15 @@ export class Game {
     if (g.hp <= 0) this.kill(g);
     return d;
   }
+  // Betäuben mit Chance: Licht-Chance × (1 − Betäubungs-Resistenz). Bosse immun.
+  // Nach einer Betäubung ist der Geist für deren Dauer + STUN_IMM Sekunden immun.
+  canStun(g) { return g.alive && GHOSTS[g.type].slowRes !== 1 && !(g.ccImm > 0); }
+  tryStun(g, dur, ch) {
+    if (!dur || !this.canStun(g)) return false;
+    if (Math.random() >= ch * (1 - (GHOSTS[g.type].ccRes || 0))) { this.events.push({ t: 'stunMiss', g }); return false; }
+    g.stun = Math.max(g.stun, dur); g.ccImm = g.stun + STUN_IMM;
+    return true;
+  }
   kill(g, noSplit = false) {
     g.alive = false;
     const def = GHOSTS[g.type];
@@ -1118,8 +1128,8 @@ export class Game {
         if (s.pause) {
           t.cd2 -= dt;
           if (t.cd2 <= 0) {
-            const c = this.sortFor({ type: 'x', target: 'strong' }, this.inRange(t, s.range).filter((g) => !GHOSTS[g.type].boss))[0];
-            if (c) { c.stun = Math.max(c.stun, s.pause); t.cd2 = 4; this.events.push({ t: 'pause', tower: t, g: c }); }
+            const c = this.sortFor({ type: 'x', target: 'strong' }, this.inRange(t, s.range).filter((g) => !GHOSTS[g.type].boss && this.canStun(g)))[0];
+            if (c) { t.cd2 = 4; if (this.tryStun(c, s.pause, s.stunCh)) this.events.push({ t: 'pause', tower: t, g: c }); }
           }
         }
         t.pulseCd = (t.pulseCd || 0) - dt;
@@ -1133,7 +1143,7 @@ export class Game {
           g.slow = Math.max(g.slow, s.slow * (1 - (GHOSTS[g.type].slowRes || 0)));
           g.mark = Math.max(g.mark, s.mark);
           this.hurt(g, s.dmg * dt, s.dtype, { dot: true });
-          if (g.alive && GHOSTS[g.type].flies && !g.grounded) { g.grounded = true; g.stun = Math.max(g.stun, s.ground); this.events.push({ t: 'ground', tower: t, g }); }
+          if (g.alive && GHOSTS[g.type].flies && !g.grounded) { g.grounded = true; g.stun = Math.max(g.stun, s.ground); g.ccImm = Math.max(g.ccImm || 0, g.stun + STUN_IMM); this.events.push({ t: 'ground', tower: t, g }); }
         }
         if (s.star) {
           t.cd2 -= dt;
@@ -1196,11 +1206,12 @@ export class Game {
       }
       if (def.kind === 'sleep') {
         // Spieluhr: alle wachen Geister in Reichweite schlafen ein (Bosse nicht; danach kurz immun)
-        const list = this.inRange(t, s.range, false).filter((g) => GHOSTS[g.type].slowRes !== 1 && !(g.sleepImm > 0));
+        const list = this.inRange(t, s.range, false).filter((g) => this.canStun(g));
         if (!list.length) { t.cd = 0.2; continue; }
         t.cd = 1 / s.rate;
-        for (const g of list) { g.stun = Math.max(g.stun, s.sleep); g.sleepImm = s.sleep + 2.5; }
-        this.events.push({ t: 'sleep', tower: t, range: s.range, n: list.length });
+        let n = 0;
+        for (const g of list) if (this.tryStun(g, s.sleep, s.stunCh)) n++;
+        this.events.push({ t: 'sleep', tower: t, range: s.range, n });
         continue;
       }
       if (def.kind === 'drone') {
@@ -1230,7 +1241,7 @@ export class Game {
           hit.push(cur);
           this.events.push({ t: 'chain', tower: t, from: { ...from }, to: { x: cur.x, y: cur.y }, first: k === 0 });
           this.hurt(cur, s.dmg * Math.pow(0.88, k), s.dtype, o);
-          if (s.stun && GHOSTS[cur.type].slowRes !== 1) cur.stun = Math.max(cur.stun, s.stun);
+          if (s.stun && cur.alive) this.tryStun(cur, s.stun, s.stunCh);
           from = { x: cur.x, y: cur.y };
           const c0 = cur;
           cur = this.ghosts.filter((g) => g.alive && g.visible && !hit.includes(g) && (g.x - c0.x) ** 2 + (g.y - c0.y) ** 2 < 2.6)
@@ -1244,7 +1255,7 @@ export class Game {
         const g = this.sortFor(t, far)[0];
         t.aim = g;
         this.hurt(g, s.dmg, s.dtype, o);
-        if (s.stun && g.alive && GHOSTS[g.type].slowRes !== 1) g.stun = Math.max(g.stun, s.stun);
+        if (s.stun && g.alive) this.tryStun(g, s.stun, s.stunCh);
         if (s.splash) for (const h of this.ghosts) if (h !== g && h.alive && (h.x - g.x) ** 2 + (h.y - g.y) ** 2 < 1.44) this.hurt(h, s.dmg * s.splash, s.dtype, o);
         if (s.execute && g.alive && !GHOSTS[g.type].boss && g.hp / g.max < s.execute) { g.hp = 0; this.kill(g); }
         this.events.push({ t: 'snipe', tower: t, to: { x: g.x, y: g.y }, g });
@@ -1296,7 +1307,7 @@ export class Game {
         t.aim = targets[0];
         for (const g of targets) {
           this.hurt(g, s.dmg, s.dtype, o);
-          if (g.alive && GHOSTS[g.type].slowRes !== 1) g.stun = Math.max(g.stun, s.stunAll);
+          if (g.alive) this.tryStun(g, s.stunAll, s.stunCh);
           this.events.push({ t: 'chain', tower: t, from: { x: t.x, y: t.y }, to: { x: g.x, y: g.y }, first: g === targets[0] });
         }
         this.events.push({ t: 'ring', tower: t, range: s.range });
@@ -1319,7 +1330,7 @@ export class Game {
       if (g.heatT > 0) { g.heatT -= dt; this.hurt(g, g.heat * g.heatDps * dt, 'waerme', { dot: true }); if (!g.alive) continue; if (g.heatT <= 0) { g.heat = 0; g.heatDps = 0; } }
       if (g.sparkT > 0) { g.sparkT -= dt; this.hurt(g, g.sparkDps * dt, 'funken', { dot: true }); if (!g.alive) continue; if (g.sparkT <= 0) g.sparkDps = 0; }
       if (g.glueT > 0) g.glueT -= dt;
-      if (g.sleepImm > 0) g.sleepImm -= dt;
+      if (g.ccImm > 0) g.ccImm -= dt;
       if (def.heal) {
         g.healCd = (g.healCd || 0) - dt;
         if (g.healCd <= 0) {

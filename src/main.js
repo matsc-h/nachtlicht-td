@@ -1015,6 +1015,8 @@ function handleEvents() {
       puff(ghostPos(e.g), 0x9fd8ff, 10);
     } else if (e.t === 'pause') {
       puff(ghostPos(e.g), 0xffffff, 5);
+    } else if (e.t === 'stunMiss') {
+      if (e.g.alive) puff(ghostPos(e.g), 0x8a8f9a, 3);
     } else if (e.t === 'summon') {
       banner(tr('summon'), 2000); sfx('boss');
     } else if (e.t === 'die') {
@@ -1384,6 +1386,7 @@ function renderPanel() {
       ${s.chain || next?.chain ? line(tr('fChain'), s.chain, next?.chain, (x) => String(x)) : ''}
       ${s.targets > 1 || next?.targets > 1 ? line(tr('fTargets'), s.targets, next?.targets, (x) => String(x)) : ''}
       ${s.stun || next?.stun ? line(tr('fStun'), s.stun, next?.stun, (x) => x.toFixed(1) + ' s') : ''}
+      ${s.stunCh || next?.stunCh ? line(tr('fStunCh'), s.stunCh, next?.stunCh, pct) : ''}
       ${s.splash || next?.splash ? line(tr('fSplash'), s.splash, next?.splash, pct) : ''}
       ${s.execute || next?.execute ? line(tr('fExecute'), s.execute, next?.execute, pct) : ''}
       ${s.shieldMul > 1 || next?.shieldMul > 1 ? line(tr('fShield'), s.shieldMul, next?.shieldMul, (x) => '×' + x) : ''}
@@ -1518,7 +1521,7 @@ function towerCard(k) {
 function ghostCard(k) {
   const d = GHOSTS[k], r = d.res || {}, good = Object.keys(r).filter((x) => r[x] > 1), bad = Object.keys(r).filter((x) => r[x] < 1);
   const img = ghostThumb(k);
-  return `<div class="gcard">${img ? `<img src="${img}" alt="" width="120" height="120">` : ''}<div><b>${d.name}</b><p>${d.info}</p>
+  return `<div class="gcard">${img ? `<img src="${img}" alt="" width="120" height="120">` : ''}<div><b>${d.name}</b><p>${d.info}</p>${d.ccRes >= 0.2 ? `<p class="gvs">${tr(d.ccRes >= 0.5 ? 'cc3' : d.ccRes >= 0.3 ? 'cc2' : 'cc1')}</p>` : ''}
     ${good.length ? `<p class="gvs">${good.map((x) => dtChip(x, 'good')).join(' ')} ${tr('goodVs')}</p>` : ''}${[[bad.filter((x) => r[x] <= 0.6), 'badVs'], [bad.filter((x) => r[x] > 0.6), 'badVsMild']].filter(([l]) => l.length).map(([l, key]) => `<p class="gvs">${l.map((x) => dtChip(x, 'bad')).join(' ')} ${tr(key)}</p>`).join('')}</div></div>`;
 }
 // Eigener Tooltip im Spiel-Look statt dem des Browsers: für alles mit title, Geister bekommen ihre Karte

@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.28.8', d: '2026-12-17',
+    de: ['Betäuben klappt nicht mehr immer: Jedes Licht hat eine eigene Chance (Lichterkette 35 %, Wecker 40 %, Leuchtturm 60 %, Spieluhr 65 %, Atem 75 %), und manche Geister lassen sich schwerer betäuben, Schatten und Guter Gedanke am wenigsten. Ein grauer Funke zeigt einen Fehlversuch.', 'Nach einer Betäubung ist ein Geist 5 Sekunden lang immun.'],
+    en: ['Stuns no longer always work: every light has its own chance (Fairy lights 35 %, Alarm clock 40 %, Lighthouse 60 %, Music box 65 %, Breath 75 %), and some ghosts are harder to stun, Shadows and Good thoughts the most. A grey spark shows a miss.', 'After being stunned, a ghost is immune for 5 seconds.'],
+  },
+  {
     v: '0.28.7', d: '2026-12-17',
     de: ['Zusätzliche Geister geben in frühen Nächten mehr Mut: Nacht 1 noch 20 % von einem normalen Geist, danach jede Nacht etwas weniger, ab Nacht 11 nur noch 10 %.', 'Der Schwierigkeitsgrad steht jetzt gut sichtbar als farbiges Abzeichen neben „Nacht“ (zum Beispiel ▴ Hart). Drüberfahren zeigt, was er bedeutet.'],
     en: ['Extra ghosts give more courage in early nights: 20 % of a normal ghost in night 1, a bit less every night, down to 10 % from night 11.', 'The difficulty now shows as a clear coloured badge next to "Night" (for example ▴ Hard). Hover it to see what it means.'],
