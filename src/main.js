@@ -1887,6 +1887,8 @@ function menuLabels() {
   const d = game && game.daily;
   $('menuMode').textContent = menuSure === 'mode' ? tr('sure') : d ? tr('toRun') : tr('daily');
   $('menuRestart').textContent = menuSure === 'restart' ? tr('sure') : d ? tr('restartDaily') : tr('restartNight');
+  // Nacht neu starten gibt es nur noch im täglichen Zimmer (im Durchlauf heißt verlieren: von vorn)
+  $('menuRestart').hidden = !(game && game.daily);
   $('menuMode').classList.toggle('sure', menuSure === 'mode');
   $('menuRestart').classList.toggle('sure', menuSure === 'restart');
   $('menuBoard').hidden = !lbEnabled();
@@ -1984,7 +1986,6 @@ $('menuRestart').onclick = () => {
   if (menuSure !== 'restart') { menuSure = 'restart'; menuLabels(); return; }
   setOpen(false); sfx('start');
   if (game.daily) startDaily();
-  else { save.run = null; startNight(game.night, save.bonus, game.seed); }
 };
 $('menuQuit').onclick = () => {
   setOpen(false);
@@ -2251,7 +2252,7 @@ $('langSel').onchange = (e) => changeLang(e.target.value);
 $('ovBox').addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) changeLang(b.dataset.lang); });
 applyStatic();
 function titleScreen() {
-  const cont = save.night > 1 || !!save.run;
+  const cont = !save.over && (save.night > 1 || !!save.run);
   const nCh = save.charms ? save.charms.length : 0;
   const big = (id, cls, title, sub) => `<button class="tcard ${cls}" id="${id}"><b>${title}</b><small>${sub}</small></button>`;
   // Oben: Spielen (Weiter, Neu, Tageszimmer), darunter Mehr, die Anleitung zum Aufklappen
@@ -2536,8 +2537,8 @@ const runEntry = (nights, wave) => ({ nights, wave, killed: save.total.killed + 
 function newRun(diff) {
   // alter Run ist vorbei: in der Bestenliste nicht mehr „live“
   if (save.runId && save.liveLast) pushLive(save.liveLast, false, true).catch(() => {});
-  save.runId = null; save.runToken = null; save.liveLast = null;
-  if (diff) save.diff = diff;
+  save.runId = null; save.runToken = null; save.liveLast = null; save.over = false;
+  if (typeof diff === 'string' && DIFFS[diff]) save.diff = diff;
   save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.themeHist = {}; save.rulesHist = {}; save.ruheAt = {}; save.ruheEnd = null; save.introRun = []; save.ovShown = null; save.scale = 1; store();
   startNight(1, 0);
 }
@@ -2594,7 +2595,8 @@ function showWin(bonus) {
 function loseScreen() {
     game.ended = true;
     sfx('lose');
-    save.run = null; save.life.killed += game.stats.killed; if (!tutSeen('sell')) save.sellTip = true; store();
+    // Verloren = Durchlauf vorbei: kein Wiederholen der Nacht, „Weiter“ gibt es nicht mehr
+    save.run = null; save.over = true; save.life.killed += game.stats.killed; if (!tutSeen('sell')) save.sellTip = true; store();
     pushLive(runEntry(game.night - 1, game.wave), false, true).catch(() => {});
     if (save.life.killed >= 2000) unlock('hunter');
     overlay(`
@@ -2602,10 +2604,10 @@ function loseScreen() {
       <p>${tr('lText', { n: game.night, w: game.wave, k: game.stats.killed })}</p>
       <p class="note">${tr('lNote')}</p>
       ${lbFormHtml()}
-      <div class="acts"><button class="primary" id="retryBtn">${tr('retry', { n: game.night })}</button><button id="restartBtn">${tr('restart')}</button></div>`);
+      <div class="acts"><button class="primary" id="restartBtn">${tr('restart')}</button><button id="menuBtn">${tr('menu')}</button></div>`);
     wireLbForm(runEntry(game.night - 1, game.wave));
-    $('retryBtn').onclick = () => startNight(game.night, save.bonus, game.seed);
-    $('restartBtn').onclick = newRun;
+    $('restartBtn').onclick = () => newRun(save.diff);
+    $('menuBtn').onclick = () => { game = null; titleScreen(); };
 }
 
 // ---------------------------------------------------------------- Schleife

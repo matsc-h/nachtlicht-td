@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.29.4', d: '2026-12-17',
+    de: ['Verloren heißt jetzt wirklich verloren: Nach einer Panikattacke ist der Durchlauf vorbei und es geht wieder bei Nacht 1 los. „Nacht nochmal“ und „Nacht neu starten“ gibt es im Durchlauf nicht mehr (im täglichen Zimmer schon).'],
+    en: ['Losing now really means losing: after a panic attack the run is over and you start again at night 1. “Night again” and “Restart night” are gone in runs (the daily room still has them).'],
+  },
+  {
     v: '0.29.3', d: '2026-12-17',
     de: ['Bestenliste: Auch Runs ohne Namen werden jetzt eingetragen, als „anonymous-“ mit einer kurzen Kennung.', 'Im Menü steht unter „Name“, wie du gerade in der Bestenliste heißt. Dort und in der Bestenliste selbst kannst du ihn jederzeit ändern, auch mitten im Run.'],
     en: ['Leaderboard: runs without a name are now listed too, as “anonymous-” with a short ID.', 'The menu shows under “Name” how you currently appear on the leaderboard. You can change it there or on the leaderboard itself at any time, even mid-run.'],
