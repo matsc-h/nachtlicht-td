@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.29.1', d: '2026-12-17',
+    de: ['Ruhe-Schutz: Eine Welle kostet höchstens 5 Ruhe, Bosse zählen voll. Kommen mehr Geister durch, steht ein Hinweis oben. So endet ein Lauf nicht mehr schlagartig, nur weil eine Geisterart durchrutscht.', 'Die mitwachsende Geisterzahl ändert sich jetzt sanfter: pro Welle nur ein kleines Stück, und zur nächsten Nacht geht sie ein Stück zurück Richtung normal. Kein Springen mehr zwischen ganz vielen und ganz wenigen Geistern.'],
+    en: ['Calm guard: a wave costs at most 5 calm, bosses count fully. If more ghosts get through, a notice appears at the top. A run no longer ends abruptly just because one ghost type slips through.', 'The growing ghost count now changes more gently: only a little per wave, and it eases back toward normal for the next night. No more jumping between very many and very few ghosts.'],
+  },
+  {
     v: '0.29.0', d: '2026-12-17',
     de: ['Endlos-Modus mit Nachtregeln: Ab Nacht 16 gilt jede Nacht eine Regel, ab Nacht 20 zwei, zum Beispiel Stromausfall, Gewusel, Geisterstunde, Wiedergänger oder Albtraum-Parade. Die Regeln stehen im Popup zum Nachtbeginn und oben links.', 'Alle 5 Nächte im Endlos-Modus (20, 25, 30 …) ist Boss-Nacht: Am Ende kommt wieder der Große Albtraum.'],
     en: ['Endless mode with night rules: from night 16 one rule applies each night, from night 20 two, e.g. power cut, swarm, witching hour, revenants or nightmare parade. The rules show in the night-start popup and in the top left.', 'Every 5 nights in endless mode (20, 25, 30 …) is a boss night: the Great Nightmare returns at the end.'],

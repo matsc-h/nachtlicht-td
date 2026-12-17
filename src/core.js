@@ -825,7 +825,10 @@ export function addShadows(wave, n, scale = 1) {
 
 // Dynamische Geisterzahl: Ziel ist, dass Geister im Schnitt die Hälfte des Wegs schaffen.
 // Kommen sie weniger weit, kommen in der nächsten Welle mehr, sonst weniger. Weich und begrenzt.
-export const ADAPT = { target: 0.5, gain: 2, step: 0.5, min: 0.7, max: 2.5 };
+// step: höchstens so viel Änderung pro Welle; carry: Anteil der Abweichung von 1, der in die nächste Nacht mitgeht
+export const ADAPT = { target: 0.5, gain: 1, step: 0.08, min: 0.7, max: 2.5, carry: 0.7 };
+// Pro Welle kosten normale Geister zusammen höchstens so viel Ruhe (Bosse zählen immer voll)
+export const WAVE_RUHE_CAP = 5;
 
 // ---------------------------------------------------------------- Simulation
 export class Game {
@@ -875,13 +878,14 @@ export class Game {
     this.queue = [];
     this.waveTime = 0;
     this.state = 'build'; // build | wave | won | lost
+    this.waveLost = 0; // Ruhe, die normale Geister in dieser Welle schon gekostet haben
     this.events = []; // für die Darstellung
     this.nextId = 1;
     this.stats = { killed: 0, leaked: 0, built: 0, gold: 0, cleared: 0, light: 0, phones: 0, snacks: 0 };
     this.routesBySpawn = this.level.spawns.map((_, s) => this.level.routes.filter((ro) => ro.spawn === s));
     this.occupied = new Set();
     this.seen = new Set();
-    this.scale = this.diff.adapt ? Math.min(this.diff.max, Math.max(ADAPT.min, opts.scale || 1)) : 1;
+    this.scale = this.diff.adapt ? Math.min(this.diff.max, Math.max(ADAPT.min, 1 + ((opts.scale || 1) - 1) * ADAPT.carry)) : 1;
     this.prog = []; this.lastProg = null; this.extraShadows = 0;
     this.preview = this.makeWave(1);
     this.tileMods = rollTileMods(this.level, night, seed, this.diff);
@@ -1084,7 +1088,7 @@ export class Game {
     this.prog = [];
     this.waveTime = 0;
     for (const t of this.towers) if (t.type === 'traumfaenger') t.charges = towerStats(t.type, t.level, t.path).charges;
-    this.state = 'wave';
+    this.state = 'wave'; this.waveLost = 0;
     return true;
   }
 
@@ -1451,13 +1455,14 @@ export class Game {
       g.d += g.speed * this.speedMul(g) * dt;
       if (g.d >= g.route.tiles.length - 1) {
         g.alive = false;
-        const harm = def.harm;
+        let harm = def.harm;
         if (def.gold) { this.events.push({ t: 'goldGone', g }); continue; }
+        if (!def.boss) { harm = Math.max(0, Math.min(harm, WAVE_RUHE_CAP - this.waveLost)); this.waveLost += harm; }
         this.ruhe = Math.max(0, this.ruhe - harm);
         this.prog.push(1);
         this.stats.leaked++;
         (this.leakTypes ||= {})[g.type] = (this.leakTypes[g.type] || 0) + 1;
-        this.events.push({ t: 'leak', g, harm });
+        this.events.push({ t: 'leak', g, harm, capped: harm < def.harm });
         continue;
       }
       this.place(g);

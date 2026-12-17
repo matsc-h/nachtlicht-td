@@ -8,7 +8,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
-  Game, FINAL_NIGHT, THEMES, themeGhosts, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, GHOST_WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
+  Game, FINAL_NIGHT, WAVE_RUHE_CAP, THEMES, themeGhosts, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, GHOST_WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
   WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, SNACKS, SNACK_LIFE, snackMut, RULES, isBossNight, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
@@ -967,6 +967,7 @@ function zzz(g) {
   const p = ghostPos(g).add(new Vector3(0.2, 0.5, 0)); m.position.copy(p); m.scale.setScalar(0.35); m.quaternion.copy(camera.quaternion);
   addFx(m, 1.2, (f, k) => { m.position.y = p.y + (1 - k) * 0.6; m.material.opacity = k; });
 }
+let capNote = 0;
 function handleEvents() {
   for (const e of game.events) {
     if (e.t === 'spawn') {
@@ -1067,8 +1068,10 @@ function handleEvents() {
     } else if (e.t === 'leak') {
       const v = ghostViews.get(e.g.id);
       if (v) dropGhost(e.g.id);
-      bedView.shake = 0.5;
-      flash();
+      // Ruhe-Schutz: Mehr als WAVE_RUHE_CAP Ruhe kostet eine Welle nicht (Bosse ausgenommen); einmal pro Welle Bescheid sagen
+      if (e.capped && capNote !== game.wave) { capNote = game.wave; banner(tr('ruheCap', { n: WAVE_RUHE_CAP }), 3200); }
+      bedView.shake = e.harm ? 0.5 : 0.15;
+      if (e.harm) flash();
       sfx('leak'); if (!tutSeen('leak')) tutShow('leak', 9);
       // Unsichtbarer Geist am Bett und kein Tagebuch auf dem Feld: auf Leicht und Normal einmal pro Nacht anhalten und erklären
       if (!e.g.visible && (game.diffId === 'easy' || game.diffId === 'normal') && !game.invisHint && !game.towers.some((t) => t.type === 'tagebuch')) { game.invisHint = true; setTimeout(invisHint, 250); }
