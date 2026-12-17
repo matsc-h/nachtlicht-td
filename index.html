@@ -149,6 +149,7 @@ header{padding-right:640px;column-gap:14px}
 .whisper::before{left:14px;bottom:-9px;width:9px;height:9px}.whisper::after{left:8px;bottom:-17px;width:5px;height:5px}
 #overlay{position:fixed;inset:0;display:none;place-items:center;background:rgba(5,7,14,.72);padding:16px;z-index:5}
 #overlay.on{display:grid}
+#overlay.on.fade{animation:ovFade .9s ease-out}@keyframes ovFade{from{opacity:0}to{opacity:1}}
 #ovBox{max-width:600px;background:var(--bg);border:2px solid var(--ink);border-radius:14px;padding:24px 26px;max-height:92vh;overflow:auto}
 #ovBox h1{font-size:44px;margin:0 0 8px;color:var(--warm);text-shadow:0 0 24px rgba(255,210,122,.45)}
 #ovBox h2{font-size:30px;margin:0 0 8px}
@@ -358,7 +359,7 @@ table.lb td:nth-child(n+3),table.lb th:nth-child(n+3){text-align:right}
   <div id="banner"></div>
   <div id="flash"></div>
 </div>
-<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.28.1 <span id="build">__BUILD__</span></div>
+<div id="ver" data-sha="__SHA__" data-i18n-title="tVer" title="Live-Version">v0.28.2 <span id="build">__BUILD__</span></div>
 <div id="overlay"><div id="ovBox"></div></div>
 <script src="game.js"></script>
 </body>

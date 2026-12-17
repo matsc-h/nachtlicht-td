@@ -121,7 +121,7 @@ let game = null, world = null, W2 = 0, H2 = 0;
 let speed = 1, paused = false, buildType = null, selected = null;
 const ghostViews = new Map(), towerViews = new Map(), fx = [], clutterViews = new Map(), phoneViews = new Map();
 let rain = null, thunderT = 6, flashT = 0;
-let wisps = null, hover = null, rangeRing = null, upRing = null, upFill = null, bedView = null, clock = 0;
+let wisps = null, hover = null, rangeRing = null, hugTiles = null, upRing = null, upFill = null, bedView = null, clock = 0;
 const toWorld = (x, y, h = 0) => new Vector3(x - W2, h, y - H2);
 
 // ---------------------------------------------------------------- Welt bauen
@@ -242,6 +242,8 @@ function buildWorld() {
   hover.rotation.x = -Math.PI / 2; hover.scale.setScalar(0.96); hover.visible = false; world.add(hover);
   rangeRing = new Mesh(new RingGeometry(0.96, 1, 64), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, side: DoubleSide, depthWrite: false }));
   rangeRing.rotation.x = -Math.PI / 2; rangeRing.visible = false; world.add(rangeRing);
+  hugTiles = new InstancedMesh(new PlaneGeometry(0.92, 0.92), new MeshBasicMaterial({ color: 0xffb98a, transparent: true, opacity: 0.3, depthWrite: false, side: DoubleSide }), 8);
+  hugTiles.visible = false; hugTiles.renderOrder = 2; world.add(hugTiles);
   // Vorschau der Reichweite nach dem Verbessern: Ring plus zarte Fläche
   upRing = new Mesh(new RingGeometry(0.94, 1, 64), new MeshBasicMaterial({ color: 0x7cf0a0, transparent: true, opacity: 0.7, side: DoubleSide, depthWrite: false }));
   upRing.rotation.x = -Math.PI / 2; upRing.visible = false; world.add(upRing);
@@ -996,7 +998,7 @@ function handleEvents() {
       banner(tr('summon'), 2000); sfx('boss');
     } else if (e.t === 'die') {
       const v = ghostViews.get(e.g.id);
-      if (v) { v.dying = 0.5; puff(v.root.position.clone().setY(0.5), GHOSTS[e.g.type].color, GHOSTS[e.g.type].boss || GHOSTS[e.g.type].gold ? 24 : 8); }
+      if (v) { v.dying = GHOSTS[e.g.type].boss ? 1.8 : 0.5; v.dyingMax = v.dying; v.dyCol = GHOSTS[e.g.type].color; game.lastKill = e.g.type; puff(v.root.position.clone().setY(0.5), GHOSTS[e.g.type].color, GHOSTS[e.g.type].boss || GHOSTS[e.g.type].gold ? 24 : 8); }
       if (GHOSTS[e.g.type].gold) {
         sfx('gold'); save.life.gold++; store(); unlock('gold'); if (save.life.gold >= 10) unlock('gold10');
       } else sfx('pop');
@@ -1959,7 +1961,7 @@ function watchFps(dt) {
 function overlay(html) {
   const o = $('overlay');
   onTitle = false;
-  if (!html) { o.classList.remove('on'); return; }
+  if (!html) { o.classList.remove('on', 'fade'); return; }
   $('ovBox').innerHTML = html;
   o.classList.add('on');
 }
@@ -2153,7 +2155,14 @@ function titleScreen() {
   $('dailyBtn').onclick = () => { sfx('start'); startDaily(); };
   $('achBtn').onclick = achScreen;
   if ($('codeBtn')) $('codeBtn').onclick = () => codeScreen(titleScreen);
-  if (cont) $('contBtn').onclick = () => { sfx('start'); startNight(save.night, save.bonus, save.seed, save.run); };
+  // Sollte ein alter Spielstand nach einem Update nicht mehr laden, nicht hängen bleiben: Nacht ohne den Zwischenstand neu starten
+  if (cont) $('contBtn').onclick = () => {
+    sfx('start');
+    try { startNight(save.night, save.bonus, save.seed, save.run); } catch (e) {
+      console.error(e); save.run = null; store();
+      try { startNight(save.night, save.bonus, save.seed); } catch (e2) { console.error(e2); newRun(save.diff); }
+    }
+  };
   boardReturn = titleScreen;
 }
 // Spielstand der laufenden Nacht: wird in jeder Bauphase gemerkt. Lädt man mitten in einer Welle neu,
@@ -2383,7 +2392,16 @@ function checkEnd() {
     save.total.killed += game.stats.killed; save.total.leaked += game.stats.leaked;
     store();
     if (!game.daily) pushLive({ nights: game.night, wave: 0, killed: save.total.killed, leaked: save.total.leaked });
+    // Erst den letzten Geist (oft den Boss) in Ruhe verschwinden lassen, dann den Bildschirm einblenden
+    const g0 = game, boss = !!(g0.lastKill && GHOSTS[g0.lastKill].boss);
+    setTimeout(() => { if (game === g0) showWin(bonus); }, boss ? 2400 : 1300);
+  } else if (game.state === 'lost' && !game.ended) {
+    loseScreen();
+  }
+}
+function showWin(bonus) {
     sfx('win');
+    $('overlay').classList.add('fade');
     if (game.night === FINAL_NIGHT) {
       save.finished = true; store();
       overlay(`
@@ -2411,7 +2429,8 @@ function checkEnd() {
     $('nextBtn').onclick = () => startNight(game.night + 1, bonus);
     $('menuBtn').onclick = titleScreen;
     wireCharmPick();
-  } else if (game.state === 'lost' && !game.ended) {
+}
+function loseScreen() {
     game.ended = true;
     sfx('lose');
     save.run = null; save.life.killed += game.stats.killed; if (!tutSeen('sell')) save.sellTip = true; store();
@@ -2426,7 +2445,6 @@ function checkEnd() {
     wireLbForm(runEntry(game.night - 1, game.wave));
     $('retryBtn').onclick = () => startNight(game.night, save.bonus, game.seed);
     $('restartBtn').onclick = newRun;
-  }
 }
 
 // ---------------------------------------------------------------- Schleife
@@ -2548,8 +2566,18 @@ function animate(dt) {
   for (const [id, v] of ghostViews) {
     if (v.dying > 0) {
       v.dying -= dt;
-      v.g.position.y += dt * 2;
-      v.body.material.opacity = Math.max(0, v.dying * 1.6);
+      if (v.dyingMax > 1) {
+        // Boss: zittert, schrumpft langsam und löst sich nach oben auf
+        const k = v.dying / v.dyingMax;
+        v.g.position.y += dt * 0.8;
+        v.g.rotation.z = Math.sin(clock * 40) * 0.08 * k;
+        v.g.scale.multiplyScalar(1 - dt * 0.6);
+        v.body.material.opacity = Math.max(0, Math.min(1, k * 1.4));
+        if (Math.random() < dt * 14) puff(v.root.position.clone().setY(0.6 + Math.random()), v.dyCol, 3);
+      } else {
+        v.g.position.y += dt * 2;
+        v.body.material.opacity = Math.max(0, v.dying * 1.6);
+      }
       v.bar.visible = false;
       if (v.dying <= 0) dropGhost(id);
     }
@@ -2643,13 +2671,26 @@ function animate(dt) {
     hover.visible = true;
     hover.position.copy(toWorld(hoverTile.x, hoverTile.y, 0.02));
     hover.material.color.setHex(ok ? 0x7cf0a0 : 0xff6677);
-    if (game.canBuild(hoverTile.x, hoverTile.y)) { const r = game.statsFor(buildType, 1, null, hoverTile.x, hoverTile.y).range; showRange = r < 50 ? { x: hoverTile.x, y: hoverTile.y, r } : null; }
+    if (game.canBuild(hoverTile.x, hoverTile.y)) { const r = game.statsFor(buildType, 1, null, hoverTile.x, hoverTile.y).range; showRange = r < 50 ? { x: hoverTile.x, y: hoverTile.y, r, type: buildType } : null; }
   } else if (selected && selected.clutter) {
     hover.visible = true; hover.position.copy(toWorld(selected.x, selected.y, 0.02)); hover.material.color.setHex(0xffd27a);
   } else hover.visible = false;
-  if (selected && !selected.clutter) { const r = game.stats_(selected).range; showRange = r < 50 ? { x: selected.x, y: selected.y, r } : null; }
-  rangeRing.visible = !!showRange;
+  if (selected && !selected.clutter) { const r = game.stats_(selected).range; showRange = r < 50 ? { x: selected.x, y: selected.y, r, type: selected.type } : null; }
+  // Kuscheltier wirkt auf die 8 Felder rundherum: diese Felder markieren statt eines Kreises
+  const hug = showRange && showRange.type === 'kuscheltier';
+  rangeRing.visible = !!showRange && !hug;
   if (showRange) { rangeRing.position.copy(toWorld(showRange.x, showRange.y, 0.03)); rangeRing.scale.setScalar(showRange.r); }
+  hugTiles.visible = !!hug;
+  if (hug) {
+    const o = new Object3D(); let i = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      o.position.copy(toWorld(showRange.x + dx, showRange.y + dy, 0.03)); o.rotation.set(-Math.PI / 2, 0, 0); o.updateMatrix();
+      hugTiles.setMatrixAt(i++, o.matrix);
+    }
+    hugTiles.instanceMatrix.needsUpdate = true;
+    hugTiles.material.opacity = 0.4 + 0.12 * Math.sin(clock * 4);
+  }
   // Maus über Verbessern oder einem Pfad: neue Reichweite als zweiter, pulsierender Ring (auch wenn noch zu teuer)
   let nextR = null;
   if (selected && !selected.clutter && selected.level < MAX_LEVEL && showRange) {

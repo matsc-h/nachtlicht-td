@@ -297,7 +297,7 @@ export const TOWERS = {
   },
   kuscheltier: {
     name: 'Kuscheltier', cost: 80, dtype: null, dmg: 0, rate: 0, range: 1.5, kind: 'buff', color: 0xd9a27a,
-    desc: 'Macht selbst nichts, aber Lichter direkt daneben machen 15 % mehr Schaden.',
+    desc: 'Macht selbst nichts, aber Lichter auf den 8 Feldern rundherum machen 15 % mehr Schaden.',
     paths: {
       a: { name: 'Kuschelbande', desc: 'Lichter daneben machen noch einmal 15 Punkte mehr Schaden. Schneller werden sie nicht.', price: 1 },
       b: { name: 'Gute-Nacht-Kuss', desc: 'Lichter daneben feuern 20 % schneller, auf Stufe IV 30 %. Dafür 10 Punkte weniger Schaden-Bonus.', price: 1.1 },
