@@ -8,7 +8,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
-  Game, FINAL_NIGHT, WAVE_RUHE_CAP, THEMES, themeGhosts, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, GHOST_WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
+  Game, FINAL_NIGHT, THEMES, themeGhosts, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, GHOST_WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
   WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, SNACKS, SNACK_LIFE, snackMut, RULES, isBossNight, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
@@ -967,7 +967,7 @@ function zzz(g) {
   const p = ghostPos(g).add(new Vector3(0.2, 0.5, 0)); m.position.copy(p); m.scale.setScalar(0.35); m.quaternion.copy(camera.quaternion);
   addFx(m, 1.2, (f, k) => { m.position.y = p.y + (1 - k) * 0.6; m.material.opacity = k; });
 }
-let capNote = 0;
+let capNote = '';
 function handleEvents() {
   for (const e of game.events) {
     if (e.t === 'spawn') {
@@ -1068,8 +1068,12 @@ function handleEvents() {
     } else if (e.t === 'leak') {
       const v = ghostViews.get(e.g.id);
       if (v) dropGhost(e.g.id);
-      // Ruhe-Schutz: Mehr als WAVE_RUHE_CAP Ruhe kostet eine Welle nicht (Bosse ausgenommen); einmal pro Welle Bescheid sagen
-      if (e.capped && capNote !== game.wave) { capNote = game.wave; banner(tr('ruheCap', { n: WAVE_RUHE_CAP }), 3200); }
+      // Ruhe-Schutz (siehe RUHE_CAPS): einmal pro Welle Bescheid sagen, wie viel er beim nächsten Mal noch auffängt
+      if (e.capped && capNote !== game.night + ':' + game.wave) {
+        capNote = game.night + ':' + game.wave;
+        banner(tr('ruheCap', { n: e.cap }) + ' ' + (e.next ? tr('ruheCapNext', { n: e.next }) : tr('ruheCapLast')), 4200);
+        if (!game.daily) { save.capUsed = game.capUsed; store(); }
+      }
       bedView.shake = e.harm ? 0.5 : 0.15;
       if (e.harm) flash();
       sfx('leak'); if (!tutSeen('leak')) tutShow('leak', 9);
@@ -2113,7 +2117,7 @@ function startNight(night, bonus, seed = null, run = null) {
   const ra = save.ruheAt || {}, re = save.ruheEnd;
   const ruheOpt = ra[night] != null ? { ruhe: ra[night] } : re && re.night === night - 1 ? { prevRuhe: re.ruhe } : {};
   const rh = save.rulesHist || {};
-  game = new Game(night, seed, bonus, { charms: save.charms || [], scale: save.scale || 1, diff: save.diff || 'normal', themeHist, prevRules: rh[night - 1] || [], ...ruheOpt });
+  game = new Game(night, seed, bonus, { charms: save.charms || [], capUsed: save.capUsed || 0, scale: save.scale || 1, diff: save.diff || 'normal', themeHist, prevRules: rh[night - 1] || [], ...ruheOpt });
   save.rulesHist = { ...rh, [night]: game.rules };
   save.ruheAt = { ...ra, [night]: game.ruhe };
   save.themeHist = { ...th, [night]: game.themes };
@@ -2537,9 +2541,15 @@ const runEntry = (nights, wave) => ({ nights, wave, killed: save.total.killed + 
 function newRun(diff) {
   // alter Run ist vorbei: in der Bestenliste nicht mehr „live“
   if (save.runId && save.liveLast) pushLive(save.liveLast, false, true).catch(() => {});
+<<<<<<< Updated upstream
   save.runId = null; save.runToken = null; save.liveLast = null; save.over = false;
   if (typeof diff === 'string' && DIFFS[diff]) save.diff = diff;
   save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.themeHist = {}; save.rulesHist = {}; save.ruheAt = {}; save.ruheEnd = null; save.introRun = []; save.ovShown = null; save.scale = 1; store();
+=======
+  save.runId = null; save.runToken = null; save.liveLast = null;
+  if (diff) save.diff = diff;
+  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.themeHist = {}; save.rulesHist = {}; save.ruheAt = {}; save.ruheEnd = null; save.capUsed = 0; save.introRun = []; save.ovShown = null; save.scale = 1; store();
+>>>>>>> Stashed changes
   startNight(1, 0);
 }
 function checkEnd() {

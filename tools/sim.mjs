@@ -93,10 +93,10 @@ if (process.env.HPW) BALANCE.hpWave = +process.env.HPW;
 const res = [], DIFF = process.env.DIFF || 'normal', REACT = +(process.env.REACT ?? 4), N_END = Math.min(N, FINAL_NIGHT);
 const sum = { reached: [], won: 0, lost: [], scale: [] };
 for (let s = 0; s < SEEDS; s++) {
-  let bonus = 0, scale = 1, line = [], scales = [], charms = [], prevRuhe = null;
+  let bonus = 0, scale = 1, line = [], scales = [], charms = [], prevRuhe = null, capUsed = 0;
   for (let n = 1; n <= N; n++) {
     const seed = 1234 + s * 977 + n * 31;
-    const g = new Game(n, seed, bonus, { scale: process.env.NOADAPT ? 1 : scale, diff: DIFF, charms: SMART ? charms : [], prevRuhe: process.env.NORUHE ? null : prevRuhe });
+    const g = new Game(n, seed, bonus, { scale: process.env.NOADAPT ? 1 : scale, diff: DIFF, charms: SMART ? charms : [], prevRuhe: process.env.NORUHE ? null : prevRuhe, capUsed });
     const k = { i: 0 }, start = g.ruhe;
     while (g.state !== 'won' && g.state !== 'lost') {
       botBuild(g, k);
@@ -116,7 +116,7 @@ for (let s = 0; s < SEEDS; s++) {
     if (process.env.DBG) console.log(n, g.state, JSON.stringify(g.leakTypes), g.towers.map((t) => t.type.slice(0, 4) + t.level + (t.path || '')).join(' '), 'mut', Math.round(g.mut), 'ruhe', g.ruhe);
     if (g.state === 'lost') { line.push(`✗${n}(W${g.wave})`); sum.reached.push(n); break; }
     line.push(start - g.ruhe); sum.lost.push(start - g.ruhe);
-    prevRuhe = g.ruhe;
+    prevRuhe = g.ruhe; capUsed = g.capUsed;
     if (SMART) { const ch = charmChoices(n, seed, charms); charms = charms.concat(CHARM_PRIO.find((c) => ch.includes(c)) || ch[0]); }
     bonus = carryOver(g); scale = 1 + (g.scale - 1) * (1 - REGRESS); scales.push(g.scale.toFixed(2)); sum.scale.push(g.scale);
     if (n === N) { sum.reached.push(n + 1); if (n >= FINAL_NIGHT) sum.won++; }

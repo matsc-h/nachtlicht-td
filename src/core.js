@@ -828,8 +828,9 @@ export function addShadows(wave, n, scale = 1) {
 // Kommen sie weniger weit, kommen in der nächsten Welle mehr, sonst weniger. Weich und begrenzt.
 // step: höchstens so viel Änderung pro Welle; carry: Anteil der Abweichung von 1, der in die nächste Nacht mitgeht
 export const ADAPT = { target: 0.5, gain: 1, step: 0.08, min: 0.7, max: 2.5, carry: 0.7 };
-// Pro Welle kosten normale Geister zusammen höchstens so viel Ruhe (Bosse zählen immer voll)
-export const WAVE_RUHE_CAP = 5;
+// Ruhe-Schutz: Pro Welle kosten normale Geister zusammen höchstens so viel Ruhe (Bosse zählen immer voll).
+// Jedes Mal, wenn der Schutz greift, steigt er für den Rest des Durchlaufs eine Stufe: 5, dann 7, dann 10, danach gibt es keinen mehr.
+export const RUHE_CAPS = [5, 7, 10];
 
 // ---------------------------------------------------------------- Simulation
 export class Game {
@@ -880,6 +881,8 @@ export class Game {
     this.waveTime = 0;
     this.state = 'build'; // build | wave | won | lost
     this.waveLost = 0; // Ruhe, die normale Geister in dieser Welle schon gekostet haben
+    this.capUsed = opts.capUsed || 0; // wie oft der Ruhe-Schutz in diesem Durchlauf schon gegriffen hat
+    this.waveCap = Infinity; this.waveCapped = false;
     this.events = []; // für die Darstellung
     this.nextId = 1;
     this.stats = { killed: 0, leaked: 0, built: 0, gold: 0, cleared: 0, light: 0, phones: 0, snacks: 0 };
@@ -1089,7 +1092,7 @@ export class Game {
     this.prog = [];
     this.waveTime = 0;
     for (const t of this.towers) if (t.type === 'traumfaenger') t.charges = towerStats(t.type, t.level, t.path).charges;
-    this.state = 'wave'; this.waveLost = 0;
+    this.state = 'wave'; this.waveLost = 0; this.waveCap = RUHE_CAPS[this.capUsed] ?? Infinity; this.waveCapped = false;
     return true;
   }
 
@@ -1458,12 +1461,17 @@ export class Game {
         g.alive = false;
         let harm = def.harm;
         if (def.gold) { this.events.push({ t: 'goldGone', g }); continue; }
-        if (!def.boss) { harm = Math.max(0, Math.min(harm, WAVE_RUHE_CAP - this.waveLost)); this.waveLost += harm; }
+        let capped = false;
+        if (!def.boss) {
+          const h = Math.max(0, Math.min(harm, this.waveCap - this.waveLost));
+          if (h < harm) { capped = true; if (!this.waveCapped) { this.waveCapped = true; this.capUsed++; } }
+          harm = h; this.waveLost += harm;
+        }
         this.ruhe = Math.max(0, this.ruhe - harm);
         this.prog.push(1);
         this.stats.leaked++;
         (this.leakTypes ||= {})[g.type] = (this.leakTypes[g.type] || 0) + 1;
-        this.events.push({ t: 'leak', g, harm, capped: harm < def.harm });
+        this.events.push({ t: 'leak', g, harm, capped, cap: this.waveCap, next: RUHE_CAPS[this.capUsed] });
         continue;
       }
       this.place(g);
