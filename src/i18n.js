@@ -1,7 +1,7 @@
 // Nachtlicht – Sprachen. Deutsch ist die Grundlage: fehlt ein Text in einer Sprache, steht dort der deutsche.
 // Die Inhalte aus core.js (Türme, Geister, Flüstern) werden beim Umstellen direkt in den Objekten ersetzt,
 // damit der übrige Code einfach TOWERS[k].name usw. lesen kann.
-import { TOWERS, GHOSTS, DTYPES, WHISPERS, GHOST_WHISPERS, WEATHER, EVENTS, CHARMS, PHONES, DIFFS, RARITY, TILE_STATS } from './core.js';
+import { TOWERS, GHOSTS, DTYPES, WHISPERS, GHOST_WHISPERS, WEATHER, EVENTS, CHARMS, PHONES, DIFFS, RARITY, TILE_STATS, SNACKS } from './core.js';
 
 export const LANGS = { de: 'Deutsch', en: 'English', es: 'Español', fr: 'Français' };
 const LOCALES = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR' };
@@ -42,6 +42,7 @@ const S = {
     tipsOnLbl: 'Hilfe-Tipps: an',
     tipsOffLbl: 'Hilfe-Tipps: aus',
     fStunCh: 'Betäubungschance', cc1: 'Etwas schwerer zu betäuben.', cc2: 'Schwer zu betäuben.', cc3: 'Lässt sich kaum betäuben.',
+    snackMsg: 'Da liegt eine Kleinigkeit für dich! Antippen, bevor sie weg ist.', snackTap: 'Antippen sammelt es ein.', pbuffsLbl: 'Für dich:', snackGone: 'Verpasst: {n}',
     news: 'Neuigkeiten', tipsReset: 'Tipps nochmal zeigen', tipsDone: 'Tipps kommen wieder',
     tut_build: 'Benutze deinen Mut, um Lichter zu kaufen, und stell sie an den Weg, damit die Geister nicht bis zu deinem Bett kommen.', tut_start: 'Gut! Stell noch mehr Lichter, wenn du magst. Bist du bereit, starte die erste Welle.', tut_upgrade: 'Geschafft! Klick ein Licht an, um es mit Mut aufzuwerten. Ab Stufe III wählst du einen von zwei Wegen. Mit „Auto“ starten die Wellen von selbst.', tut_leak: 'Ein Geist hat dein Bett erreicht und dich Ruhe gekostet. Ist deine Ruhe aufgebraucht, kommt die Panikattacke.', tutOk: 'Verstanden',
     startWave: 'Welle {n} starten', waveRunning: 'Welle läuft …', waveLeft: 'Diese Welle noch:', nextWave: 'Nächste Welle:',
@@ -140,6 +141,7 @@ const S = {
     tipsOnLbl: 'Help tips: on',
     tipsOffLbl: 'Help tips: off',
     fStunCh: 'Stun chance', cc1: 'A bit harder to stun.', cc2: 'Hard to stun.', cc3: 'Can barely be stunned.',
+    snackMsg: 'A little treat for you! Tap it before it’s gone.', snackTap: 'Tap to pick it up.', pbuffsLbl: 'For you:', snackGone: 'Missed: {n}',
     news: 'What’s new', tipsReset: 'Show tips again', tipsDone: 'Tips will show again',
     tut_build: 'Use your courage to buy lights and place them along the path so the ghosts never reach your bed.', tut_start: 'Nice! Place more lights if you like. When you are ready, start the first wave.', tut_upgrade: 'Made it! Click a light to upgrade it with courage. From level III you pick one of two paths. With “Auto” waves start by themselves.', tut_leak: 'A ghost reached your bed and cost you calm. When your calm runs out, the panic attack comes.', tutOk: 'Got it',
     startWave: 'Start wave {n}', waveRunning: 'Wave running …', waveLeft: 'Left this wave:', nextWave: 'Next wave:',
@@ -233,6 +235,7 @@ const S = {
     tipsOnLbl: 'Consejos: sí',
     tipsOffLbl: 'Consejos: no',
     fStunCh: 'Probabilidad de aturdir', cc1: 'Algo más difícil de aturdir.', cc2: 'Difícil de aturdir.', cc3: 'Casi no se deja aturdir.',
+    snackMsg: '¡Hay un detalle para ti! Tócalo antes de que desaparezca.', snackTap: 'Tócalo para recogerlo.', pbuffsLbl: 'Para ti:', snackGone: 'Se fue: {n}',
     news: 'Novedades', tipsReset: 'Mostrar consejos otra vez', tipsDone: 'Los consejos volverán',
     tut_build: 'Usa tu valor para comprar luces y colócalas junto al camino para que los fantasmas no lleguen a tu cama.', tut_start: '¡Bien! Coloca más luces si quieres. Cuando estés listo, empieza la primera oleada.', tut_upgrade: '¡Lo lograste! Haz clic en una luz para mejorarla con valor. Desde el nivel III eliges uno de dos caminos. Con «Auto» las oleadas empiezan solas.', tut_leak: 'Un fantasma llegó a tu cama y te costó calma. Si se acaba la calma, llega el ataque de pánico.', tutOk: 'Entendido',
     startWave: 'Empezar oleada {n}', waveRunning: 'Oleada en curso …', waveLeft: 'Quedan en esta oleada:', nextWave: 'Siguiente oleada:',
@@ -326,6 +329,7 @@ const S = {
     tipsOnLbl: 'Conseils : oui',
     tipsOffLbl: 'Conseils : non',
     fStunCh: 'Chance d’étourdir', cc1: 'Un peu plus dur à étourdir.', cc2: 'Dur à étourdir.', cc3: 'Ne se laisse presque pas étourdir.',
+    snackMsg: 'Une petite douceur pour toi ! Touche-la avant qu’elle disparaisse.', snackTap: 'Touche-la pour la ramasser.', pbuffsLbl: 'Pour toi :', snackGone: 'Ratée : {n}',
     news: 'Nouveautés', tipsReset: 'Revoir les conseils', tipsDone: 'Les conseils reviendront',
     tut_build: 'Utilise ton courage pour acheter des lumières et place-les le long du chemin pour que les fantômes n’atteignent pas ton lit.', tut_start: 'Bien ! Place d’autres lumières si tu veux. Quand tu es prêt, lance la première vague.', tut_upgrade: 'Réussi ! Clique sur une lumière pour l’améliorer avec du courage. Dès le niveau III, tu choisis l’une de deux voies. Avec « Auto », les vagues démarrent toutes seules.', tut_leak: 'Un fantôme a atteint ton lit et t’a coûté du calme. Quand ton calme est épuisé, c’est la crise de panique.', tutOk: 'Compris',
     startWave: 'Lancer la vague {n}', waveRunning: 'Vague en cours …', waveLeft: 'Encore dans cette vague :', nextWave: 'Vague suivante :',
@@ -487,6 +491,14 @@ const C = {
       news: ['Push news', 'Heals nearby ghosts by 20 % and makes them take 30 % less damage for 6 s.', '+20 % life, +30 % armor'],
       alarm: ['Alarm clock', 'Rings loudly: all ghosts on the board get 25 % faster for 12 s.', '+25 % speed (all)'],
     },
+    snacks: {
+      tee: ['Cup of tea', 'All lights are 25 % faster for 12 s.', '+25 % speed'],
+      keks: ['Cookie', 'Gives some courage right away, more in later nights.', '+courage'],
+      kakao: ['Hot chocolate', 'All lights deal 25 % more damage for 10 s.', '+25 % damage'],
+      decke: ['Cosy blanket', 'All ghosts are 25 % slower for 8 s.', '−25 % ghost speed'],
+      lavendel: ['Lavender sachet', 'All lights reach 15 % farther for 10 s.', '+15 % range'],
+      milch: ['Glass of warm milk', 'Gives back 2 calm right away.', '+2 calm'],
+    },
     rarity: { 0: ['Common'], 1: ['Rare'], 2: ['Epic'], 3: ['Legendary'] },
     tstats: { power: ['power'], range: ['range'], speed: ['speed'] },
     diffs: {
@@ -610,6 +622,14 @@ const C = {
       feed: ['Feed', 'Los fantasmas cercanos se vuelven invisibles durante 8 s. El diario los descubre.', 'invisibles'],
       news: ['Noticia', 'Cura un 20 % a los fantasmas cercanos y reciben un 30 % menos de daño durante 6 s.', '+20 % vida, +30 % armadura'],
       alarm: ['Despertador', 'Suena fuerte: todos los fantasmas del tablero van un 25 % más rápido durante 12 s.', '+25 % velocidad (todos)'],
+    },
+    snacks: {
+      tee: ['Taza de té', 'Todas las luces son un 25 % más rápidas durante 12 s.', '+25 % ritmo'],
+      keks: ['Galleta', 'Da algo de valor al instante, más en noches posteriores.', '+valor'],
+      kakao: ['Chocolate caliente', 'Todas las luces hacen un 25 % más de daño durante 10 s.', '+25 % daño'],
+      decke: ['Mantita', 'Todos los fantasmas van un 25 % más lentos durante 8 s.', '−25 % ritmo fantasmas'],
+      lavendel: ['Saquito de lavanda', 'Todas las luces llegan un 15 % más lejos durante 10 s.', '+15 % alcance'],
+      milch: ['Vaso de leche caliente', 'Devuelve 2 de calma al instante.', '+2 calma'],
     },
     rarity: { 0: ['Común'], 1: ['Rara'], 2: ['Épica'], 3: ['Legendaria'] },
     tstats: { power: ['de fuerza'], range: ['de alcance'], speed: ['de velocidad'] },
@@ -735,6 +755,14 @@ const C = {
       news: ['Alerte info', 'Soigne les fantômes proches de 20 % et réduit leurs dégâts subis de 30 % pendant 6 s.', '+20 % vie, +30 % armure'],
       alarm: ['Réveil', 'Sonne fort : tous les fantômes du plateau vont 25 % plus vite pendant 12 s.', '+25 % vitesse (tous)'],
     },
+    snacks: {
+      tee: ['Tasse de thé', 'Toutes les lumières sont 25 % plus rapides pendant 12 s.', '+25 % cadence'],
+      keks: ['Biscuit', 'Donne tout de suite un peu de courage, plus lors des nuits suivantes.', '+courage'],
+      kakao: ['Chocolat chaud', 'Toutes les lumières font 25 % de dégâts en plus pendant 10 s.', '+25 % dégâts'],
+      decke: ['Plaid douillet', 'Tous les fantômes sont 25 % plus lents pendant 8 s.', '−25 % vitesse fantômes'],
+      lavendel: ['Sachet de lavande', 'Toutes les lumières portent 15 % plus loin pendant 10 s.', '+15 % portée'],
+      milch: ['Verre de lait chaud', 'Rend tout de suite 2 de calme.', '+2 calme'],
+    },
     rarity: { 0: ['Commune'], 1: ['Rare'], 2: ['Épique'], 3: ['Légendaire'] },
     tstats: { power: ['de puissance'], range: ['de portée'], speed: ['de cadence'] },
     diffs: {
@@ -787,6 +815,7 @@ export const ach = (id) => { const a = (C[cur].ach || {})[id] || ACH_DE[id]; ret
 C.de = {
   weather: Object.fromEntries(Object.entries(WEATHER).map(([k, d]) => [k, [d.name, d.info]])),
   phones: Object.fromEntries(Object.entries(PHONES).map(([k, d]) => [k, [d.name, d.info, d.fx]])),
+  snacks: Object.fromEntries(Object.entries(SNACKS).map(([k, d]) => [k, [d.name, d.info, d.fx]])),
   diffs: Object.fromEntries(Object.entries(DIFFS).map(([k, d]) => [k, [d.name, d.info]])),
   rarity: Object.fromEntries(Object.entries(RARITY).map(([k, d]) => [k, [d.name]])),
   tstats: Object.fromEntries(Object.entries(TILE_STATS).map(([k, d]) => [k, [d.name]])),
@@ -812,7 +841,7 @@ export function setLang(l) {
     d.paths.a.name = a[0]; d.paths.a.desc = a[1]; d.paths.b.name = b[0]; d.paths.b.desc = b[1];
   }
   for (const k in GHOSTS) { const [name, info] = (k === 'gold' ? c.gold : c.ghosts[k]) || base.ghosts[k]; GHOSTS[k].name = name; GHOSTS[k].info = info; }
-  for (const [obj, key] of [[WEATHER, 'weather'], [PHONES, 'phones'], [DIFFS, 'diffs'], [RARITY, 'rarity'], [TILE_STATS, 'tstats'], [EVENTS, 'events'], [CHARMS, 'charms']]) {
+  for (const [obj, key] of [[WEATHER, 'weather'], [PHONES, 'phones'], [SNACKS, 'snacks'], [DIFFS, 'diffs'], [RARITY, 'rarity'], [TILE_STATS, 'tstats'], [EVENTS, 'events'], [CHARMS, 'charms']]) {
     for (const k in obj) { const [name, info, fx] = (c[key] || {})[k] || base[key][k]; obj[k].name = name; if (info !== undefined) obj[k].info = info; if (fx) obj[k].fx = fx; }
   }
   WHISPERS.splice(0, WHISPERS.length, ...c.whispers);
@@ -840,7 +869,7 @@ export const _check = () => {
     for (const k of Object.keys(S.de)) if (!(k in S[l])) miss.push(l + ':' + k);
     for (const k in TOWERS) if (!C[l].towers[k]) miss.push(l + ':tower:' + k);
     for (const k in GHOSTS) if (!(k === 'gold' ? C[l].gold || C[l].ghosts.gold : C[l].ghosts[k])) miss.push(l + ':ghost:' + k);
-    for (const key of ['weather', 'phones', 'diffs', 'rarity', 'tstats', 'events', 'charms']) for (const k in { weather: WEATHER, phones: PHONES, diffs: DIFFS, rarity: RARITY, tstats: TILE_STATS, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
+    for (const key of ['weather', 'phones', 'snacks', 'diffs', 'rarity', 'tstats', 'events', 'charms']) for (const k in { weather: WEATHER, phones: PHONES, snacks: SNACKS, diffs: DIFFS, rarity: RARITY, tstats: TILE_STATS, events: EVENTS, charms: CHARMS }[key]) if (!C[l][key][k]) miss.push(l + ':' + key + ':' + k);
     if (l !== 'de') for (const k of ACH_ORDER) if (!C[l].ach[k]) miss.push(l + ':ach:' + k);
     if (C[l].whispers.length !== C.de.whispers.length) miss.push(l + ':whispers');
     for (const k in C.de.gwhispers) if (!C[l].gwhispers || !(C[l].gwhispers[k] || []).length) miss.push(l + ':gwhispers:' + k);

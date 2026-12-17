@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '0.28.9', d: '2026-12-17',
+    de: ['Neu: Kleinigkeiten für dich. Ab Nacht 2 liegt ab der zweiten Welle einmal pro Welle etwas neben dem Weg: Tasse Tee (Lichter schneller), Keks (Mut), Heiße Schokolade (mehr Schaden), Kuscheldecke (Geister langsamer), Lavendelsäckchen (mehr Reichweite) oder ein Glas warme Milch (Ruhe). Antippen sammelt es ein, nach 12 Sekunden ist es weg.'],
+    en: ['New: little treats for you. From night 2, from the second wave on, something lies next to the path once per wave: cup of tea (faster lights), cookie (courage), hot chocolate (more damage), cosy blanket (slower ghosts), lavender sachet (more range) or a glass of warm milk (calm). Tap to pick it up, it’s gone after 12 seconds.'],
+  },
+  {
     v: '0.28.8', d: '2026-12-17',
     de: ['Betäuben klappt nicht mehr immer: Jedes Licht hat eine eigene Chance (Lichterkette 35 %, Wecker 40 %, Leuchtturm 60 %, Spieluhr 65 %, Atem 75 %), und manche Geister lassen sich schwerer betäuben, Schatten und Guter Gedanke am wenigsten. Ein grauer Funke zeigt einen Fehlversuch.', 'Nach einer Betäubung ist ein Geist 5 Sekunden lang immun.'],
     en: ['Stuns no longer always work: every light has its own chance (Fairy lights 35 %, Alarm clock 40 %, Lighthouse 60 %, Music box 65 %, Breath 75 %), and some ghosts are harder to stun, Shadows and Good thoughts the most. A grey spark shows a miss.', 'After being stunned, a ghost is immune for 5 seconds.'],

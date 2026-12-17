@@ -9,7 +9,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   Game, FINAL_NIGHT, THEMES, themeGhosts, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, GHOST_WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
-  WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
+  WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, SNACKS, SNACK_LIFE, snackMut, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
 import { enabled as lbEnabled, topScores, submitScore, liveScore, liveReady, ownScore, topDaily, submitDaily, CONFIG as LB, newCode, cleanCode, showCode, cloudSave, cloudLoad } from './leaderboard.js';
@@ -119,7 +119,7 @@ const std = (color, extra = {}) => new MeshStandardMaterial({ color, roughness: 
 // ---------------------------------------------------------------- Zustand
 let game = null, world = null, W2 = 0, H2 = 0;
 let speed = 1, paused = false, buildType = null, selected = null;
-const ghostViews = new Map(), towerViews = new Map(), fx = [], clutterViews = new Map(), phoneViews = new Map();
+const ghostViews = new Map(), towerViews = new Map(), fx = [], clutterViews = new Map(), phoneViews = new Map(), snackViews = new Map();
 let rain = null, thunderT = 6, flashT = 0;
 let wisps = null, hover = null, rangeRing = null, hugTiles = null, pathHi = null, pathHiKey = '', pathNew = null, pathNewKey = '', upRing = null, upFill = null, bedView = null, clock = 0;
 const toWorld = (x, y, h = 0) => new Vector3(x - W2, h, y - H2);
@@ -127,7 +127,7 @@ const toWorld = (x, y, h = 0) => new Vector3(x - W2, h, y - H2);
 // ---------------------------------------------------------------- Welt bauen
 function buildWorld() {
   if (world) { scene.remove(world); world.traverse((o) => { if (o.geometry && o.geometry !== planeGeo) o.geometry.dispose(); }); }
-  ghostViews.clear(); towerViews.clear(); clutterViews.clear(); phoneViews.clear(); fx.length = 0;
+  ghostViews.clear(); towerViews.clear(); clutterViews.clear(); phoneViews.clear(); snackViews.clear(); fx.length = 0;
   world = new Group();
   scene.add(world);
   const L = game.level;
@@ -906,6 +906,44 @@ function makePhone(p) {
   world.add(g);
   phoneViews.set(p.id, { g, screen, glow, ring, p });
 }
+// Kleinigkeiten für dich: kleine Modelle, die über dem Boden schweben und warm leuchten
+function makeSnack(p) {
+  const g = new Group(), body = new Group(), col = SNACKS[p.kind].color;
+  const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new Mesh(geo, mat); m.position.set(x, y, z); body.add(m); return m; };
+  if (p.kind === 'tee' || p.kind === 'kakao') {
+    const cup = p.kind === 'tee' ? 0xf2efe8 : 0x8a6ad0;
+    add(new CylinderGeometry(0.11, 0.085, 0.15, 18), std(cup, { roughness: 0.4 }), 0, 0.075);
+    const top = add(new CircleGeometry(0.095, 18), new MeshBasicMaterial({ color: col }), 0, 0.14); top.rotation.x = -Math.PI / 2;
+    const h = add(new TorusGeometry(0.045, 0.015, 8, 14), std(cup, { roughness: 0.4 }), 0.115, 0.08); h.rotation.y = 0;
+    for (let i = 0; i < 3; i++) add(new SphereGeometry(0.025 + i * 0.006, 8, 6), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }), (i - 1) * 0.03, 0.2 + i * 0.06).userData.steam = i;
+  } else if (p.kind === 'keks') {
+    add(new CylinderGeometry(0.15, 0.15, 0.045, 20), std(col, { roughness: 0.9 }), 0, 0.03);
+    for (let i = 0; i < 6; i++) add(new SphereGeometry(0.022, 6, 5), std(0x4a2a18), Math.cos(i * 1.9) * 0.08, 0.055, Math.sin(i * 1.9) * 0.08);
+  } else if (p.kind === 'milch') {
+    add(new CylinderGeometry(0.085, 0.07, 0.24, 18), new MeshStandardMaterial({ color: 0xd8ecff, transparent: true, opacity: 0.45, roughness: 0.1 }), 0, 0.12);
+    add(new CylinderGeometry(0.078, 0.066, 0.19, 18), std(col, { roughness: 0.5 }), 0, 0.1);
+  } else if (p.kind === 'lavendel') {
+    const sack = add(new SphereGeometry(0.12, 14, 10), std(0xe8e0f4, { roughness: 1 }), 0, 0.11); sack.scale.set(1, 1.1, 0.8);
+    add(new CylinderGeometry(0.03, 0.06, 0.08, 10), std(0xe8e0f4, { roughness: 1 }), 0, 0.24);
+    add(new TorusGeometry(0.04, 0.012, 6, 12), std(col), 0, 0.22).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 4; i++) add(new SphereGeometry(0.018, 6, 5), std(col, { emissive: col, emissiveIntensity: 0.4 }), (i - 1.5) * 0.02, 0.3 + (i % 2) * 0.02);
+  } else {
+    add(new BoxGeometry(0.36, 0.1, 0.28), std(col, { roughness: 1 }), 0, 0.05);
+    add(new BoxGeometry(0.37, 0.02, 0.06), std(0xf2efe8, { roughness: 1 }), 0, 0.1, 0);
+  }
+  body.scale.setScalar(1.7); g.add(body);
+  const glow = new Mesh(planeGeo, glowMat(0xffd27a, 0.6)); glow.rotation.x = -Math.PI / 2; glow.scale.setScalar(1.3); glow.position.y = 0.03; g.add(glow);
+  const ring = new Mesh(new RingGeometry(0.4, 0.46, 32), new MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.5, side: DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.035; g.add(ring);
+  g.position.copy(toWorld(p.x, p.y, 0)); body.rotation.y = (p.id % 5) * 0.9;
+  world.add(g);
+  snackViews.set(p.id, { g, body, glow, ring, p });
+}
+function removeSnack(id) { const v = snackViews.get(id); if (v) { world.remove(v.g); snackViews.delete(id); } }
+function snackTipHtml(p) {
+  const d = SNACKS[p.kind];
+  return `<b style="color:#ffd27a">${d.icon} ${d.name}</b> <i>${p.kind === 'keks' ? '+' + snackMut(game.night) + ' ' + tr('sMut') : d.fx}</i><br>${d.info}<br><span style="opacity:.75">${tr('snackTap')}</span>`;
+}
 function removePhone(id) { const v = phoneViews.get(id); if (v) { world.remove(v.g); phoneViews.delete(id); } }
 
 // Geist entfernen und seine eigenen Materialien freigeben (Geometrien sind geteilt)
@@ -1041,6 +1079,17 @@ function handleEvents() {
     } else if (e.t === 'phone') {
       makePhone(e.p); sfx('phone');
       if (!save.phoneSeen) { save.phoneSeen = true; store(); banner(tr('phoneMsg'), 4200); }
+    } else if (e.t === 'snack') {
+      makeSnack(e.p); sfx('star');
+      if (!save.snackSeen) { save.snackSeen = true; store(); banner(tr('snackMsg'), 4200); }
+    } else if (e.t === 'snackGot') {
+      const v = snackViews.get(e.p.id); if (v) puff(v.g.position.clone().setY(0.3), 0xffd27a, 12);
+      removeSnack(e.p.id); sfx('catch');
+      const d = SNACKS[e.p.kind];
+      toast(`${d.icon} ${d.name}: ${e.p.kind === 'keks' ? '+' + e.v + ' ' + tr('sMut') : e.p.kind === 'milch' ? '+' + e.v + ' ' + tr('sRuhe') : d.fx}`);
+    } else if (e.t === 'snackGone') {
+      const v = snackViews.get(e.p.id); if (v) puff(v.g.position.clone().setY(0.2), 0x8a8f9a, 6);
+      removeSnack(e.p.id);
     } else if (e.t === 'phoneOff') {
       removePhone(e.p.id); sfx('phoneOff');
       save.life.phones++; store(); if (save.life.phones >= 10) unlock('phone10');
@@ -1110,12 +1159,13 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   hoverTile = tileFromEvent(e);
   // Maus über einem besonderen Feld: kurz zeigen, was es tut
   // Maus über einem Handy: was es gerade tut und dass Antippen es stumm schaltet
-  const ph = hoverTile && game.phoneAt(hoverTile.x, hoverTile.y);
-  const m = !ph && hoverTile && game.tileModAt(hoverTile.x, hoverTile.y), key = ph ? 'ph' + ph.id : m ? m.x + ',' + m.y : '';
+  const sn = hoverTile && game.snackAt(hoverTile.x, hoverTile.y);
+  const ph = sn || (hoverTile && game.phoneAt(hoverTile.x, hoverTile.y));
+  const m = !ph && hoverTile && game.tileModAt(hoverTile.x, hoverTile.y), key = sn ? 'sn' + sn.id : ph ? 'ph' + ph.id : m ? m.x + ',' + m.y : '';
   // als Tooltip direkt an der Maus (wie die übrigen Tooltips im Spiel)
   if (key !== modTipAt) {
     modTipAt = key;
-    if (ph || m) { tipEl = renderer.domElement; gtip.className = ''; if (ph) gtip.innerHTML = phoneTipHtml(ph); else gtip.textContent = tileModText(m); gtip.hidden = false; } else if (tipEl === renderer.domElement) { gtip.hidden = true; tipEl = null; }
+    if (ph || m) { tipEl = renderer.domElement; gtip.className = ''; if (sn) gtip.innerHTML = snackTipHtml(sn); else if (ph) gtip.innerHTML = phoneTipHtml(ph); else gtip.textContent = tileModText(m); gtip.hidden = false; } else if (tipEl === renderer.domElement) { gtip.hidden = true; tipEl = null; }
   }
   if ((ph || m) && !gtip.hidden) placeTip(e);
 });
@@ -1130,6 +1180,8 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const t = tileFromEvent(e);
   hoverTile = t;
   if (!t) { select(null); return; }
+  const sn = game.snackAt(t.x, t.y);
+  if (sn) { if (paused) { sfx('no'); showTip(tr('phonePaused')); } else { game.collectSnack(sn); handleEvents(); } return; }
   const ph = game.phoneAt(t.x, t.y);
   // Handys nur im laufenden Spiel stummschalten, nicht in der Pause
   if (ph) { if (paused) { sfx('no'); showTip(tr('phonePaused')); } else { game.dismissPhone(ph); handleEvents(); } return; }
@@ -1607,6 +1659,11 @@ function towerModSummary(g) {
 }
 // Aktive Handy-Buffs, feste Reihenfolge, ganze Sekunden, damit die Zeile ruhig bleibt
 function buffSummary(g) {
+  const pk = Object.keys(SNACKS).filter((k) => g.pbOn(k));
+  const mine = pk.length ? `<b>${tr('pbuffsLbl')}</b> ` + pk.map((k) => `<span class="gh" style="--c:#7fe0b0" title="${SNACKS[k].info}">${SNACKS[k].icon} ${SNACKS[k].name} <i>${SNACKS[k].fx}</i> · ${Math.ceil(g.pb[k])} s</span>`).join(' ') : '';
+  return [mine, phoneBuffs(g)].filter(Boolean).join('<br>');
+}
+function phoneBuffs(g) {
   const b = g.activeBuffs(), ks = Object.keys(PHONES).filter((k) => b[k]);
   if (!ks.length) return '';
   return `<b>${tr('buffsLbl')}</b> ` + ks.map((k) => `<span class="gh" style="--c:#${PHONES[k].color.toString(16).padStart(6, '0')}" title="${PHONES[k].info}">📱 ${PHONES[k].name} <i>${PHONES[k].fx}</i> ${b[k].n}× · ${isFinite(b[k].t) ? Math.ceil(b[k].t) + ' s' : '∞'}</span>`).join(' ');
@@ -2782,8 +2839,18 @@ function animate(dt) {
     upFill.visible = true; upFill.position.copy(upRing.position); upFill.scale.setScalar(nextR);
     upFill.material.color.copy(upRing.material.color);
   } else upFill.visible = false;
-  renderer.domElement.style.cursor = buildType ? 'crosshair' : hoverTile && (game.towerAt(hoverTile.x, hoverTile.y) || game.phoneAt(hoverTile.x, hoverTile.y) || game.tileAt(hoverTile.x, hoverTile.y) === CLUTTER) ? 'pointer' : 'grab';
+  renderer.domElement.style.cursor = buildType ? 'crosshair' : hoverTile && (game.towerAt(hoverTile.x, hoverTile.y) || game.phoneAt(hoverTile.x, hoverTile.y) || game.snackAt(hoverTile.x, hoverTile.y) || game.tileAt(hoverTile.x, hoverTile.y) === CLUTTER) ? 'pointer' : 'grab';
   animTileMarks();
+  // Kleinigkeiten schweben, drehen sich und blinken kurz bevor sie weg sind
+  for (const [id, v] of snackViews) {
+    if (!game.snacks.includes(v.p)) { removeSnack(id); continue; }
+    v.body.position.y = 0.12 + Math.sin(clock * 2.2 + id) * 0.05; v.body.rotation.y += dt * 0.8;
+    const end = v.p.t < 3 ? (Math.sin(clock * 14) > 0 ? 0.25 : 1) : 1;
+    v.glow.material.opacity = (0.45 + 0.25 * Math.sin(clock * 3)) * end;
+    v.ring.material.opacity = 0.5 * Math.max(0, v.p.t / SNACK_LIFE) * end; v.ring.scale.setScalar(0.9 + 0.1 * Math.sin(clock * 3));
+    v.body.visible = end > 0.5 || v.p.t >= 3;
+    for (const c of v.body.children) if (c.userData.steam !== undefined) { const k = (clock * 0.6 + c.userData.steam / 3) % 1; c.position.y = 0.18 + k * 0.2; c.material.opacity = 0.35 * (1 - k); }
+  }
   // Handys blinken
   for (const [id, v] of phoneViews) {
     if (!game.phones.includes(v.p)) { removePhone(id); continue; }

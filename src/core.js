@@ -519,6 +519,18 @@ export const PHONES = {
   alarm: { name: 'Wecker', info: 'Klingelt laut: Alle Geister auf dem Feld werden 12 s lang 25 % schneller.', fx: '+25 % Tempo (alle)', color: 0xffd25a, dur: 12, every: 9, from: 8, w: 1.5, global: true },
 };
 export const PHONE_R = 2.5;
+// Kleinigkeiten für dich: ab Nacht 2, ab Welle 2 einmal pro Welle neben dem Weg. Antippen sammelt sie ein.
+// Liegen SNACK_LIFE Sekunden, dann sind sie weg. Buffs gelten bis Ablauf, höchstens bis zum Ende der Welle.
+export const SNACKS = {
+  tee: { icon: '☕', name: 'Tasse Tee', info: 'Alle Lichter sind 12 s lang 25 % schneller.', fx: '+25 % Tempo', color: 0xe0a060, dur: 12, from: 2, w: 3 },
+  keks: { icon: '🍪', name: 'Keks', info: 'Gibt sofort etwas Mut, in späteren Nächten mehr.', fx: '+Mut', color: 0xe8b878, from: 2, w: 3 },
+  kakao: { icon: '🍫', name: 'Heiße Schokolade', info: 'Alle Lichter machen 10 s lang 25 % mehr Schaden.', fx: '+25 % Schaden', color: 0xb0704a, dur: 10, from: 3, w: 2.5 },
+  decke: { icon: '🧣', name: 'Kuscheldecke', info: 'Alle Geister sind 8 s lang 25 % langsamer.', fx: '−25 % Geister-Tempo', color: 0x7fd0c0, dur: 8, from: 3, w: 2 },
+  lavendel: { icon: '🌿', name: 'Lavendelsäckchen', info: 'Alle Lichter reichen 10 s lang 15 % weiter.', fx: '+15 % Reichweite', color: 0xb59cff, dur: 10, from: 4, w: 2 },
+  milch: { icon: '🥛', name: 'Glas warme Milch', info: 'Gibt sofort 2 Ruhe zurück.', fx: '+2 Ruhe', color: 0xf4f0e6, from: 4, w: 1.5 },
+};
+export const SNACK_LIFE = 12;
+export const snackMut = (night) => 10 + 4 * night;
 
 export function pickWeather(night, seed) {
   if (night <= 1) return 'klar';
@@ -814,6 +826,7 @@ export class Game {
     else this.ruhe = this.maxRuhe;
     this.light = { used: false, t: 0 }; // Lichtschalter: einmal pro Nacht, ab Welle 3
     this.phones = [];
+    this.snacks = []; this.snackPlan = []; this.pb = {};
     this.cleared = [];
     this.offer = null; // Ereignis zwischen zwei Wellen
     this.nextMods = { slow: 0, dmg: 0 };
@@ -830,7 +843,7 @@ export class Game {
     this.state = 'build'; // build | wave | won | lost
     this.events = []; // für die Darstellung
     this.nextId = 1;
-    this.stats = { killed: 0, leaked: 0, built: 0, gold: 0, cleared: 0, light: 0, phones: 0 };
+    this.stats = { killed: 0, leaked: 0, built: 0, gold: 0, cleared: 0, light: 0, phones: 0, snacks: 0 };
     this.routesBySpawn = this.level.spawns.map((_, s) => this.level.routes.filter((ro) => ro.spawn === s));
     this.occupied = new Set();
     this.seen = new Set();
@@ -877,6 +890,9 @@ export class Game {
       if (b.dmg) { s.dmg *= 1 + b.dmg; s.burn *= 1 + b.dmg; s.heat *= 1 + b.dmg; s.star *= 1 + b.dmg; s.spark *= 1 + b.dmg; }
       if (b.rate) s.rate *= 1 + b.rate;
     }
+    if (this.pbOn('tee')) s.rate *= 1.25;
+    if (this.pbOn('kakao')) { s.dmg *= 1.25; s.burn *= 1.25; s.heat *= 1.25; s.star *= 1.25; s.spark *= 1.25; }
+    if (this.pbOn('lavendel') && s.range < 50) s.range *= 1.15;
     if (this.state === 'wave' && this.waveMods.dmg) { s.dmg *= 1 + this.waveMods.dmg; s.burn *= 1 + this.waveMods.dmg; s.heat *= 1 + this.waveMods.dmg; s.star *= 1 + this.waveMods.dmg; s.spark *= 1 + this.waveMods.dmg; }
     return s;
   }
@@ -915,6 +931,20 @@ export class Game {
     return true;
   }
   phoneAt(x, y) { return this.phones.find((p) => p.x === x && p.y === y); }
+  snackAt(x, y) { return this.snacks.find((p) => p.x === x && p.y === y); }
+  collectSnack(sn) {
+    if (!this.snacks.includes(sn) || this.state !== 'wave') return false;
+    this.snacks = this.snacks.filter((o) => o !== sn);
+    const d = SNACKS[sn.kind];
+    let v = 0;
+    if (sn.kind === 'keks') { v = snackMut(this.night); this.mut += v; }
+    else if (sn.kind === 'milch') { v = Math.min(2, this.maxRuhe - this.ruhe); this.ruhe += v; }
+    else this.pb[sn.kind] = Math.max(this.pb[sn.kind] || 0, d.dur);
+    this.stats.snacks++;
+    this.events.push({ t: 'snackGot', p: sn, v });
+    return true;
+  }
+  pbOn(k) { return this.state === 'wave' && this.pb[k] > 0; }
   dismissPhone(p) {
     if (!this.phones.includes(p)) return false;
     this.phones = this.phones.filter((o) => o !== p);
@@ -1003,6 +1033,11 @@ export class Game {
     if (this.night >= 8 && wr() < 0.35) this.phonePlan.push([6 + wr() * Math.max(2, end * 0.7), this.pickPhone(wr)]);
     this.phonePlan.sort((a, b) => a[0] - b[0]);
     this.phoneR = this.waveRng(this.wave, 0xca11);
+    // Kleinigkeit für dich: eigener Zufall, damit Handys und Geister gleich bleiben
+    const sr = this.waveRng(this.wave, 0x7ea5);
+    this.snackPlan = [];
+    if (this.night >= 2 && this.wave >= 2) this.snackPlan.push([2 + sr() * Math.max(2, end * 0.5), this.pickSnack(sr)]);
+    this.snackR = sr;
     this.prog = [];
     this.waveTime = 0;
     for (const t of this.towers) if (t.type === 'traumfaenger') t.charges = towerStats(t.type, t.level, t.path).charges;
@@ -1117,6 +1152,15 @@ export class Game {
       if (p) { this.phones.push(p); this.events.push({ t: 'phone', p }); }
     }
     this.stepPhones(dt);
+    while (this.snackPlan && this.snackPlan.length && this.snackPlan[0][0] <= this.waveTime) {
+      const [, kind] = this.snackPlan.shift();
+      const p = this.placeSnack(kind);
+      if (p) { this.snacks.push(p); this.events.push({ t: 'snack', p }); }
+    }
+    for (const sn of this.snacks) sn.t -= dt;
+    for (const sn of this.snacks.filter((o) => o.t <= 0)) this.events.push({ t: 'snackGone', p: sn });
+    this.snacks = this.snacks.filter((o) => o.t > 0);
+    for (const k in this.pb) if (this.pb[k] > 0) this.pb[k] = Math.max(0, this.pb[k] - dt);
     if (this.light.t > 0) this.light.t = Math.max(0, this.light.t - dt);
 
     // Zustände zurücksetzen, dann Hilfstürme (Bremsen, Aufdecken, Markieren) zuerst
@@ -1372,6 +1416,7 @@ export class Game {
     if (!this.queue.length && !this.ghosts.length) {
       this.mut += waveBonus(this.wave);
       this.phones = []; this.phonePlan = []; this.light.t = 0;
+      this.snacks = []; this.snackPlan = []; this.pb = {};
       this.waveMods = { slow: 0, dmg: 0 };
       this.adapt();
       this.preview = this.wave < this.waves ? this.makeWave(this.wave + 1) : null;
@@ -1389,6 +1434,7 @@ export class Game {
     if (this.light.t > 0) m *= 0.5;
     if (this.weather === 'regen') m *= 0.92;
     if (this.waveMods.slow) m *= 1 - this.waveMods.slow;
+    if (this.pbOn('decke')) m *= 0.75;
     if (g.bf) { const b = this.diff.buff; if (g.bf.msg > 0) m *= 1 + 0.4 * b; if (g.bf.alarm > 0) m *= 1 + 0.25 * b; }
     return m;
   }
@@ -1510,6 +1556,24 @@ export class Game {
       const o = (out[k] ||= { n: 0, t: 0 }); o.n++; o.t = Math.max(o.t, g.bf[k]);
     }
     return out;
+  }
+  pickSnack(r) {
+    const opts = Object.entries(SNACKS).filter(([, d]) => this.night >= d.from);
+    let x = r() * opts.reduce((a, [, d]) => a + d.w, 0);
+    for (const [k, d] of opts) { x -= d.w; if (x <= 0) return k; }
+    return opts[opts.length - 1][0];
+  }
+  // Kleinigkeit auf ein freies Feld ein, zwei Felder neben einem Weg legen
+  placeSnack(kind) {
+    const L = this.level, r = this.snackR || Math.random, cand = [], seen = new Set();
+    for (const ro of L.routes) for (const [x, y] of ro.tiles.slice(2, -2)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+      const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
+      if (seen.has(k)) continue; seen.add(k);
+      if (this.tileAt(nx, ny) === GROUND && !this.occupied.has(k) && !this.phoneAt(nx, ny) && !this.snackAt(nx, ny)) cand.push([nx, ny]);
+    }
+    if (!cand.length) return null;
+    const [x, y] = cand[Math.floor(r() * cand.length)];
+    return { x, y, id: this.nextId++, kind, t: SNACK_LIFE };
   }
   // Handy auf ein freies Feld neben einem Weg legen
   placePhone(kind = 'msg') {
