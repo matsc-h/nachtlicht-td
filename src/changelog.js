@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '1.0.5', d: '2026-12-18',
+    de: ['Jedes weitere gleiche Licht kostet 15 % vom Grundpreis mehr, zum Beispiel Nachtlicht 50, 57, 65, 73 Mut. Verkaufen senkt den Preis wieder, Upgrades kosten gleich viel. Der aktuelle Preis steht im Kaufmenü.'],
+    en: ['Each further light of the same kind costs 15 % of its base price more, for example Night Light 50, 57, 65, 73 courage. Selling lowers the price again, upgrades cost the same. The current price is shown in the shop.'],
+  },
+  {
     v: '1.0.4', d: '2026-12-18',
     de: ['Nebel-Nächte sind nicht mehr so finster: Der Nebel ist jetzt ein heller Dunst statt fast schwarz, und man sieht weiter ins Zimmer.', 'Das ganze Zimmer ist einen Tick heller.'],
     en: ['Fog nights are no longer so gloomy: the fog is now a light haze instead of nearly black, and you can see further into the room.', 'The whole room is a touch brighter.'],

@@ -832,6 +832,8 @@ export const ADAPT = { target: 0.5, gain: 1, step: 0.08, min: 0.7, max: 2.5, car
 // Ruhe-Schutz: Pro Welle kosten normale Geister zusammen höchstens so viel Ruhe (Bosse zählen immer voll).
 // Jedes Mal, wenn der Schutz greift, steigt er für den Rest des Durchlaufs eine Stufe: 5, dann 7, dann 10, danach gibt es keinen mehr.
 export const RUHE_CAPS = [5, 7, 10];
+// Aufschlag pro gleichem Licht, das schon im Zimmer steht (Anteil am Grundpreis)
+export const DUP_COST = 0.15;
 
 // ---------------------------------------------------------------- Simulation
 export class Game {
@@ -897,7 +899,11 @@ export class Game {
   }
   tileModAt(x, y) { return this.tileMods.find((m) => m.x === x && m.y === y); }
   rule(k) { return this.rules.includes(k); }
-  costOf(type) { return Math.round(TOWERS[type].cost * (this.towerMods.cost[type] || 1) * (this.ruleFav === type ? 0.5 : 1)); }
+  // Preis der Nacht (Schwierigkeit, Endlos-Regel) ohne Aufschlag für gleiche Lichter
+  nightCostOf(type) { return Math.round(TOWERS[type].cost * (this.towerMods.cost[type] || 1) * (this.ruleFav === type ? 0.5 : 1)); }
+  // Jedes gleiche Licht, das schon steht, macht das nächste um DUP_COST des Grundpreises teurer (Verkaufen senkt es wieder)
+  dupCount(type) { return this.towers.filter((t) => t.type === type).length; }
+  costOf(type) { return Math.round(TOWERS[type].cost * (this.towerMods.cost[type] || 1) * (this.ruleFav === type ? 0.5 : 1) * (1 + DUP_COST * this.dupCount(type))); }
   isLocked(type) { return this.towerMods.locked === type; }
   gmod(type, stat) { let v = 0; for (const m of this.ghostMods) if (m.stat === stat && (m.type === '*' || m.type === type) && !GHOSTS[type].gold) v += m.v; return v; }
 

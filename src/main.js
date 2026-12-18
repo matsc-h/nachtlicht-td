@@ -8,7 +8,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
-  Game, FINAL_NIGHT, THEMES, themeGhosts, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, GHOST_WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
+  Game, FINAL_NIGHT, DUP_COST, THEMES, themeGhosts, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, GHOST_WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
   WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, SNACKS, SNACK_LIFE, snackMut, RULES, isBossNight, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, weekSeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
@@ -1401,9 +1401,9 @@ function buildBar() {
     const b = document.createElement('button');
     b.className = 'tbtn'; b.dataset.type = k; b.setAttribute('aria-pressed', 'false');
     b.style.setProperty('--c', '#' + d.color.toString(16).padStart(6, '0'));
-    const cost = game ? game.costOf(k) : d.cost, locked = game && game.isLocked(k), cm = cost > d.cost ? 'up' : cost < d.cost ? 'down' : '';
+    const cost = game ? game.costOf(k) : d.cost, nc = game ? game.nightCostOf(k) : d.cost, locked = game && game.isLocked(k), cm = nc > d.cost ? 'up' : nc < d.cost ? 'down' : '';
     b.classList.toggle('locked', !!locked); b.disabled = !!locked;
-    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${locked ? `<em class="lock">${tr('locked')}</em>` : `<span class="${cm}">${cost}</span>`} ${tr('sMut')}${d.dtype ? ` · <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i>` : ''}</span><kbd>${i < 9 ? i + 1 : i === 9 ? 0 : ''}</kbd><small class="tdesc">${d.desc}</small>`;
+    b.innerHTML = `<span class="dot"></span><b>${d.name}</b><span class="cost">${locked ? `<em class="lock">${tr('locked')}</em>` : `<span class="cv ${cm}">${cost}</span>`} ${tr('sMut')}${d.dtype ? ` · <i style="color:${DTYPES[d.dtype].color}">${DTYPES[d.dtype].name}</i>` : ''}</span><kbd>${i < 9 ? i + 1 : i === 9 ? 0 : ''}</kbd><small class="tdesc">${d.desc}</small>`;
     b.title = d.desc;
     b.onclick = () => setBuild(k);
     list.appendChild(b);
@@ -1617,7 +1617,7 @@ function thumbOf(key, build) {
 // Licht-Karte für den Tooltip: Bild, Name, Schadensart, Beschreibung
 function towerCard(k) {
   const d = TOWERS[k], img = towerThumb(k), dt = DTYPES[d.dtype];
-  return `<div class="gcard">${img ? `<img src="${img}" alt="" width="120" height="120">` : ''}<div><b>${d.name}</b>${dt ? `<p class="gvs"><span class="dchip" style="--c:${dt.color}">${dt.name}</span></p>` : ''}<p>${d.desc}</p></div></div>`;
+  return `<div class="gcard">${img ? `<img src="${img}" alt="" width="120" height="120">` : ''}<div><b>${d.name}</b>${dt ? `<p class="gvs"><span class="dchip" style="--c:${dt.color}">${dt.name}</span></p>` : ''}<p>${d.desc}</p><p class="gvs">${tr('dupNote', { p: Math.round(DUP_COST * 100) })}</p></div></div>`;
 }
 // Geister-Karte: im Vorstellungs-Popup und als Tooltip über der Wellenliste
 function ghostCard(k) {
@@ -1786,7 +1786,12 @@ function renderHud() {
     + (blocks.length > 1 ? `<div class="idots" aria-hidden="true">${blocks.map((_, i) => `<i class="${i === infoIdx % blocks.length ? 'on' : ''}"></i>`).join('')}</div>` : '');
   speedLabel();
   pauseLabel();
-  document.querySelectorAll('.tbtn').forEach((b) => b.classList.toggle('poor', g.mut < g.costOf(b.dataset.type)));
+  document.querySelectorAll('.tbtn').forEach((b) => {
+    const c = g.costOf(b.dataset.type);
+    b.classList.toggle('poor', g.mut < c);
+    // Preis steigt mit jedem gleichen Licht (DUP_COST), also hier mitziehen
+    const cv = b.querySelector('.cv'); if (cv && cv.textContent !== String(c)) cv.textContent = c;
+  });
   // Nur neu zeichnen, wenn sich etwas Sichtbares ändert (z. B. Verbessern wird bezahlbar). Bei jedem Mut-Punkt
   // neu zu zeichnen hat Klicks verschluckt, weil der Knopf zwischen Drücken und Loslassen ersetzt wurde.
   if (selected && $('panel').dataset.key !== panelKey()) renderPanel();
