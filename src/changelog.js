@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '1.0.4', d: '2026-12-18',
+    de: ['Nebel-Nächte sind nicht mehr so finster: Der Nebel ist jetzt ein heller Dunst statt fast schwarz, und man sieht weiter ins Zimmer.', 'Das ganze Zimmer ist einen Tick heller.'],
+    en: ['Fog nights are no longer so gloomy: the fog is now a light haze instead of nearly black, and you can see further into the room.', 'The whole room is a touch brighter.'],
+  },
+  {
     v: '1.0.3', d: '2026-12-18',
     de: ['Das Wochenzimmer ist jetzt ein ganzer Durchlauf: Nacht 1 bis 15 auf Normal, mit denselben Zimmern für alle in dieser Woche. Es hat einen eigenen Spielstand, dein normaler Durchlauf bleibt unberührt.', 'Verlierst du im Wochenzimmer, geht es wieder ab Nacht 1 los (gleiche Zimmer). In der Wochen-Bestenliste zählt pro Name dein bester Versuch.'],
     en: ['The weekly room is now a full run: nights 1 to 15 on Normal, with the same rooms for everyone this week. It has its own save, your regular run stays untouched.', 'If you lose in the weekly room, you start again at night 1 (same rooms). The weekly leaderboard counts your best attempt per name.'],

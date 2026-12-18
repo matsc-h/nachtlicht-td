@@ -63,10 +63,12 @@ controls.minDistance = 6;
 controls.maxDistance = 40;
 controls.mouseButtons = { LEFT: 0, MIDDLE: 1, RIGHT: 2 }; // drehen, zoomen, schieben
 
-const hemi = new HemisphereLight(0x6a7cc9, 0x120c1c, 0.9);
-const amb = new AmbientLight(0x222244, 0.6);
+// Grundhelligkeit (v1.0.4 einen Tick heller)
+const HEMI = 1.08, AMB = 0.78;
+const hemi = new HemisphereLight(0x6a7cc9, 0x120c1c, HEMI);
+const amb = new AmbientLight(0x222244, AMB);
 scene.add(hemi, amb);
-const moon = new DirectionalLight(0xaab8ff, 1.6);
+const moon = new DirectionalLight(0xaab8ff, 1.85);
 moon.castShadow = true;
 moon.shadow.mapSize.set(2048, 2048);
 moon.shadow.bias = -0.0008;
@@ -97,7 +99,7 @@ function fitCamera() {
   controls.target.set(portrait ? 0.4 : 0, 0, portrait ? 0 : 0.5); camShift.set(0, 0, 0); camNudge = null;
   camera.position.copy(controls.target).addScaledVector(dir.normalize(), dist);
   controls.maxDistance = Math.max(40, dist * 1.6);
-  const fogMul = game.weather === 'nebel' ? 0.62 : 1;
+  const fogMul = game.weather === 'nebel' ? 0.8 : 1;
   scene.fog.near = dist * 0.7 * fogMul; scene.fog.far = dist * 1.9 * fogMul;
   controls.update();
 }
@@ -194,7 +196,10 @@ function buildWorld() {
     rain.visible = !save.low;
     world.add(rain);
   }
-  moon.intensity = game.weather === 'vollmond' ? 2.6 : game.weather === 'nebel' ? 1.1 : 1.6;
+  moon.intensity = game.weather === 'vollmond' ? 2.85 : game.weather === 'nebel' ? 1.5 : 1.85;
+  // Nebel ist graublau statt fast schwarz, damit er nach Dunst aussieht und nicht alles verdunkelt
+  const fogCol = game.weather === 'nebel' ? 0x1e2438 : 0x080b16;
+  scene.fog.color.setHex(fogCol); scene.background.setHex(fogCol);
 
   // Eingänge: Schränke mit Spalt, aus dem es violett leuchtet
   L.spawns.forEach(([x, y]) => {
@@ -2986,8 +2991,8 @@ function animate(dt) {
     if (thunderT <= 0) { thunderT = 7 + Math.random() * 9; flashT = 0.35; setTimeout(() => sfx('thunder'), 250); }
   }
   if (flashT > 0) { flashT -= dt; boost = Math.max(boost, flashT > 0.2 || (flashT > 0.05 && flashT < 0.12) ? 1.3 : 0); }
-  hemi.intensity = MathUtils.lerp(hemi.intensity, 0.9 + boost * 1.6, 0.25);
-  amb.intensity = MathUtils.lerp(amb.intensity, 0.6 + boost * 1.0, 0.25);
+  hemi.intensity = MathUtils.lerp(hemi.intensity, HEMI + boost * 1.6, 0.25);
+  amb.intensity = MathUtils.lerp(amb.intensity, AMB + boost * 1.0, 0.25);
   if (rain && !save.low) {
     const pa = rain.geometry.attributes.position;
     for (let i = 0; i < pa.count; i++) { let y = pa.getY(i) - dt * 9; if (y < 0) y += 9; pa.setY(i, y); }
