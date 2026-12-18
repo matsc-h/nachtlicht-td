@@ -19,8 +19,10 @@ function headers() {
 // only: nur eine Stufe (0–3), sonst alle. Mit Live-Spalten (supabase/live.sql) kommen run_id, live und updated_at dazu.
 export async function topScores(limit = 20, only = null) {
   const filt = only != null ? `&lvl=eq.${only | 0}` : '';
-  const q = (lvl, live) => `select=name,nights,wave,leaked,finished,created_at${lvl ? ',lvl' : ''}${live ? ',run_id,live,updated_at' : ''}&order=${lvl ? 'lvl.desc,' : ''}nights.desc,wave.desc,leaked.asc,created_at.asc&limit=${limit}${lvl ? filt : ''}`;
-  let r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(true, true)}`, { headers: headers() });
+  // Einträge aus dem Wochenzimmer (Spalte week, supabase/week_runs.sql) gehören nicht in die normale Liste
+  const q = (lvl, live, wk) => `select=name,nights,wave,leaked,finished,created_at${lvl ? ',lvl' : ''}${live ? ',run_id,live,updated_at' : ''}&order=${lvl ? 'lvl.desc,' : ''}nights.desc,wave.desc,leaked.asc,created_at.asc&limit=${limit}${lvl ? filt : ''}${wk ? '&week=is.null' : ''}`;
+  let r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(true, true, true)}`, { headers: headers() });
+  if (!r.ok) r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(true, true)}`, { headers: headers() });
   if (!r.ok) r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(true, false)}`, { headers: headers() });
   if (!r.ok) r = await fetch(`${CONFIG.url}/rest/v1/scores?${q(false, false)}`, { headers: headers() });
   if (!r.ok) throw new Error(tr('lbUnreachable'));
@@ -40,15 +42,17 @@ export async function submitScore({ name, nights, wave, killed, leaked, lvl = 1 
 }
 
 // Live-Eintrag des laufenden Runs (supabase/live.sql). Gibt false zurück, wenn die Datenbank das noch nicht kann.
-let liveMissing = false;
+// Mit week (Montag der Woche) geht der Eintrag in die Liste des Wochenzimmers (live_week, supabase/week_runs.sql).
+let liveMissing = false, weekMissing = false;
 export const liveReady = () => !liveMissing;
-export async function liveScore({ run, token, name, nights, wave, killed, leaked, lvl = 1, live = true }) {
-  if (liveMissing) return false;
-  const r = await fetch(`${CONFIG.url}/rest/v1/rpc/live_score`, {
+export async function liveScore({ run, token, name, nights, wave, killed, leaked, lvl = 1, live = true, week = null }) {
+  if (week ? weekMissing : liveMissing) return false;
+  const body = { p_run: run, p_token: token, p_name: name, p_nights: nights, p_wave: wave, p_killed: killed, p_leaked: leaked, p_live: live };
+  const r = await fetch(`${CONFIG.url}/rest/v1/rpc/${week ? 'live_week' : 'live_score'}`, {
     method: 'POST', headers: headers(),
-    body: JSON.stringify({ p_run: run, p_token: token, p_name: name, p_nights: nights, p_wave: wave, p_killed: killed, p_leaked: leaked, p_lvl: lvl, p_live: live }),
+    body: JSON.stringify(week ? { ...body, p_week: week } : { ...body, p_lvl: lvl }),
   });
-  if (r.status === 404) { liveMissing = true; return false; }
+  if (r.status === 404) { if (week) weekMissing = true; else liveMissing = true; return false; }
   if (!r.ok) {
     const t = await r.text();
     throw new Error(/zu schnell/.test(t) ? tr('lbWait') : tr('lbFailed'));
@@ -63,23 +67,12 @@ export async function ownScore(run) {
   return a[0] || null;
 }
 
-// Wochenzimmer (siehe supabase/daily.sql und weekly.sql); day = Montag der Woche
-export async function topDaily(day, limit = 20) {
-  const q = `select=name,won,wave,ruhe,killed&day=eq.${encodeURIComponent(day)}&order=won.desc,wave.desc,ruhe.desc,killed.desc,created_at.asc&limit=${limit}`;
-  const r = await fetch(`${CONFIG.url}/rest/v1/daily_scores?${q}`, { headers: headers() });
+// Wochenzimmer: Durchläufe mit Spalte week = Montag der Woche (supabase/week_runs.sql)
+export async function topWeek(day, limit = 100) {
+  const q = `select=name,nights,wave,leaked,finished,run_id,live,updated_at&week=eq.${encodeURIComponent(day)}&order=nights.desc,wave.desc,leaked.asc,created_at.asc&limit=${limit}`;
+  const r = await fetch(`${CONFIG.url}/rest/v1/scores?${q}`, { headers: headers() });
   if (!r.ok) throw new Error(tr('lbUnreachable'));
   return r.json();
-}
-
-export async function submitDaily({ day, name, won, wave, ruhe, killed }) {
-  const r = await fetch(`${CONFIG.url}/rest/v1/rpc/submit_daily`, {
-    method: 'POST', headers: headers(),
-    body: JSON.stringify({ p_day: day, p_name: name, p_won: won, p_wave: wave, p_ruhe: ruhe, p_killed: killed }),
-  });
-  if (!r.ok) {
-    const t = await r.text();
-    throw new Error(/zu schnell/.test(t) ? tr('lbWait') : tr('lbFailed'));
-  }
 }
 
 // Spielstand-Codes (siehe supabase/saves.sql)

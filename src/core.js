@@ -583,9 +583,10 @@ export function charmStacks(list) {
   return out;
 }
 
-// Wochenzimmer (intern weiter „daily“): eine Nacht auf Stufe 6, für alle in derselben Woche gleich (Seed aus dem Montag)
-export const DAILY_NIGHT = 6;
+// Wochenzimmer (intern weiter „daily“): ein ganzer Durchlauf (Nacht 1 bis 15) auf Normal, für alle in derselben Woche gleich.
+// Jede Nacht hat ihren Seed aus dem Montag der Woche und der Nummer der Nacht.
 export function dailySeed(day) { let h = 2166136261; for (const c of 'nachtlicht-' + day) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+export const weekSeed = (week, night) => dailySeed(week + '-n' + night);
 
 // Nacht 15 ist die letzte: großer Endgegner, danach Abspann. Wer will, spielt danach endlos weiter.
 export const FINAL_NIGHT = 15;

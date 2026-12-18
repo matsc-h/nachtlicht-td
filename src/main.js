@@ -9,10 +9,10 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   Game, FINAL_NIGHT, THEMES, themeGhosts, TOWERS, TOWER_ORDER, DTYPES, GHOSTS, WHISPERS, GHOST_WHISPERS, makeWave, waveBonus, MAX_LEVEL, GROUND, PATH, CLUTTER, towerStats, upgradeCost, sellValue, carryOver, rng,
-  WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, SNACKS, SNACK_LIFE, snackMut, RULES, isBossNight, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, DAILY_NIGHT, dailySeed, nightWaves,
+  WEATHER, EVENTS, CHARMS, PHONES, PHONE_R, SNACKS, SNACK_LIFE, snackMut, RULES, isBossNight, DIFFS, DIFF_ORDER, RARITY, TILE_STATS, charmChoices, weekSeed, nightWaves,
 } from './core.js';
 import { sfx, setMuted, isMuted, setMuffle } from './sound.js';
-import { enabled as lbEnabled, topScores, submitScore, liveScore, liveReady, ownScore, topDaily, submitDaily, CONFIG as LB, newCode, cleanCode, showCode, cloudSave, cloudLoad } from './leaderboard.js';
+import { enabled as lbEnabled, topScores, submitScore, liveScore, liveReady, ownScore, topWeek, CONFIG as LB, newCode, cleanCode, showCode, cloudSave, cloudLoad } from './leaderboard.js';
 import { CHANGELOG, LATEST } from './changelog.js';
 import { t as tr, setLang, lang, locale, detectLang, applyStatic, LANGS, ach, ACH_ORDER } from './i18n.js';
 
@@ -1072,7 +1072,7 @@ function handleEvents() {
       if (e.capped && capNote !== game.night + ':' + game.wave) {
         capNote = game.night + ':' + game.wave;
         banner(tr('ruheCap', { n: e.cap }) + ' ' + (e.next ? tr('ruheCapNext', { n: e.next }) : tr('ruheCapLast')), 4200);
-        if (!game.daily) { save.capUsed = game.capUsed; store(); }
+        save.capUsed = game.capUsed; store();
       }
       bedView.shake = e.harm ? 0.5 : 0.15;
       if (e.harm) flash();
@@ -1762,7 +1762,6 @@ function renderHud() {
   $('hWeatherBox').title = `${WEATHER[g.weather].name}: ${WEATHER[g.weather].info}`;
   $('hCharms').textContent = g.charms.length;
   $('hCharmBox').title = g.charms.length ? charmList(g.charms) : tr('charmNone');
-  $('hCharmBox').hidden = g.daily;
   const lb = $('lightBtn');
   lb.disabled = !g.canLight();
   lb.classList.toggle('ready', g.canLight());
@@ -1890,20 +1889,20 @@ const setOpen = (on) => {
   $('ctl').classList.toggle('open', on); $('setModal').classList.toggle('on', on); $('setBtn').setAttribute('aria-expanded', String(on)); menuSure = ''; menuLabels();
 };
 function menuLabels() {
-  const d = game && game.daily;
+  const d = isWeek();
   $('menuMode').textContent = menuSure === 'mode' ? tr('sure') : d ? tr('toRun') : tr('daily');
-  $('menuRestart').textContent = menuSure === 'restart' ? tr('sure') : d ? tr('restartDaily') : tr('restartNight');
-  // Nacht neu starten gibt es nur noch im täglichen Zimmer (im Durchlauf heißt verlieren: von vorn)
-  $('menuRestart').hidden = !(game && game.daily);
+  $('menuRestart').textContent = menuSure === 'restart' ? tr('sure') : tr('restartWeek');
+  // Neu anfangen gibt es nur im Wochenzimmer (immer ab Nacht 1); im Durchlauf heißt verlieren: von vorn
+  $('menuRestart').hidden = !(game && d);
   $('menuMode').classList.toggle('sure', menuSure === 'mode');
   $('menuRestart').classList.toggle('sure', menuSure === 'restart');
   $('menuBoard').hidden = !lbEnabled();
   $('menuName').hidden = !lbEnabled();
   $('menuName').textContent = tr('menuName', { n: lbName() });
   $('menuCode').hidden = !lbEnabled();
-  $('menuCharms').hidden = !game || game.daily;
+  $('menuCharms').hidden = !game;
   $('menuDiff').textContent = tr('menuDiff', { d: DIFFS[save.diff || 'normal'].name });
-  $('menuDiff').hidden = !!(game && game.daily);
+  $('menuDiff').hidden = d;
 }
 // Schwierigkeit wählen: startet immer einen neuen Durchlauf (Zurück ändert nichts)
 function diffScreen(back) {
@@ -1984,18 +1983,19 @@ $('menuBoard').onclick = () => {
 $('menuMode').onclick = () => {
   if (game && menuSure !== 'mode') { menuSure = 'mode'; menuLabels(); return; }
   setOpen(false);
-  if (game && game.daily) continueRun();
-  else { snapshot(); sfx('start'); startDaily(); }
+  snapshot();
+  if (isWeek()) useSlot('run'); else enterWeek();
+  continueRun();
 };
 $('menuRestart').onclick = () => {
   if (!game) return;
   if (menuSure !== 'restart') { menuSure = 'restart'; menuLabels(); return; }
   setOpen(false); sfx('start');
-  if (game.daily) startDaily();
+  if (isWeek()) weekRestart();
 };
 $('menuQuit').onclick = () => {
   setOpen(false);
-  if (game && !game.daily) snapshot();
+  snapshot();
   game = null; paused = false;
   document.body.classList.remove('anxious', 'panic'); setMuffle(false);
   titleScreen();
@@ -2028,8 +2028,35 @@ function codeScreen(back) {
 }
 function continueRun() {
   sfx('start');
+  if (save.over) return isWeek() ? weekRestart() : newRun(save.diff);
   if (save.night > 1 || save.run) startNight(save.night, save.bonus, save.seed, save.run);
+  else if (isWeek()) startNight(1, 0);
   else newRun();
+}
+// Zwei Spielstände nebeneinander: der normale Durchlauf und das Wochenzimmer. Beim Wechsel werden die Felder des Runs getauscht.
+const RUN_KEYS = ['night', 'bonus', 'seed', 'run', 'charms', 'charmPending', 'themeHist', 'rulesHist', 'ruheAt', 'ruheEnd', 'capUsed', 'total', 'runId', 'runToken', 'liveLast', 'over', 'scale', 'diff', 'introRun', 'ovShown', 'week'];
+const freshRun = (diff) => ({ night: 1, bonus: 0, seed: null, run: null, charms: [], charmPending: null, themeHist: {}, rulesHist: {}, ruheAt: {}, ruheEnd: null, capUsed: 0, total: { killed: 0, leaked: 0 }, runId: null, runToken: null, liveLast: null, over: false, scale: 1, diff, introRun: [], ovShown: null, week: null });
+function isWeek() { return save.mode === 'week'; }
+function useSlot(mode) {
+  const cur = save.mode || 'run';
+  if (cur === mode) return;
+  save.slots = save.slots || {};
+  save.slots[cur] = Object.fromEntries(RUN_KEYS.map((k) => [k, save[k] ?? null]));
+  const fresh = freshRun('normal'), s = save.slots[mode] || fresh;
+  for (const k of RUN_KEYS) save[k] = s[k] ?? fresh[k];
+  delete save.slots[mode];
+  save.mode = mode; store();
+}
+// Ins Wochenzimmer: neue Woche = neuer Durchlauf ab Nacht 1, immer auf Normal
+function enterWeek() {
+  useSlot('week');
+  if (save.week !== today()) { Object.assign(save, freshRun('normal'), { week: today() }); store(); }
+}
+// Wochenzimmer von vorn (nach Verlust oder auf Wunsch): dieselben Zimmer wieder ab Nacht 1
+function weekRestart() {
+  if (save.runId && save.liveLast) pushLive(save.liveLast, false, true).catch(() => {});
+  Object.assign(save, freshRun('normal'), { week: save.week || today() }); store();
+  startNight(1, 0);
 }
 $('setBtn').onclick = (e) => { e.stopPropagation(); setOpen(!$('ctl').classList.contains('open')); };
 $('setClose').onclick = () => setOpen(false);
@@ -2108,7 +2135,7 @@ function overlay(html) {
 // Das Zimmer (Seed) bleibt gleich, bis die Nacht geschafft ist: nach Neuladen und beim Wiederholen.
 function startNight(night, bonus, seed = null, run = null) {
   overlay(null);
-  if (seed == null) seed = (Math.random() * 2 ** 31) | 0;
+  if (seed == null) seed = isWeek() ? weekSeed(save.week, night) : (Math.random() * 2 ** 31) | 0;
   if (save.charmPending) {
     save.charms = (save.charms || []).concat(save.charmPending); save.charmPending = null; store();
     if (save.charms.length >= 5) unlock('charms5');
@@ -2123,6 +2150,7 @@ function startNight(night, bonus, seed = null, run = null) {
   save.rulesHist = { ...rh, [night]: game.rules };
   save.ruheAt = { ...ra, [night]: game.ruhe };
   save.themeHist = { ...th, [night]: game.themes };
+  if (isWeek()) { game.weekly = true; game.week = save.week; }
   flashInfo();
   if (run && run.night === night && run.seed === seed) restoreRun(run);
   save.night = night; save.bonus = bonus; save.seed = seed;
@@ -2130,7 +2158,7 @@ function startNight(night, bonus, seed = null, run = null) {
   store();
   setupNight();
   const n = game.level.branches, sp = game.level.spawns.length;
-  const wegeText = tr('wege', { n, sp });
+  const wegeText = (game.weekly ? tr('daily') + ' ' + weekLabel(game.week) + ' · ' : '') + tr('wege', { n, sp });
   if (night === FINAL_NIGHT) banner(tr('lastNight', { wege: wegeText }), 5200);
   else banner(tr('nightBanner', { n: night, endless: night > FINAL_NIGHT, wege: wegeText }) + (game.rules.length ? ' · ' + game.rules.map((k) => RULES[k].icon + ' ' + RULES[k].name).join(', ') : '') + (isBossNight(night) ? ' · ' + tr('bossNight') : ''), 5200);
   weatherBanner(4400);
@@ -2144,16 +2172,6 @@ function weekNo(key) {
   return 1 + Math.round(((d - y0) / 864e5 - 3 + ((y0.getUTCDay() + 6) % 7)) / 7);
 }
 const weekLabel = (key) => tr('weekLbl', { w: weekNo(key) });
-function startDaily() {
-  overlay(null);
-  const day = today();
-  game = new Game(DAILY_NIGHT, dailySeed(day), 0, { daily: true });
-  game.day = day;
-  setupNight();
-  banner(tr('dailyBanner', { day: weekLabel(day), wege: tr('wege', { n: game.level.branches, sp: game.level.spawns.length }) }), 4200);
-  weatherBanner(4400);
-  extrasBanner(game.weather === 'klar' ? 4400 : 8200);
-}
 function weatherBanner(delay) {
   if (game.weather === 'klar') return;
   const g = game;
@@ -2219,14 +2237,14 @@ function setupNight() {
   hudCache = '';
   thunderT = 5; flashT = 0;
   $('hWege').textContent = game.level.branches;
-  $('hSeed').textContent = game.daily ? weekLabel(game.day) : seedName(game.seed);
+  $('hSeed').textContent = game.weekly ? weekLabel(game.week) : seedName(game.seed);
   applyAdvice();
   setTimeout(nightOverview, 300);
   setTimeout(nightTips, 2500);
 }
 // Tipps zum Nachtbeginn: verlorene Nacht davor, besondere Felder, Wetter, Tastenkürzel (der Reihe nach, einer pro Nacht)
 function nightTips() {
-  if (!game || game.daily || game.night === 1 && game.wave === 0 && !tutSeen('upgrade')) return;
+  if (!game || game.night === 1 && game.wave === 0 && !tutSeen('upgrade')) return;
   if (save.sellTip) { save.sellTip = false; store(); return tutShow('sell', 16); }
   if (game.tileMods.length && !tutSeen('tile')) return tutShow('tile', 14);
   if (game.weather !== 'klar' && !tutSeen('weather')) return tutShow('weather', 14, { w: WEATHER[game.weather].name, i: WEATHER[game.weather].info });
@@ -2234,7 +2252,6 @@ function nightTips() {
 }
 // Tipps während der Bauphase und Welle (aus dem HUD-Takt)
 function stateTips(g) {
-  if (g.daily) return;
   if (g.state === 'wave' && g.ruhe <= 6 && !g.light.used) tutShow('lowruhe', 14);
   if (g.state === 'build' && g.night >= 2 && g.towers.length && g.towers.every((t) => t.level === 1) && g.towers.some((t) => g.mut >= g.upCost(t))) tutShow('upbuy', 14);
 }
@@ -2265,6 +2282,7 @@ $('langSel').onchange = (e) => changeLang(e.target.value);
 $('ovBox').addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) changeLang(b.dataset.lang); });
 applyStatic();
 function titleScreen() {
+  useSlot('run');
   const cont = !save.over && (save.night > 1 || !!save.run);
   const nCh = save.charms ? save.charms.length : 0;
   const big = (id, cls, title, sub) => `<button class="tcard ${cls}" id="${id}"><b>${title}</b><small>${sub}</small></button>`;
@@ -2277,7 +2295,7 @@ function titleScreen() {
     <div class="tplay">
       ${cont ? big('contBtn', 'primary', tr('cont', { n: save.night, w: save.run && save.run.wave ? save.run.wave + 1 : 0 }), tr('subCont', { d: DIFFS[save.diff || 'normal'].name, c: nCh })) : ''}
       ${big('newBtn', cont ? '' : 'primary', tr('newRunT'), cont ? tr('subNewWarn') : tr('subNew'))}
-      ${big('dailyBtn', '', tr('daily'), tr('subDaily', { d: weekLabel(today()) }))}
+      ${big('dailyBtn', '', tr('daily'), weekSub())}
     </div>
     <h3 class="tsec">${tr('tMore')}</h3>
     <div class="tmore">
@@ -2301,7 +2319,7 @@ function titleScreen() {
   onTitle = true;
   $('newBtn').onclick = () => diffScreen(titleScreen);
   if ($('boardBtn')) $('boardBtn').onclick = () => boardScreen('all');
-  $('dailyBtn').onclick = () => { sfx('start'); startDaily(); };
+  $('dailyBtn').onclick = () => { enterWeek(); continueRun(); };
   $('achBtn').onclick = achScreen;
   if ($('codeBtn')) $('codeBtn').onclick = () => codeScreen(titleScreen);
   // Sollte ein alter Spielstand nach einem Update nicht mehr laden, nicht hängen bleiben: Nacht ohne den Zwischenstand neu starten
@@ -2314,11 +2332,19 @@ function titleScreen() {
   };
   boardReturn = titleScreen;
 }
+// Untertitel des Wochenzimmers: Stand des eigenen Durchlaufs dieser Woche
+function weekSub() {
+  const w = (save.slots || {}).week, d = weekLabel(today());
+  if (!w || w.week !== today()) return tr('subDaily', { d });
+  if (w.over && w.night > FINAL_NIGHT) return tr('subWeekDone', { d });
+  if (!w.over && (w.night > 1 || w.run)) return tr('subWeekCont', { d, n: w.night });
+  return tr('subDaily', { d });
+}
 // Spielstand der laufenden Nacht: wird in jeder Bauphase gemerkt. Lädt man mitten in einer Welle neu,
 // geht es am Anfang dieser Welle weiter.
 let snapKey = '';
 function snapshot() {
-  if (!game || game.state !== 'build' || game.daily) return;
+  if (!game || game.state !== 'build') return;
   const key = [game.wave, Math.floor(game.mut), game.ruhe, game.cleared.length, game.offer && game.offer.id, game.preview && game.preview.length, game.nextMods.slow, game.nextMods.dmg, game.towers.map((t) => t.id + ':' + t.level + t.target).join(',')].join('|');
   if (key === snapKey) return;
   snapKey = key;
@@ -2369,8 +2395,12 @@ function wireLbForm(entry) {
     $('lbSend').disabled = true; $('lbStatus').textContent = tr('lbSending');
     try {
       // Mit Live-Bestenliste wird der Eintrag dieses Runs aktualisiert, sonst wie früher neu eingetragen
-      if (!(await pushLive(entry, game?.state !== 'lost', true))) await submitScore({ name, lvl: DIFFS[save.diff || 'normal'].lvl, ...entry });
-      $('lbStatus').textContent = tr('lbDone'); showBoard();
+      // Wochenzimmer nur über die Live-Liste, nie in die normale Bestenliste
+      if (!(await pushLive(entry, game?.state !== 'lost', true))) {
+        if (isWeek()) throw new Error(tr('lbFailed'));
+        await submitScore({ name, lvl: DIFFS[save.diff || 'normal'].lvl, ...entry });
+      }
+      $('lbStatus').textContent = tr('lbDone'); if (isWeek()) showWeekBoard(save.week); else showBoard();
     }
     catch (e) { $('lbStatus').textContent = e.message; $('lbSend').disabled = false; }
   };
@@ -2432,18 +2462,18 @@ function nameScreen(back) {
     save.name = $('nameIn').value.trim().slice(0, 20); store();
     $('nameStatus').textContent = tr('nameSaved', { n: lbName() });
     $('nameIn').placeholder = lbName();
-    if (game && !game.daily && save.liveLast) pushLive(save.liveLast, game.state !== 'lost', true).catch(() => {});
+    if (game && save.liveLast) pushLive(save.liveLast, game.state !== 'lost', true).catch(() => {});
   };
   $('nameSave').onclick = go;
   $('nameIn').onkeydown = (e) => { if (e.key === 'Enter') go(); };
 }
 let liveBusy = false;
 async function pushLive(entry, live = true, force = false) {
-  if (!lbEnabled() || !liveReady() || (game && game.daily)) return false;
+  if (!lbEnabled() || !liveReady()) return false;
   if (liveBusy && !force) return false;
   ensureRun();
   liveBusy = true;
-  const e = { run: save.runId, token: save.runToken, name: lbName(), lvl: DIFFS[save.diff || 'normal'].lvl, live, ...entry };
+  const e = { run: save.runId, token: save.runToken, name: lbName(), lvl: DIFFS[save.diff || 'normal'].lvl, live, week: isWeek() ? save.week : null, ...entry };
   save.liveLast = { nights: e.nights, wave: e.wave, killed: e.killed, leaked: e.leaked };
   try { return await liveScore(e); } catch (err) { if (force) throw err; return false; } finally { liveBusy = false; }
 }
@@ -2496,42 +2526,17 @@ function achScreen() {
     <div class="acts"><button id="achBack">${tr('back')}</button></div>`);
   $('achBack').onclick = titleScreen;
 }
-// ---------------------------------------------------------------- Tägliches Zimmer
-function checkDailyEnd() {
-  if ((game.state !== 'won' && game.state !== 'lost') || game.ended) return;
-  game.ended = true;
-  const won = game.state === 'won';
-  sfx(won ? 'win' : 'lose');
-  if (won) unlock('daily');
-  save.life.killed += game.stats.killed; store();
-  const entry = { day: game.day, won, wave: won ? game.waves : Math.max(0, game.wave - 1), ruhe: game.ruhe, killed: game.stats.killed };
-  overlay(`
-    <h2 class="${won ? '' : 'bad'}">${won ? tr('dailyWon') : tr('dailyLost')}</h2>
-    <p>${tr('dailyText', { w: game.wave, n: game.waves, r: game.ruhe, k: game.stats.killed })}</p>
-    <p class="note">${tr('dailyTomorrow')}</p>
-    ${lbFormHtml()}
-    <div class="acts"><button class="primary" id="againBtn">${tr('dailyAgain')}</button><button id="menuBtn">${tr('menu')}</button></div>`);
-  if (lbEnabled() && $('lbSend')) {
-    $('lbSend').onclick = async () => {
-      const name = $('lbName').value.trim();
-      if (!name) { $('lbStatus').textContent = tr('lbNeedName'); return; }
-      save.name = name; store();
-      $('lbSend').disabled = true; $('lbStatus').textContent = tr('lbSending');
-      try { await submitDaily({ name, ...entry }); $('lbStatus').textContent = tr('lbDone'); showDailyBoard(entry.day); }
-      catch (e) { $('lbStatus').textContent = e.message; $('lbSend').disabled = false; }
-    };
-    showDailyBoard(entry.day);
-  }
-  $('againBtn').onclick = startDaily;
-  $('menuBtn').onclick = titleScreen;
-}
-async function showDailyBoard(day, back) {
+// ---------------------------------------------------------------- Wochenzimmer
+// Bestenliste der Woche: pro Name nur der beste Versuch
+async function showWeekBoard(day, back) {
   const host = $('lbBoard') || (() => { const d = document.createElement('div'); d.id = 'lbBoard'; $('ovBox').appendChild(d); return d; })();
   host.innerHTML = `<p class="note">${tr('lbLoading')}</p>`;
+  const isLive = (r) => r.live && r.updated_at && Date.now() - new Date(r.updated_at).getTime() < 20 * 60 * 1000;
   try {
-    const rows = await topDaily(day, 20);
-    host.innerHTML = rows.length ? `<table class="lb"><thead><tr><th>#</th><th>${tr('cName')}</th><th>${tr('cWave')}</th><th>${tr('cRuhe')}</th></tr></thead><tbody>${
-      rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}${r.won ? ` <span title="${tr('dailyWon')}">☀</span>` : ''}</td><td>${r.wave | 0}</td><td>${r.ruhe | 0}</td></tr>`).join('')
+    const seen = new Set(), rows = (await topWeek(day, 100)).filter((r) => !seen.has(r.name) && seen.add(r.name)).slice(0, 20);
+    const mine = (r) => r.run_id && (r.run_id === save.runId || r.run_id === (save.slots?.week || {}).runId);
+    host.innerHTML = rows.length ? `<table class="lb"><thead><tr><th>#</th><th>${tr('cName')}</th><th>${tr('cNights')}</th><th>${tr('cWave')}</th><th>${tr('cLeaked')}</th></tr></thead><tbody>${
+      rows.map((r, i) => `<tr class="${mine(r) ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name)}${r.finished ? ` <span title="${tr('morning')}">☀</span>` : ''}${isLive(r) ? ` <span class="livetag" title="${tr('liveTip')}">● ${tr('liveTag')}</span>` : ''}</td><td>${r.nights | 0}</td><td>${r.wave | 0}</td><td>${r.leaked | 0}</td></tr>`).join('')
     }</tbody></table>` : `<p class="note">${tr('lbEmpty')}</p>`;
   } catch (e) { host.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
   if (back) { const b = document.createElement('div'); b.className = 'acts'; b.innerHTML = `<button id="lbBack">${tr('back')}</button>`; host.appendChild(b); $('lbBack').onclick = () => boardReturn(); }
@@ -2540,33 +2545,33 @@ let boardReturn = () => titleScreen();
 function boardScreen(which) {
   overlay(`<h2>${tr('board')}</h2>
     <div class="langs"><button class="small" data-board="all" aria-pressed="${which === 'all'}">${tr('boardAll')}</button><button class="small" data-board="day" aria-pressed="${which === 'day'}">${tr('boardToday')} · ${weekLabel(today())}</button></div>
-    <p class="note">${which === 'all' ? tr('boardNote') : tr('dailyNote', { n: DAILY_NIGHT })}</p>`);
+    <p class="note">${which === 'all' ? tr('boardNote') : tr('dailyNote')}</p>`);
   document.querySelectorAll('[data-board]').forEach((b) => (b.onclick = () => boardScreen(b.dataset.board)));
-  if (which === 'all') showBoard(true); else showDailyBoard(today(), true);
+  if (which === 'all') showBoard(true); else showWeekBoard(today(), true);
 }
 
 const runEntry = (nights, wave) => ({ nights, wave, killed: save.total.killed + (game?.stats.killed || 0), leaked: save.total.leaked + (game?.stats.leaked || 0) });
 
 function newRun(diff) {
+  useSlot('run');
   // alter Run ist vorbei: in der Bestenliste nicht mehr „live“
   if (save.runId && save.liveLast) pushLive(save.liveLast, false, true).catch(() => {});
   save.runId = null; save.runToken = null; save.liveLast = null; save.over = false;
   if (typeof diff === 'string' && DIFFS[diff]) save.diff = diff;
-  save.total = { killed: 0, leaked: 0 }; save.run = null; save.seed = null; save.charms = []; save.charmPending = null; save.themeHist = {}; save.rulesHist = {}; save.ruheAt = {}; save.ruheEnd = null; save.capUsed = 0; save.introRun = []; save.ovShown = null; save.scale = 1; store();
+  Object.assign(save, freshRun(save.diff || 'normal')); store();
   startNight(1, 0);
 }
 function checkEnd() {
-  if (game.daily) return checkDailyEnd();
   if (game.state === 'won' && !game.ended) {
     nightAch();
     game.ended = true;
     const bonus = carryOver(game);
-    save.best = Math.max(save.best, game.night);
+    if (!game.weekly) save.best = Math.max(save.best, game.night);
     save.night = game.night + 1; save.bonus = bonus; save.seed = null; save.run = null; save.scale = game.scale;
     save.ruheEnd = { night: game.night, ruhe: game.ruhe };
     save.total.killed += game.stats.killed; save.total.leaked += game.stats.leaked;
     store();
-    if (!game.daily) pushLive({ nights: game.night, wave: 0, killed: save.total.killed, leaked: save.total.leaked });
+    pushLive({ nights: game.night, wave: 0, killed: save.total.killed, leaked: save.total.leaked });
     // Erst den letzten Geist (oft den Boss) in Ruhe verschwinden lassen, dann den Bildschirm einblenden
     const g0 = game, boss = !!(g0.lastKill && GHOSTS[g0.lastKill].boss);
     setTimeout(() => { if (game === g0) showWin(bonus); }, boss ? 2400 : 1300);
@@ -2577,6 +2582,7 @@ function checkEnd() {
 function showWin(bonus) {
     sfx('win');
     $('overlay').classList.add('fade');
+    if (game.night === FINAL_NIGHT && game.weekly) return weekWin();
     if (game.night === FINAL_NIGHT) {
       save.finished = true; store();
       overlay(`
@@ -2605,6 +2611,23 @@ function showWin(bonus) {
     $('menuBtn').onclick = titleScreen;
     wireCharmPick();
 }
+// Wochenzimmer geschafft: kein Endlosmodus, der Durchlauf dieser Woche ist fertig (nochmal geht ab Nacht 1)
+function weekWin() {
+  unlock('daily');
+  save.over = true; store();
+  const entry = { nights: FINAL_NIGHT, wave: 0, killed: save.total.killed, leaked: save.total.leaked };
+  pushLive(entry, false, true).catch(() => {});
+  overlay(`
+    <h1>${tr('weekWon')}</h1>
+    <p>${tr('mText2', { k: save.total.killed, l: save.total.leaked })}</p>
+    <p class="note">${tr('dailyTomorrow')}</p>
+    ${lbFormHtml()}
+    <div class="acts"><button class="primary" id="againBtn">${tr('restartWeek')}</button><button id="menuBtn">${tr('menu')}</button></div>`);
+  wireLbForm(entry);
+  if (lbEnabled()) showWeekBoard(save.week);
+  $('againBtn').onclick = weekRestart;
+  $('menuBtn').onclick = () => { game = null; titleScreen(); };
+}
 function loseScreen() {
     game.ended = true;
     sfx('lose');
@@ -2619,7 +2642,8 @@ function loseScreen() {
       ${lbFormHtml()}
       <div class="acts"><button class="primary" id="restartBtn">${tr('restart')}</button><button id="menuBtn">${tr('menu')}</button></div>`);
     wireLbForm(runEntry(game.night - 1, game.wave));
-    $('restartBtn').onclick = () => newRun(save.diff);
+    if (game.weekly) $('restartBtn').textContent = tr('restartWeek');
+    $('restartBtn').onclick = () => (game.weekly ? weekRestart() : newRun(save.diff));
     $('menuBtn').onclick = () => { game = null; titleScreen(); };
 }
 
@@ -2972,7 +2996,7 @@ function animate(dt) {
 }
 
 // Für Tests: Zugriff von außen
-window.NL = { updatePrompt: (sha, notes) => updatePrompt(sha, notes), setLow, get game() { return game; }, startDaily, unlock, achScreen, boardScreen, get save() { return save; }, lb: LB, titleScreen: () => titleScreen(), startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
+window.NL = { updatePrompt: (sha, notes) => updatePrompt(sha, notes), setLow, get game() { return game; }, enterWeek, weekRestart, useSlot, unlock, achScreen, boardScreen, get save() { return save; }, lb: LB, titleScreen: () => titleScreen(), startNight, startWave, setBuild, select, renderer, scene, camera, controls, frame: () => frame(performance.now()) };
 
 // Beim Veröffentlichen ersetzt der Pages-Workflow __BUILD__ durch Commit und Zeit; lokal steht dort nichts.
 const isLocal = $('build').textContent.includes('__BUILD');

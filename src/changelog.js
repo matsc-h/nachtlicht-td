@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '1.0.3', d: '2026-12-18',
+    de: ['Das Wochenzimmer ist jetzt ein ganzer Durchlauf: Nacht 1 bis 15 auf Normal, mit denselben Zimmern für alle in dieser Woche. Es hat einen eigenen Spielstand, dein normaler Durchlauf bleibt unberührt.', 'Verlierst du im Wochenzimmer, geht es wieder ab Nacht 1 los (gleiche Zimmer). In der Wochen-Bestenliste zählt pro Name dein bester Versuch.'],
+    en: ['The weekly room is now a full run: nights 1 to 15 on Normal, with the same rooms for everyone this week. It has its own save, your regular run stays untouched.', 'If you lose in the weekly room, you start again at night 1 (same rooms). The weekly leaderboard counts your best attempt per name.'],
+  },
+  {
     v: '1.0.2', d: '2026-12-18',
     de: ['Aus dem täglichen Zimmer wird das Wochenzimmer: ein Zimmer pro Kalenderwoche (Montag bis Sonntag), für alle gleich, mit eigener Wochen-Bestenliste. So bleibt mehr Zeit für den besten Versuch.'],
     en: ['The daily room becomes the weekly room: one room per calendar week (Monday to Sunday), the same for everyone, with its own weekly leaderboard. More time for your best attempt.'],
