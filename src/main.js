@@ -2136,14 +2136,21 @@ function startNight(night, bonus, seed = null, run = null) {
   weatherBanner(4400);
   extrasBanner(game.weather === 'klar' ? 4400 : 8200);
 }
-const today = () => new Date().toISOString().slice(0, 10);
+// Wochenzimmer: ein Zimmer pro Woche (Montag bis Sonntag, UTC). Kennung = Datum des Montags (Seed und Bestenliste).
+const today = () => { const d = new Date(), wd = (d.getUTCDay() + 6) % 7; return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - wd)).toISOString().slice(0, 10); };
+function weekNo(key) {
+  const d = new Date(key + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 3); // Donnerstag der Woche bestimmt das Jahr (ISO 8601)
+  const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  return 1 + Math.round(((d - y0) / 864e5 - 3 + ((y0.getUTCDay() + 6) % 7)) / 7);
+}
+const weekLabel = (key) => tr('weekLbl', { w: weekNo(key) });
 function startDaily() {
   overlay(null);
   const day = today();
   game = new Game(DAILY_NIGHT, dailySeed(day), 0, { daily: true });
   game.day = day;
   setupNight();
-  banner(tr('dailyBanner', { day, wege: tr('wege', { n: game.level.branches, sp: game.level.spawns.length }) }), 4200);
+  banner(tr('dailyBanner', { day: weekLabel(day), wege: tr('wege', { n: game.level.branches, sp: game.level.spawns.length }) }), 4200);
   weatherBanner(4400);
   extrasBanner(game.weather === 'klar' ? 4400 : 8200);
 }
@@ -2212,7 +2219,7 @@ function setupNight() {
   hudCache = '';
   thunderT = 5; flashT = 0;
   $('hWege').textContent = game.level.branches;
-  $('hSeed').textContent = game.daily ? game.day : seedName(game.seed);
+  $('hSeed').textContent = game.daily ? weekLabel(game.day) : seedName(game.seed);
   applyAdvice();
   setTimeout(nightOverview, 300);
   setTimeout(nightTips, 2500);
@@ -2270,7 +2277,7 @@ function titleScreen() {
     <div class="tplay">
       ${cont ? big('contBtn', 'primary', tr('cont', { n: save.night, w: save.run && save.run.wave ? save.run.wave + 1 : 0 }), tr('subCont', { d: DIFFS[save.diff || 'normal'].name, c: nCh })) : ''}
       ${big('newBtn', cont ? '' : 'primary', tr('newRunT'), cont ? tr('subNewWarn') : tr('subNew'))}
-      ${big('dailyBtn', '', tr('daily'), tr('subDaily', { d: today() }))}
+      ${big('dailyBtn', '', tr('daily'), tr('subDaily', { d: weekLabel(today()) }))}
     </div>
     <h3 class="tsec">${tr('tMore')}</h3>
     <div class="tmore">
@@ -2532,7 +2539,7 @@ async function showDailyBoard(day, back) {
 let boardReturn = () => titleScreen();
 function boardScreen(which) {
   overlay(`<h2>${tr('board')}</h2>
-    <div class="langs"><button class="small" data-board="all" aria-pressed="${which === 'all'}">${tr('boardAll')}</button><button class="small" data-board="day" aria-pressed="${which === 'day'}">${tr('boardToday')} · ${today()}</button></div>
+    <div class="langs"><button class="small" data-board="all" aria-pressed="${which === 'all'}">${tr('boardAll')}</button><button class="small" data-board="day" aria-pressed="${which === 'day'}">${tr('boardToday')} · ${weekLabel(today())}</button></div>
     <p class="note">${which === 'all' ? tr('boardNote') : tr('dailyNote', { n: DAILY_NIGHT })}</p>`);
   document.querySelectorAll('[data-board]').forEach((b) => (b.onclick = () => boardScreen(b.dataset.board)));
   if (which === 'all') showBoard(true); else showDailyBoard(today(), true);

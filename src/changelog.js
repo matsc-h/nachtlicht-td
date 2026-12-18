@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '1.0.2', d: '2026-12-18',
+    de: ['Aus dem täglichen Zimmer wird das Wochenzimmer: ein Zimmer pro Kalenderwoche (Montag bis Sonntag), für alle gleich, mit eigener Wochen-Bestenliste. So bleibt mehr Zeit für den besten Versuch.'],
+    en: ['The daily room becomes the weekly room: one room per calendar week (Monday to Sunday), the same for everyone, with its own weekly leaderboard. More time for your best attempt.'],
+  },
+  {
     v: '1.0.1', d: '2026-12-18',
     de: ['Jede Nacht startet jetzt mit dem Knopf „Welle 1 starten“ in der Mitte und wartet auf dich, auch wenn „Auto“ an ist.', 'Die Lichter im Laden leuchten zu Beginn jeder Nacht wieder als Hilfe, bis das erste Licht steht (auch am Handy).'],
     en: ['Every night now starts with the “Start wave 1” button in the middle and waits for you, even with “Auto” on.', 'The lights in the shop glow again as a hint at the start of every night until you place the first one (on phones too).'],

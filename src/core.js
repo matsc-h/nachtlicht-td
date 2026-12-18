@@ -583,7 +583,7 @@ export function charmStacks(list) {
   return out;
 }
 
-// Tägliches Zimmer: eine Nacht auf Stufe 6, für alle am gleichen Tag gleich
+// Wochenzimmer (intern weiter „daily“): eine Nacht auf Stufe 6, für alle in derselben Woche gleich (Seed aus dem Montag)
 export const DAILY_NIGHT = 6;
 export function dailySeed(day) { let h = 2166136261; for (const c of 'nachtlicht-' + day) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 

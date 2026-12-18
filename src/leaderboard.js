@@ -63,7 +63,7 @@ export async function ownScore(run) {
   return a[0] || null;
 }
 
-// Tägliches Zimmer (siehe supabase/daily.sql)
+// Wochenzimmer (siehe supabase/daily.sql und weekly.sql); day = Montag der Woche
 export async function topDaily(day, limit = 20) {
   const q = `select=name,won,wave,ruhe,killed&day=eq.${encodeURIComponent(day)}&order=won.desc,wave.desc,ruhe.desc,killed.desc,created_at.asc&limit=${limit}`;
   const r = await fetch(`${CONFIG.url}/rest/v1/daily_scores?${q}`, { headers: headers() });
