@@ -1815,14 +1815,16 @@ function invisHint() {
   $('invisOk').onclick = () => { overlay(null); paused = was; };
 }
 function tutHide(done) { if (tutCur && done) tutDone(tutCur); tutCur = null; $('tutHint').hidden = true; }
-const firstGate = () => !!(game && game.state === 'build' && game.night === 1 && game.wave === 0);
+// Jede Nacht wartet Welle 1 auf einen Klick (Knopf in der Mitte), auch mit „Auto“
+const firstGate = () => !!(game && game.state === 'build' && game.wave === 0);
 function updateTut() {
   const ov = $('overlay').classList.contains('on') || $('setModal').classList.contains('on');
   const gate = firstGate() && !ov;
   // Am Handy nichts über das Brett legen, solange das Fach offen ist oder ein Turm platziert wird
   $('tutBox').hidden = !!(isTouch && $('towers').classList.contains('sheet'));
   if ($('startMid').hidden === gate) { $('startMid').hidden = !gate; $('startMid').textContent = tr('startWave', { n: 1 }); }
-  $('towers').classList.toggle('tutGlow', gate && !tutSeen('build'));
+  // Lichter leuchten als Hilfe, bis in dieser Nacht das erste Licht steht
+  $('towers').classList.toggle('tutGlow', gate && !game.towers.length);
   if (ov) { if (tutCur) $('tutHint').hidden = true; return; }
   if (tutCur) $('tutHint').hidden = false;
   if (gate) {

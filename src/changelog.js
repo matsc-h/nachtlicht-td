@@ -3,6 +3,11 @@
 // (Spanisch und Französisch zeigen die englische Fassung).
 export const CHANGELOG = [
   {
+    v: '1.0.1', d: '2026-12-18',
+    de: ['Jede Nacht startet jetzt mit dem Knopf „Welle 1 starten“ in der Mitte und wartet auf dich, auch wenn „Auto“ an ist.', 'Die Lichter im Laden leuchten zu Beginn jeder Nacht wieder als Hilfe, bis das erste Licht steht (auch am Handy).'],
+    en: ['Every night now starts with the “Start wave 1” button in the middle and waits for you, even with “Auto” on.', 'The lights in the shop glow again as a hint at the start of every night until you place the first one (on phones too).'],
+  },
+  {
     v: '1.0.0', d: '2026-12-17',
     de: ['Nachtlicht 1.0! 15 Nächte, 17 Lichter mit Ausbaupfaden, Themen-Nächte, Talismane, Kleinigkeiten, tägliches Zimmer, Live-Bestenliste und ein Endlos-Modus mit wechselnden Nachtregeln. Danke fürs Spielen und gute Nacht.'],
     en: ['Nachtlicht 1.0! 15 nights, 17 lights with upgrade paths, theme nights, charms, treats, a daily room, a live leaderboard and an endless mode with changing night rules. Thanks for playing, and good night.'],
